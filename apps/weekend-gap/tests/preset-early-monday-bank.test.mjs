@@ -31,6 +31,8 @@ test("Early Monday bank open keeps the Normal Friday calendar with a one-hour ea
   assert.notDeepEqual(preset, PRESETS.thinFxTightWindows);
   assert.notDeepEqual(preset, PRESETS.longWeekendFridayStart);
   assert.notDeepEqual(preset, PRESETS.compressedFridayClose);
+  assert.notDeepEqual(preset, PRESETS.fridayLateFxClose);
+  assert.notDeepEqual(preset, PRESETS.mondayLateIssuerOpen);
   const early = runSimulation(preset);
   const normal = runSimulation(DEFAULT_SCENARIO);
   assert.equal(early.timeline[1].timeLabel, "Fri 16:00");
