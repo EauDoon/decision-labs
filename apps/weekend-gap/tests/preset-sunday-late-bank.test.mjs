@@ -52,6 +52,7 @@ test("Sunday late bank close keeps the Normal Friday calendar with a Sunday even
   assert.notDeepEqual(preset, PRESETS.fridayLateFxClose);
   assert.notDeepEqual(preset, PRESETS.mondayLateIssuerOpen);
   assert.notDeepEqual(preset, PRESETS.saturdayEarlyFxOpen);
+  assert.notDeepEqual(preset, PRESETS.sundayLatePayoutClose);
   const late = runSimulation(preset);
   const normal = runSimulation(DEFAULT_SCENARIO);
   const stall = runSimulation(PRESETS.sundayStallClose);
