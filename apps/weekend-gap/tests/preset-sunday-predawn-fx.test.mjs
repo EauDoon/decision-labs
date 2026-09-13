@@ -32,6 +32,7 @@ test("Sunday predawn FX open keeps the Normal Friday calendar with a Sunday pred
   assert.equal(preset.sundayPredawnFxOpen, true);
   assert.equal(DEFAULT_SCENARIO.sundayPredawnFxOpen, false);
   assert.equal(preset.saturdayLateNightFxOpen, false);
+  assert.equal(preset.sundayDawnFxOpen, false);
   assert.equal(preset.saturdayNightFxOpen, false);
   assert.equal(preset.sundayLateNightFxOpen, false);
   assert.equal(preset.sundayNightFxOpen, false);
@@ -52,6 +53,7 @@ test("Sunday predawn FX open keeps the Normal Friday calendar with a Sunday pred
   assert.equal(preset.demandProfile, DEFAULT_SCENARIO.demandProfile);
   assert.notDeepEqual(preset, PRESETS.normal);
   assert.notDeepEqual(preset, PRESETS.saturdayLateNightFxOpen);
+  assert.notDeepEqual(preset, PRESETS.sundayDawnFxOpen);
   assert.notDeepEqual(preset, PRESETS.saturdayNightFxOpen);
   assert.notDeepEqual(preset, PRESETS.sundayLateNightFxOpen);
   assert.notDeepEqual(preset, PRESETS.sundayNightFxOpen);
@@ -192,7 +194,8 @@ test("Sunday predawn FX open keeps the Normal Friday calendar with a Sunday pred
 test("Sunday predawn FX open ORs into fxWeekday through isSundayPredawnFxOpenHour after saturdayLateNightFxOpen", async () => {
   const model = await readFile(new URL("../src/model.js", import.meta.url), "utf8");
   const helperStart = model.indexOf("function isSundayPredawnFxOpenHour");
-  const helperNext = model.indexOf("\nexport function getOperationalStatus", helperStart);
+  const dawnStart = model.indexOf("function isSundayDawnFxOpenHour", helperStart);
+  const helperNext = dawnStart === -1 ? model.indexOf("\nexport function getOperationalStatus", helperStart) : dawnStart;
   const commentStart = model.lastIndexOf("/** Sunday 00:00-02:00", helperStart);
   const helper = model.slice(commentStart === -1 ? helperStart : commentStart, helperNext === -1 ? undefined : helperNext);
   assert.match(helper, /scenario\.sundayPredawnFxOpen !== true/);
