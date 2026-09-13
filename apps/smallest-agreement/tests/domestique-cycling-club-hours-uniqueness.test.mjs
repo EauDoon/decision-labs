@@ -5,7 +5,8 @@ import { readFile } from "node:fs/promises";
 test("domestique cycling club hours remaining 30 / 32 / 81 is distinct from soigneur 29 / 31 / 79", async () => {
   const app = (await readFile(new URL("../src/app.js", import.meta.url), "utf8")).replaceAll("\r\n", "\n");
   const domestiqueStart = app.indexOf('"domestique-cycling-club-hours"');
-  const domestiqueEnd = app.indexOf("let agreementReviewPacket", domestiqueStart);
+  const bottleHandStart = app.indexOf('"bottle-hand-cycling-club-hours"');
+  const domestiqueEnd = bottleHandStart;
   const domestique = app.slice(domestiqueStart, domestiqueEnd === -1 ? undefined : domestiqueEnd);
   const soigneurStart = app.indexOf('"soigneur-cycling-club-hours"');
   const soigneur = app.slice(soigneurStart, domestiqueStart);
@@ -23,6 +24,7 @@ test("domestique cycling club hours remaining 30 / 32 / 81 is distinct from soig
   const pursuit = app.slice(pursuitStart, teamStart);
   const scratchStart = app.indexOf('"scratch-cycling-club-hours"');
   const scratch = app.slice(scratchStart, pursuitStart);
+  assert.ok(bottleHandStart > domestiqueStart);
   assert.ok(domestiqueStart > soigneurStart);
   assert.ok(soigneurStart > leadOutStart);
   assert.ok(leadOutStart > feedZoneStart);
@@ -66,6 +68,9 @@ test("domestique cycling club hours remaining 30 / 32 / 81 is distinct from soig
   assert.doesNotMatch(domestique, /musette-line/);
   assert.doesNotMatch(domestique, /sticky-bottle/);
   assert.doesNotMatch(domestique, /bottle-hand-up/);
+  assert.doesNotMatch(domestique, /bidon-pass/);
+  assert.doesNotMatch(domestique, /Car-window hours/);
+  assert.doesNotMatch(domestique, /Crate-lock lock-up/);
   assert.doesNotMatch(domestique, /treatment-tent/);
   assert.doesNotMatch(domestique, /ice-pack-rota/);
   assert.doesNotMatch(domestique, /triage-board/);
