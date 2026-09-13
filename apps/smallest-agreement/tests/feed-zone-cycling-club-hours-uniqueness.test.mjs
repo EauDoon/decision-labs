@@ -5,7 +5,8 @@ import { readFile } from "node:fs/promises";
 test("feed-zone cycling club hours remaining 27 / 29 / 75 is distinct from first-aid 26 / 28 / 73", async () => {
   const app = (await readFile(new URL("../src/app.js", import.meta.url), "utf8")).replaceAll("\r\n", "\n");
   const feedZoneStart = app.indexOf('"feed-zone-cycling-club-hours"');
-  const feedZoneEnd = app.indexOf("let agreementReviewPacket", feedZoneStart);
+  const leadOutStart = app.indexOf('"lead-out-cycling-club-hours"');
+  const feedZoneEnd = leadOutStart === -1 ? app.indexOf("let agreementReviewPacket", feedZoneStart) : leadOutStart;
   const feedZone = app.slice(feedZoneStart, feedZoneEnd === -1 ? undefined : feedZoneEnd);
   const firstAidStart = app.indexOf('"first-aid-cycling-club-hours"');
   const firstAid = app.slice(firstAidStart, feedZoneStart);
@@ -42,6 +43,9 @@ test("feed-zone cycling club hours remaining 27 / 29 / 75 is distinct from first
   assert.doesNotMatch(feedZone, /treatment-tent/);
   assert.doesNotMatch(feedZone, /ice-pack-rota/);
   assert.doesNotMatch(feedZone, /triage-board/);
+  assert.doesNotMatch(feedZone, /train-line/);
+  assert.doesNotMatch(feedZone, /last-rider/);
+  assert.doesNotMatch(feedZone, /sprinter-launch/);
   assert.doesNotMatch(firstAid, /Sticky-bottle hours/);
   assert.doesNotMatch(firstAid, /Bottle-hand-up lock-up/);
   assert.doesNotMatch(sprint, /Sticky-bottle hours/);
