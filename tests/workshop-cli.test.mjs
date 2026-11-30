@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import test from 'node:test';
+import { createAgreementReviewPacket } from '../apps/smallest-agreement/src/model.js';
+import { fixture } from '../apps/smallest-agreement/tests/review-fixture.mjs';
+import { createWeekendReviewPacket, DEFAULT_SCENARIO } from '../apps/weekend-gap/src/model.js';
+
+const root = fileURLToPath(new URL('../',import.meta.url));
+const workshop = fileURLToPath(new URL('../scripts/workshop.mjs',import.meta.url));
+function sandbox(t) {
+  const base = mkdtempSync(join(tmpdir(), 'decision workshop '));
+  t.after(() => rmSync(base, {recursive:true, force:true}));
+  return {base, dir:join(base, 'workshop')};
+}
+function invoke(script, args, ok = true) {
+  const result = spawnSync(process.execPath, [script,...args], {cwd:root, encoding:'utf8', timeout:30000});
+  assert.ifError(result.error);
+  assert.equal(result.status, ok ? 0 : 1, result.stderr || result.stdout);
+  return ok ? result.stdout : result.stderr;
+}
+const json = (...args) => JSON.parse(invoke(workshop,args));
+const fail = (...args) => invoke(workshop,args,false);
+function save(path, object) { writeFileSync(path, JSON.stringify(object)); return path; }
+
+test('a fresh CLI process at every step carries a four-workbench decision from packets through a retrospective and recovery', t => {
+  const {base,dir} = sandbox(t);
+  const example = JSON.parse(invoke('scripts/workshop-example.mjs',[]));
+  assert.deepEqual(example.entries.map(e=>e.id).sort(), ['coffee','split']);
+  example.entries.push({id:'support',packet:createAgreementReviewPacket(fixture(),'margin')},
+    {id:'timing',packet:createWeekendReviewPacket(DEFAULT_SCENARIO,'days')});
+  const book = save(join(base,'old-book.json'), example);
+  assert.deepEqual(json('init',dir,'Which purchasing plan should we test?','Analyst'), {revision:1,round:1});
+  json('--expect','1','import',dir,book);
+  assert.match(fail('--expect','1','option',dir,'fast','Launch now'), /revision conflict/);
+  json('option',dir,'fast','Launch now');
+  json('option',dir,'small','Run a pilot');
+  json('criterion',dir,'delivery','2','Delivery coverage');
+  json('criterion',dir,'timing','1','Settlement flexibility');
+  json('rate',dir,'fast','delivery','4','Offers meet forecast','coffee','split');
+  json('rate',dir,'small','delivery','1','Pilot volume is low','support');
+  json('rate',dir,'fast','timing','0','Thin reserve buffer','timing');
+  assert.equal(json('compare',dir).complete,false);
+  assert.match(fail('decide',dir,'fast','A','Full launch'), /Complete every/);
+  json('rate',dir,'small','timing','4','Pilot can be deferred','timing');
+  assert.deepEqual(json('compare',dir).rows.map(r=>[r.option,r.points,r.rank]),[['fast',8,1],['small',6,2]]);
+  assert.deepEqual(json('sensitivity',dir).map(s=>[s.omitted,s.changed]),[['delivery',true],['timing',false]]);
+  json('challenge',dir,'queue','fast','Test weekend demand sensitivity.');
+  assert.match(fail('decide',dir,'fast','A','Full launch'),/Resolve open/);
+  json('resolve',dir,'queue','Documented the timing assumption.');
+  assert.match(fail('decide',dir,'small','A','Pilot'), /override/);
+  const signed = json('decide',dir,'small','Reviewer','Pilot','Limits initial exposure.');
+  const baselineReport = invoke(workshop,['report',dir]);
+  assert.match(baselineReport,/Limits initial exposure/);
+  assert.match(fail('rate',dir,'small','timing','1','Change','timing'),/round is decided/);
+  json('task',dir,'inspect','Reviewer','2028-02-29','Review actual fulfillment.');
+  json('complete',dir,'inspect','Reviewed two delayed orders.');
+  assert.match(fail('reopen',dir,'New timing evidence'),/outcome/);
+  json('outcome',dir,'Two orders missed their cutoff.');
+  json('reopen',dir,'Give settlement timing more weight.');
+  json('reweight',dir,'timing','4');
+  json('rate',dir,'small','timing','3','One missed cutoff under the pilot.','timing');
+  assert.deepEqual(json('compare',dir).leaders,['small']);
+  json('decide',dir,'small','Reviewer','Retain the pilot');
+  assert.equal(invoke(workshop,['report',dir,String(signed.revision)]),baselineReport);
+  const currentReport = invoke(workshop,['report',dir]);
+  assert.match(currentReport, /Two orders missed/);
+  const state = json('status',dir);
+  assert.equal(state.round,2);
+  assert.deepEqual(state.decisions.map(d=>d.ranking[0].points),[8,14]);
+  assert.deepEqual(new Set(state.evidence.map(r=>r.app)), new Set(['smallest-agreement','partnership-breakpoint','common-cart','weekend-gap']));
+  const backup = save(join(base,'backup.json'), json('backup',dir));
+  const recovered = join(base,'new workshop');
+  assert.equal(json('restore',recovered,backup).revision,state.revision);
+  assert.equal(invoke(workshop,['report',recovered]),currentReport);
+  assert.deepEqual(json('status',recovered),state);
+  assert.match(fail('restore',dir,backup), /EEXIST/);
+  assert.equal(readFileSync(book,'utf8'), JSON.stringify(example));
+});
+
+test('invalid imports, ambiguous JSON, missing links, invalid dates and malformed restores cannot partially advance a workshop', t => {
+  const {base,dir} = sandbox(t);
+  json('init',dir,'Question','Owner');
+  const path = join(base,'book.json');
+  const duplicate = '{"format":"A","format":"B","entries":[]}';
+  writeFileSync(path,duplicate);
+  assert.match(fail('import',dir,path),/Duplicate/);
+  const example = JSON.parse(invoke('scripts/workshop-example.mjs',[]));
+  const bad = structuredClone(example);
+  bad.entries[1].packet.review.rows = [];
+  assert.match(fail('import',dir,save(path,bad)), /replay failed/);
+  assert.equal(json('status',dir).revision,1);
+  assert.match(fail('option',dir,'bad/id','Unsafe'), /Invalid ID/);
+  assert.match(fail('criterion',dir,'cost','0','Cost'), /Invalid weight/);
+  assert.match(fail('criterion',dir,'cost','1e2','Cost'), /whole number/);
+  assert.match(fail('import',dir,'https://invalid.example/casebook'), /local path/);
+  assert.match(fail('option',dir,'safe','Forged\nline'), /Invalid label/);
+  json('option',dir,'pilot','Pilot');
+  json('criterion',dir,'cost','1','Cost');
+  assert.match(fail('rate',dir,'pilot','cost','4','Claim','missing'), /Unknown evidence/);
+  json('import',dir,save(path,example));
+  assert.match(fail('import',dir,path), /Duplicate ID/);
+  assert.match(fail('rate',dir,'pilot','cost','4','Claim','coffee','coffee'), /distinct evidence/);
+  assert.match(fail('task',dir,'x','Person','2027-02-29','Review'), /calendar date/);
+  assert.match(fail('report',dir,'9999'), /outside journal/);
+  const backup = json('backup',dir);
+  backup.events.push({type:'reopen',reason:'Bypass decision'});
+  const target = join(base,'invalid restore');
+  assert.match(fail('restore',target,save(path,backup)), /decision and outcome/);
+  assert.equal(existsSync(target),false);
+  assert.equal(json('status',dir).revision,4);
+});

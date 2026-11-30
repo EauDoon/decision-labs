@@ -10,6 +10,13 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-11-30
+
+### Added
+
+- A persistent local workshop connects native review packets from all four workbenches to alternatives, weighted criteria, cited reviewer assessments and sensitivity analysis. Record objections, decisions, override rationales, commitments and retrospective outcomes. Reopen a round or restore a revision from a backup.
+- The workshop replays complete evidence before import, checks revisions for concurrent updates and renders the reasoning behind historical decisions. Existing V1 casebooks import directly. See [the worked migration and recovery guide](docs/WORKSHOP.md).
+
 ### Catalog architecture
 
 - Explore the model, interface, builder, standalone artifact and analyst CLI for each decision workbench in an offline 3D graph. Follow connected components, open their source, inspect a JSON graph and share a component link. The script-free directory includes the command to analyze each exported case and a written dependency list.
@@ -188,5 +195,5 @@ Common Cart 1.8.0, The Smallest Agreement 1.7.0 and Weekend Gap 1.9.0.
   detail, instead of a reporting form that is not enabled and an email
   contact that CODEOWNERS does not list.
 
-[Unreleased]: https://github.com/EauDoon/decision-labs/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/EauDoon/decision-labs/commits/main
 [1.0.0]: https://github.com/EauDoon/decision-labs/releases/tag/v1.0.0
