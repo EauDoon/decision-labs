@@ -10,6 +10,12 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-11-30
+
+### Added
+
+- Commit a dated, option-specific expectation before a workshop decision. Compare a later native observation with a fixed absolute tolerance, record missing evidence and retrieve the original packet using the forecast ID and observation revision. See the [prospective outcome review](docs/OUTCOME_REVIEW.md).
+
 ## [2.2.0] - 2026-11-30
 
 ### Added
