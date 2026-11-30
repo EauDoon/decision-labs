@@ -22,7 +22,7 @@ model, draft storage, version, standalone build, documentation, and tests.
 | [The Smallest Agreement](apps/smallest-agreement/) | 1.7.0 | What is the lowest-cost set of clause changes that crosses an approval threshold while respecting floors, locks, and a change budget? | **Neighbourhood Plan** |
 | [Weekend Gap](apps/weekend-gap/) | 1.9.1 | How does synthetic AUD redemption demand move from Friday to Monday when reserves and settlement windows do not fully overlap? | **Normal Friday**, 72-hour case |
 
-The architecture directory includes a local analyst command for replaying each workbench's JSON export from the checkout root.
+Replay any single workbench export with its analyst CLI, or [assemble, compare and audit native review packets](docs/CASEBOOK.md) across workbenches using an offline casebook.
 
 Source model notes: [Partnership Breakpoint MODEL.md](apps/partnership-breakpoint/MODEL.md), [Common Cart MODEL.md](apps/common-cart/MODEL.md), [The Smallest Agreement MODEL.md](apps/smallest-agreement/MODEL.md), and [Weekend Gap MODEL.md](apps/weekend-gap/MODEL.md).
 
