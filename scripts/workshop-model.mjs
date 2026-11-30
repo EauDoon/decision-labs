@@ -1,3 +1,4 @@
+import { forecastRecord, selectForecasts, recordObservation } from './outcome-review.mjs';
 import { runSweep } from './sweep-model.mjs';
 import { runExperiment } from './experiment-model.mjs';
 import { checkedBook } from './casebook.mjs';
@@ -8,6 +9,8 @@ const fields = {
   criterion: ['id', 'weight', 'label'], reweight: ['criterion','weight'], rate: ['option', 'criterion', 'score', 'reason', 'evidence'],
   challenge: ['id', 'option', 'reason'], resolve: ['id', 'resolution'],
   decide: ['option', 'owner', 'reason', 'override'], task: ['id', 'owner', 'due', 'text'],
+  forecast: ['id','option','referenceId','row','metric','expected','tolerance','due'],
+  observe: ['id','date','packet','source'], missing: ['id','date','reason'],
   complete: ['id', 'note'], outcome: ['note'], reopen: ['reason'],
 };
 const MAX_ITEMS = 64;
@@ -28,7 +31,13 @@ function validateEvent(event) {
     switch (name) {
       case 'book': case 'plan':
         break; // checkedBook replays and validates the entire artifact below.
-      case 'id': case 'criterion': case 'option':
+      case 'packet':
+        requireValue(value && Buffer.byteLength(JSON.stringify(value)) <= 1048576, 'Expected a native packet within 1 MiB.');
+        break;
+      case 'expected': case 'tolerance':
+        requireValue(Number.isFinite(value) && (name !== 'tolerance' || value >= 0), 'Invalid ' + name + '.');
+        break;
+      case 'id': case 'referenceId': case 'criterion': case 'option':
         requireValue(typeof value === 'string' && /^[a-z][a-z0-9_-]{0,39}$/.test(value), 'Invalid ID.');
         break;
       case 'score': case 'weight': {
@@ -36,7 +45,7 @@ function validateEvent(event) {
         requireValue(Number.isSafeInteger(value) && value >= min && value <= max, 'Invalid ' + name + '.');
         break;
       }
-      case 'due': {
+      case 'due': case 'date': {
         const day = typeof value === 'string' && /^\d{4}-\d\d-\d\d$/.test(value) && new Date(value + 'T00:00:00Z');
         requireValue(day && Number.isFinite(day.valueOf()) && day.toISOString().slice(0,10) === value, 'Invalid calendar date.');
         break;
@@ -64,10 +73,10 @@ function add(items, item) {
   items.push(item);
 }
 
-function applyEvent(state, event, revision) {
+function applyEvent(state, event, revision, packets) {
   const {type, ...data} = event;
   const decision = state.decisions.find(item => item.round === state.round);
-  if (['import','experiment','sweep','option','criterion','reweight','rate','challenge','resolve','decide'].includes(type)) {
+  if (['import','experiment','sweep','forecast','option','criterion','reweight','rate','challenge','resolve','decide'].includes(type)) {
     requireValue(!decision, 'This round is decided. Reopen after recording an outcome to revise it.');
   }
   switch (type) {
@@ -84,7 +93,10 @@ function applyEvent(state, event, revision) {
         add(state.sweeps, {...sweep.result, round:state.round});
       }
       const rows = checkedBook(book);
-      for (const {packet, ...metadata} of rows) add(state.evidence, metadata);
+      for (const {packet, ...metadata} of rows) {
+        add(state.evidence, metadata);
+        packets.set(metadata.id,packet);
+      }
       break;
     }
     case 'option': add(state.options, data); break;
@@ -111,13 +123,25 @@ function applyEvent(state, event, revision) {
       issue.resolution = data.resolution;
       break;
     }
+    case 'forecast': {
+      lookup(state.options,data.option,'option');
+      const packet = packets.get(data.referenceId);
+      requireValue(packet,'Unknown reference evidence ID.');
+      add(state.forecasts,forecastRecord(data,packet,state.round,revision));
+      break;
+    }
+    case 'observe': case 'missing':
+      recordObservation(lookup(state.forecasts,data.id,'forecast'),event,revision);
+      break;
     case 'decide': {
       lookup(state.options, data.option, 'option');
       const {rows, leaders, complete} = compareOptions(state);
       requireValue(complete, 'Complete every evidence-backed rating across at least two alternatives and one criterion.');
       requireValue(!state.challenges.some(c => !c.resolution), 'Resolve open challenges first.');
       requireValue(leaders.includes(data.option) || data.override, 'Explain the override for a lower-ranked option.');
-      state.decisions.push({...data, round: state.round, revision, ranking: rows});
+      const recorded = {...data,round:state.round,revision,ranking:rows};
+      state.decisions.push(recorded);
+      selectForecasts(state.forecasts,recorded);
       break;
     }
     case 'task':
@@ -135,7 +159,8 @@ function applyEvent(state, event, revision) {
       state.outcomes.push({...data, round: state.round});
       break;
     case 'reopen':
-      requireValue(decision && state.outcomes.some(o => o.round === state.round),
+      requireValue(decision && (state.outcomes.some(o => o.round === state.round) ||
+        state.forecasts.some(f=>f.round === state.round && ['within-tolerance','outside-tolerance'].includes(f.status))),
         'Record a decision and outcome before reopening.');
       state.round++;
       state.reopenings.push({...data, round: state.round});
@@ -148,10 +173,11 @@ export function replayWorkshop(events) {
   requireValue(Array.isArray(events) && events.length >= 1 && events[0]?.type === 'init', 'Missing workshop initialization.');
   validateEvent(events[0]);
   const state = {question:events[0].question, owner:events[0].owner, round:1,
-    sweeps:[], experiments:[], evidence:[], options:[], criteria:[], ratings:[], challenges:[], decisions:[], tasks:[], outcomes:[], reopenings:[]};
+    forecasts:[], sweeps:[], experiments:[], evidence:[], options:[], criteria:[], ratings:[], challenges:[], decisions:[], tasks:[], outcomes:[], reopenings:[]};
+  const packets = new Map();
   for (let i = 1; i < events.length; i++) {
     validateEvent(events[i]);
-    applyEvent(state, events[i], i + 1);
+    applyEvent(state, events[i], i + 1, packets);
   }
   return state;
 }
