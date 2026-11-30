@@ -7,7 +7,7 @@ const fingerprint = value => createHash('sha256').update(value).digest('hex');
 
 export function forecastRecord(data, packet, round, revision) {
   const measurement = nativeMeasurement(packet,data.row,data.metric);
-  return {...data,round,revision,decisionRevision:null,status:'proposed',history:[],
+  return {...data,round,revision,decisionRevision:null,originalOutcomeRevision:null,currentOutcomeRevision:null,status:'proposed',history:[],
     reference:{app:measurement.app,tool:measurement.tool,currency:packet.review.currency,
       rowLabel:measurement.label,reading:measurement.value,unit:measurement.unit,
       deltaUnit:measurement.unit === '%' ? 'percentage points' : measurement.unit,
@@ -58,11 +58,25 @@ export function selectForecasts(forecasts, decision) {
   }
 }
 
+function measuredOutcome(forecast,event) {
+  const packet = packetFromSnapshot(event.packet);
+  const ref = forecast.reference;
+  requireValue(packet.tool === ref.tool && packet.review.currency === ref.currency,
+    'Observation must use the original native review and currency.');
+  const reading = nativeMeasurement(packet,forecast.row,forecast.metric);
+  requireValue(reading.app === ref.app && reading.unit === ref.unit,
+    'Observation must use the original workbench and unit.');
+  const inputSha256 = fingerprint(packet.inputJSON);
+  return {source:event.source,rowLabel:reading.label,reading:reading.value,inputSha256,
+    resultSha256:fingerprint(JSON.stringify(packet.review)),sameInputs:inputSha256 === ref.inputSha256,
+    ...(reading.value === null ? {status:'unavailable'} : assessReading(reading.value,forecast.expected,forecast.tolerance))};
+}
+
 export function recordObservation(forecast, event, revision) {
   requireValue(forecast.decisionRevision && forecast.status !== 'not-selected',
     'Only the selected option can be reviewed after its decision.');
-  requireValue(!['within-tolerance','outside-tolerance'].includes(forecast.status),
-    'A numeric observation already closed this forecast.');
+  requireValue(!forecast.currentOutcomeRevision,
+    'A numeric observation already closed this forecast. Use correct or withdraw with its current outcome revision.');
   const previous = forecast.history.at(-1);
   requireValue(event.date >= forecast.due && (!previous || event.date >= previous.date),
     'Review date must reach the due date and follow recorded observations.');
@@ -72,20 +86,36 @@ export function recordObservation(forecast, event, revision) {
       'This missing observation was already recorded.');
     entry = {...entry,status:'missing',reason:event.reason};
   } else {
-    const packet = packetFromSnapshot(event.packet);
-    const ref = forecast.reference;
-    requireValue(packet.tool === ref.tool && packet.review.currency === ref.currency,
-      'Observation must use the original native review and currency.');
-    const reading = nativeMeasurement(packet,forecast.row,forecast.metric);
-    requireValue(reading.app === ref.app && reading.unit === ref.unit,
-      'Observation must use the original workbench and unit.');
-    const inputSha256 = fingerprint(packet.inputJSON);
+    const result = measuredOutcome(forecast,event);
     requireValue(!(previous?.status === 'unavailable' && previous.date === event.date &&
-      previous.inputSha256 === inputSha256 && previous.source === event.source), 'This unavailable packet was already recorded.');
-    entry = {...entry,source:event.source,rowLabel:reading.label,reading:reading.value,inputSha256,
-      resultSha256:fingerprint(JSON.stringify(packet.review)),sameInputs:inputSha256 === ref.inputSha256,
-      ...(reading.value === null ? {status:'unavailable'} : assessReading(reading.value,forecast.expected,forecast.tolerance))};
+      previous.inputSha256 === result.inputSha256 && previous.source === event.source), 'This unavailable packet was already recorded.');
+    entry = {...entry,...result};
+    if (result.reading !== null) {
+      forecast.originalOutcomeRevision = revision;
+      forecast.currentOutcomeRevision = revision;
+    }
   }
   forecast.history.push(entry);
+  forecast.status = entry.status;
+}
+
+export function reviseObservation(forecast,event,revision) {
+  requireValue(forecast.currentOutcomeRevision && event.priorRevision === forecast.currentOutcomeRevision,
+    'The target must be this forecast’s current outcome revision.');
+  const previous = forecast.history.at(-1);
+  requireValue(event.date >= (previous.correctionDate ?? previous.date),
+    'The correction date precedes the current outcome filing.');
+  const entry = {revision,date:previous.date,correctionDate:event.date,supersedesRevision:previous.revision,reason:event.reason};
+  if (event.type === 'withdraw') {
+    requireValue(previous.status !== 'withdrawn','This outcome has already been withdrawn.');
+    Object.assign(entry,{kind:'withdrawal',status:'withdrawn'});
+  } else {
+    const result = measuredOutcome(forecast,event);
+    requireValue(result.inputSha256 !== previous.inputSha256 || result.resultSha256 !== previous.resultSha256,
+      'The replacement native packet is identical to the current evidence.');
+    Object.assign(entry,{kind:'correction'},result);
+  }
+  forecast.history.push(entry);
+  forecast.currentOutcomeRevision = revision;
   forecast.status = entry.status;
 }

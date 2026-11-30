@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { execFile, spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -160,4 +160,118 @@ test('invalid promises and tampered follow-up packets leave the last committed r
   const legacy={format:'decision-labs-workshop/v2',events:b.events};
   const p=save('malformed.json',legacy);
   assert.match(call('workshop',['restore',p+'.dir',p],false),/canonical input or result/);
+});
+
+test('correct and withdraw preserve the forecast, raw native packets and revision-specific reports across recovery',t=>{
+  const {save,path,ws,fail,json,commit}=workshop(t);
+  commit('buffer','low','profit-slack','500','50');
+  const decision=json('decide','low','Reviewer','Use the simulated low quote.');
+  const first=quote(2050), replacement=quote(2300);
+  const firstFile=save('first.json',first), replacementFile=save('replacement.json',replacement);
+  const firstRev=json('observe','buffer','2027-02-01',firstFile,'February quote').revision;
+  const firstReport=ws('report');
+  ws('reopen','Compare the next pair of quotes.');
+  const correctedRev=json('correct','buffer',String(firstRev),'2027-02-03',replacementFile,
+    'Corrected quote','The original fixed cost was transcribed incorrectly.').revision;
+  const corrected=json('reviews','buffer');
+  assert.equal(corrected.round,1);
+  assert.equal(corrected.decisionRevision,decision.revision);
+  assert.equal(corrected.expected,500);
+  assert.equal(corrected.tolerance,50);
+  assert.equal(corrected.originalOutcomeRevision,firstRev);
+  assert.equal(corrected.currentOutcomeRevision,correctedRev);
+  assert.deepEqual(corrected.history.map(h=>[h.reading,h.delta,h.status]),[
+    [450,-50,'within-tolerance'],[200,-300,'outside-tolerance']]);
+  assert.equal(corrected.history[1].date,'2027-02-01');
+  assert.equal(corrected.history[1].correctionDate,'2027-02-03');
+  assert.equal(corrected.history[1].supersedesRevision,firstRev);
+  assert.equal(corrected.history[1].source,'Corrected quote');
+  const withdrawnRev=json('withdraw','buffer',String(correctedRev),'2027-02-04','Quote B belongs to another ledger.').revision;
+  const withdrawn=json('reviews','buffer');
+  assert.equal(withdrawn.status,'withdrawn');
+  assert.equal(withdrawn.history.at(-1).supersedesRevision,correctedRev);
+  assert.equal(Object.hasOwn(withdrawn.history.at(-1),'reading'),false);
+  assert.match(fail('review-packet','buffer',String(withdrawnRev)),/No native observation/);
+  assert.match(fail('withdraw','buffer',String(withdrawnRev),'2027-02-04','Again'),/already been withdrawn/);
+  assert.match(fail('observe','buffer','2027-02-05',firstFile,'Bypass'),/already closed/);
+  assert.match(fail('missing','buffer','2027-02-05','Bypass'),/already closed/);
+  assert.equal(json('status').revision,withdrawnRev);
+  const reinstated=json('correct','buffer',String(withdrawnRev),'2027-02-05',firstFile,
+    'Checked original quote','Checked the matching cost against the synthetic ledger.').revision;
+  assert.equal(json('reviews','buffer').status,'within-tolerance');
+  const before=String(firstRev), after=String(correctedRev);
+  assert.equal(ws('report',before),firstReport);
+  assert.deepEqual(json('reviews','buffer',after),corrected);
+  assert.deepEqual(json('reviews','buffer',String(withdrawnRev)),withdrawn);
+  assert.match(ws('report'),/correction filed 2027-02-03.*supersedes revision.*transcribed incorrectly.*native reading 200/);
+  const backup=save('backup.json',json('backup')), restored=path('restored');
+  rmSync(firstFile);rmSync(replacementFile);
+  call('workshop',['restore',restored,backup]);
+  for(const rev of [decision.revision,firstRev,correctedRev,withdrawnRev,reinstated]) {
+    assert.equal(call('workshop',['report',restored,String(rev)]),ws('report',String(rev)));
+    assert.equal(call('workshop',['reviews',restored,'buffer',String(rev)]),ws('reviews','buffer',String(rev)));
+  }
+  for(const [rev,packet] of [[firstRev,first],[correctedRev,replacement],[reinstated,first]]) {
+    const recovered=call('workshop',['review-packet',restored,'buffer',String(rev)]);
+    assert.equal(recovered.trim(),JSON.stringify(packet));
+    const book=call('casebook',['pack','saved='+save('saved.json',JSON.parse(recovered))]);
+    call('casebook',['verify',save('proof.json',JSON.parse(book))]);
+  }
+});
+
+test('corrections distinguish native zero, unavailable evidence and withdrawal before the next round',t=>{
+  const {save,ws,fail,json,commit}=workshop(t);
+  commit('room','low','capacity-slack','0','0');
+  ws('decide','low','Reviewer','Use the low quote.');
+  const original=save('two.json',quote(2000,100002)), absent=save('null.json',quote(2000,null)), zero=save('zero.json',quote(2000,100000));
+  const missing=json('missing','room','2027-02-01','No packet yet.').revision;
+  assert.match(fail('correct','room',String(missing),'2027-02-01',original,'Offer','Before numeric closure'),/current outcome/);
+  const first=json('observe','room','2027-02-01',original,'Simulated initial capacity').revision;
+  const second=json('correct','room',String(first),'2027-02-02',absent,'Reissued offer','Original capacity was undocumented.').revision;
+  const unavailable=json('reviews','room').history.at(-1);
+  assert.equal(unavailable.status,'unavailable');assert.equal(unavailable.reading,null);assert.equal(Object.hasOwn(unavailable,'delta'),false);
+  assert.match(fail('reopen','Proceed'),/decision and outcome/);
+  assert.match(fail('observe','room','2027-02-02',zero,'Direct replacement'),/already closed/);
+  const third=json('correct','room',String(second),'2027-02-03',zero,'Reconciled offer','Declared capacity equals volume.').revision;
+  const review=json('reviews','room');
+  assert.equal(review.history.at(-1).reading,0);assert.equal(review.history.at(-1).delta,0);
+  assert.equal(review.status,'within-tolerance');
+  assert.equal(json('reopen','The corrected simulated capacity is in tolerance.').round,2);
+  assert.equal(json('reviews','room').currentOutcomeRevision,third);
+});
+
+test('stale targets, forged corrections, missing provenance and competing writers leave a single valid chain',async t=>{
+  const {save,path,dir,ws,fail,json,commit}=workshop(t);
+  commit('a','low','profit-slack','500','50');commit('b','low','profit-slack','500','50');
+  ws('decide','low','Reviewer','Use the low quote.');
+  const source=save('base.json',quote(2050)), replacement=save('replacement.json',quote(2300));
+  const a=json('observe','a','2027-02-01',source,'Original A').revision;
+  const b=json('observe','b','2027-02-01',source,'Original B').revision;
+  const tampered=quote(2300);tampered.review.rows[0][1]++;
+  const invalid=[
+    [String(b),'2027-02-01',replacement,'Quote','Other forecast'],
+    [String(a),'2027-01-31',replacement,'Quote','Backdated'],
+    [String(a),'2027-02-29',replacement,'Quote','Invalid day'],
+    [String(a),'2027-02-01',source,'Different label','Same packet'],
+    [String(a),'2027-02-01',replacement,'','No source'],
+    [String(a),'2027-02-01',replacement,'Quote',' '],
+    [String(a),'2027-02-01',save('wrong.json',quote(2300,130000,'AUD')),'Quote','Different currency'],
+    [String(a),'2027-02-01',save('tampered.json',tampered),'Quote','Forged native result'],
+  ];
+  for(const args of invalid) fail('correct','a',...args);
+  assert.equal(json('status').revision,b);
+  const propose=reason=>new Promise(resolve=>execFile(process.execPath,
+    ['scripts/workshop.mjs','correct',dir,'a',String(a),'2027-02-02',replacement,'Corrected quote',reason],{cwd:root},
+    (error,stdout,stderr)=>resolve({code:error?.code??0,stdout,stderr})));
+  const results=await Promise.all([propose('First simulated reviewer.'),propose('Second simulated reviewer.')]);
+  assert.deepEqual(results.map(r=>r.code).sort(),[0,1]);
+  assert.equal(json('status').revision,b+1);
+  assert.match(fail('withdraw','a',String(a),'2027-02-03','Stale receipt'),/current outcome/);
+  assert.match(fail('withdraw','a',String(b+1),'2027-02-01','Precedes correction'),/precedes/);
+  const events=json('backup').events;
+  const bad=save('wrong-target.json',{format:'decision-labs-workshop/v2',events:[...events,
+    {type:'withdraw',id:'a',priorRevision:a,date:'2027-02-03',reason:'Refers to superseded event.'}]});
+  assert.match(call('workshop',['restore',path('invalid'),bad],false),/current outcome/);
+  assert.equal(existsSync(path('invalid')),false);
+  assert.equal(json('status').revision,b+1);
 });

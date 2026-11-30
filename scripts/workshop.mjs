@@ -21,7 +21,9 @@ const HELP = [
   'task DIR ID OWNER YYYY-MM-DD DESCRIPTION | complete DIR ID NOTE',
   'forecast DIR ID OPTION EVIDENCE_ID ROW METRIC EXPECTED TOLERANCE YYYY-MM-DD',
   'observe DIR ID YYYY-MM-DD NATIVE_PACKET SOURCE | missing DIR ID YYYY-MM-DD REASON',
-  'reviews DIR [ID] | review-packet DIR FORECAST_ID OBSERVATION_REVISION',
+  'correct DIR ID PRIOR_REVISION CORRECTION_DATE NATIVE_PACKET SOURCE REASON',
+  'withdraw DIR ID PRIOR_REVISION CORRECTION_DATE REASON',
+  'reviews DIR [ID [CUTOFF_REVISION]] | review-packet DIR FORECAST_ID OBSERVATION_REVISION',
   'outcome DIR NOTE | reopen DIR REASON',
   'report DIR [REVISION] | backup DIR | restore NEW_DIR BACKUP_JSON',
   'Scores run from 0 to 4, weights from 1 to 100. Backup JSON includes all private evidence.',
@@ -43,6 +45,14 @@ async function makeEvent(type, args) {
     check(args.length === 8);
     const [id,option,referenceId,row,metric,value,margin,due] = args;
     return {type,id,option,referenceId,row,metric,expected:forecastNumber(value),tolerance:forecastNumber(margin),due};
+  }
+  if (type === 'correct' || type === 'withdraw') {
+    const [id,prior,date,...details] = args;
+    check(args.length === (type === 'correct' ? 6 : 4));
+    const priorRevision = integer(prior);
+    if (type === 'withdraw') return {type,id,priorRevision,date,reason:details[0]};
+    const [path,source,reason] = details;
+    return {type,id,priorRevision,date,packet:await readReviewFile(path,1048576),source,reason};
   }
   if (type === 'observe') {
     check(args.length === 4);
@@ -108,21 +118,25 @@ export async function run(argv) {
   if (command === 'review-packet') {
     check(args.length === 2);
     const event = events[integer(args[1])-1];
-    check(event?.type === 'observe' && event.id === args[0], 'No native observation at that forecast and revision.');
+    check(['observe','correct'].includes(event?.type) && event.id === args[0], 'No native observation at that forecast and revision.');
     return packetFromSnapshot(event.packet);
   }
+  function stateAt(at) {
+    check(at > 0 && at <= revision, 'Report revision outside journal.');
+    return at === revision ? state : replayWorkshop(events.slice(0,at));
+  }
   if (command === 'reviews') {
-    check(args.length <= 1);
+    check(args.length <= 2);
     if (!args.length) return state.forecasts;
-    const found = state.forecasts.find(f=>f.id === args[0]);
+    const snapshot = args.length === 2 ? stateAt(integer(args[1])) : state;
+    const found = snapshot.forecasts.find(f=>f.id === args[0]);
     check(found,'Unknown forecast ID.');
     return found;
   }
   if (command === 'report') {
     check(args.length <= 1);
     const at = args.length ? integer(args[0]) : revision;
-    check(at > 0 && at <= revision, 'Report revision outside journal.');
-    return renderReport(at === revision ? state : replayWorkshop(events.slice(0,at)), at);
+    return renderReport(stateAt(at),at);
   }
   if (['compare','sensitivity','status','backup'].includes(command)) {
     check(!args.length);

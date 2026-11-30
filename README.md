@@ -28,7 +28,7 @@ Source model notes: [Partnership Breakpoint MODEL.md](apps/partnership-breakpoin
 
 ## Record a decision
 
-Run `npm run workshop -- --help` for the offline CLI. The [worked decision workshop](docs/WORKSHOP.md) starts with two synthetic workbench packets, compares alternatives, records dissent and a decision, then restores a second round from backup. Existing casebooks can be imported directly. The [paired scenario guide](docs/EXPERIMENTS.md) tests a declared assumption with native model measurements, then attaches both scenarios and their result to the same decision. For more than two scenarios, the [threshold sweep](docs/SWEEPS.md) locates sampled crossings and exports their evidence. A [prospective outcome review](docs/OUTCOME_REVIEW.md) commits a dated expectation before a choice, then checks a later native observation against it.
+Run `npm run workshop -- --help` for the offline CLI. The [worked decision workshop](docs/WORKSHOP.md) starts with two synthetic workbench packets, compares alternatives, records dissent and a decision, then restores a second round from backup. Existing casebooks can be imported directly. The [paired scenario guide](docs/EXPERIMENTS.md) tests a declared assumption with native model measurements, then attaches both scenarios and their result to the same decision. For more than two scenarios, the [threshold sweep](docs/SWEEPS.md) locates sampled crossings and exports their evidence. A [prospective outcome review](docs/OUTCOME_REVIEW.md) commits a dated expectation before a choice, then checks a later native observation against it. If the source changes, [correct or withdraw the outcome](docs/OUTCOME_CORRECTIONS.md) and recover the verdict and evidence at either revision.
 
 ## Quickstart
 

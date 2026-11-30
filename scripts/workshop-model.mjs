@@ -1,4 +1,4 @@
-import { forecastRecord, selectForecasts, recordObservation } from './outcome-review.mjs';
+import { forecastRecord, selectForecasts, recordObservation, reviseObservation } from './outcome-review.mjs';
 import { runSweep } from './sweep-model.mjs';
 import { runExperiment } from './experiment-model.mjs';
 import { checkedBook } from './casebook.mjs';
@@ -10,6 +10,8 @@ const fields = {
   challenge: ['id', 'option', 'reason'], resolve: ['id', 'resolution'],
   decide: ['option', 'owner', 'reason', 'override'], task: ['id', 'owner', 'due', 'text'],
   forecast: ['id','option','referenceId','row','metric','expected','tolerance','due'],
+  correct: ['id','priorRevision','date','packet','source','reason'],
+  withdraw: ['id','priorRevision','date','reason'],
   observe: ['id','date','packet','source'], missing: ['id','date','reason'],
   complete: ['id', 'note'], outcome: ['note'], reopen: ['reason'],
 };
@@ -33,6 +35,9 @@ function validateEvent(event) {
         break; // checkedBook replays and validates the entire artifact below.
       case 'packet':
         requireValue(value && Buffer.byteLength(JSON.stringify(value)) <= 1048576, 'Expected a native packet within 1 MiB.');
+        break;
+      case 'priorRevision':
+        requireValue(Number.isSafeInteger(value) && value > 0, 'Expected a positive outcome revision.');
         break;
       case 'expected': case 'tolerance':
         requireValue(Number.isFinite(value) && (name !== 'tolerance' || value >= 0), 'Invalid ' + name + '.');
@@ -130,6 +135,9 @@ function applyEvent(state, event, revision, packets) {
       add(state.forecasts,forecastRecord(data,packet,state.round,revision));
       break;
     }
+    case 'correct': case 'withdraw':
+      reviseObservation(lookup(state.forecasts,data.id,'forecast'),event,revision);
+      break;
     case 'observe': case 'missing':
       recordObservation(lookup(state.forecasts,data.id,'forecast'),event,revision);
       break;
