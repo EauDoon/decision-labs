@@ -10,6 +10,16 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-11-30
+
+### Added
+
+- Plan reproducible, paired numeric scenarios for four native model reviews. Inspect supported assumptions and measurements, record a prediction, rerun the two models and attach the observed result and both replayable packets to a decision. See the [worked experiment](docs/EXPERIMENTS.md).
+
+### Fixed
+
+- A structurally valid V2.0 backup could lose its final event and still restore silently. New backups verify a revision count and event-stream fingerprint before restoration. Existing V2.0 backups continue to replay.
+
 ## [2.0.0] - 2026-11-30
 
 ### Added
