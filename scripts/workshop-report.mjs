@@ -84,6 +84,22 @@ export function renderReport(state, revision) {
       ];
     }));
   }
+  if (state.sweeps?.length) {
+    section('Sampled decision thresholds', state.sweeps.flatMap(sweep => {
+      const target = sweep.target;
+      return [
+        'Round ' + sweep.round + ' | ' + field(sweep.id) + ' | ' + field(sweep.question),
+        '  Plan SHA-256 ' + sweep.planSha256,
+        '  Input ' + field(sweep.axis.path) + ' | baseline ' + sweep.axis.from + ' | ' + field(sweep.axis.reason),
+        '  Target ' + field(target.row) + ' / ' + field(target.metric) + ' ' + target.operator + ' ' + target.value + ' ' + field(target.unit),
+        ...sweep.points.map(p => '  ' + field(p.id) + ' | input ' + p.value + (p.baseline ? ' (baseline)' : '') +
+          ' | ' + field(p.label) + ' | reading ' + (p.reading === null ? 'unavailable' : p.reading) + ' | ' + p.status),
+        ...(sweep.crossings.length ? sweep.crossings.map(c =>
+          '  Crossing ' + c.number + ' ' + c.direction + ' between sampled inputs ' + c.from + ' and ' + c.to +
+          ' | evidence ' + c.evidence.map(field).join(', ')) : ['  No crossing between adjacent available readings.']),
+      ];
+    }));
+  }
   section('Reviewer judgments', [...state.ratings].sort((a, b) =>
     byId(a.option, b.option) || byId(a.criterion, b.criterion)).map(r =>
     `${field(r.option)} / ${field(r.criterion)} | ${r.score}/4 | reason ${field(r.reason)} | evidence ${[...r.evidence].sort(byId).map(field).join(', ')}`));

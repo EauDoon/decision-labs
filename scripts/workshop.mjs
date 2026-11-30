@@ -10,7 +10,7 @@ const BACKUP = 'decision-labs-workshop-backup/v2.1';
 const digest = events => createHash('sha256').update(JSON.stringify(events)).digest('hex');
 const HELP = [
   'node scripts/workshop.mjs [--expect REVISION] COMMAND DIRECTORY [ARGUMENTS]',
-  'init DIR QUESTION OWNER | import DIR V1_CASEBOOK | experiment DIR PLAN',
+  'init DIR QUESTION OWNER | import DIR V1_CASEBOOK | experiment DIR PLAN | sweep DIR SWEEP_PLAN',
   'option DIR ID LABEL | criterion DIR ID WEIGHT LABEL | reweight DIR CRITERION WEIGHT',
   'rate DIR OPTION CRITERION SCORE REASON EVIDENCE_ID...',
   'compare DIR | sensitivity DIR | status DIR',
@@ -34,7 +34,7 @@ const commands = {
   task:['id','owner','due','text'], complete:['id','note'], outcome:['note'], reopen:['reason'],
 };
 async function makeEvent(type, args) {
-  if (type === 'experiment') {
+  if (type === 'experiment' || type === 'sweep') {
     check(args.length === 1);
     return {type, plan: await readReviewFile(args[0], 2*1024*1024)};
   }

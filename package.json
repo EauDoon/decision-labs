@@ -1,11 +1,12 @@
 {
   "name": "decision-labs",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "type": "module",
   "description": "Four offline workbenches and a local, cross-workbench decision workshop.",
   "engines": { "node": ">=20" },
   "scripts": {
+    "sweep": "node scripts/sweep.mjs",
     "experiment": "node scripts/experiment.mjs",
     "workshop": "node scripts/workshop.mjs",
     "start": "node scripts/serve.mjs",
