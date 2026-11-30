@@ -122,6 +122,28 @@ export function renderReport(state, revision) {
     ...(d.override === null ? [] : ['  Override rationale ' + field(d.override)]),
     ...d.ranking.map(row => '  At decision: ' + rowLine(row)),
   ]));
+  if (state.forecasts?.length) {
+    section('Prospective outcome reviews', state.forecasts.flatMap(f => [
+      'Round ' + f.round + ' | forecast ' + field(f.id) + ' | option ' + field(f.option) +
+        ' | committed at revision ' + f.revision + ' | ' + f.status,
+      '  Review due ' + f.due + ' | ' + field(f.reference.app) + ' / ' + field(f.reference.tool) + ' / ' +
+        field(f.row) + ' / ' + field(f.metric) + ' | expected ' + f.expected + ' ' + field(f.reference.unit) +
+        ' | absolute tolerance ' + f.tolerance + ' ' + field(f.reference.deltaUnit),
+      '  Reference ' + field(f.referenceId) + ' | ' + field(f.reference.rowLabel) + ' | reading ' +
+        (f.reference.reading === null ? 'unavailable' : f.reference.reading) + ' | input SHA-256 ' +
+        f.reference.inputSha256 + ' | result SHA-256 ' + f.reference.resultSha256,
+      ...f.history.map(h => {
+        const at = '  Revision ' + h.revision + ' | ' + h.date + ' | ' + h.status;
+        if (h.status === 'missing') return at + ' | ' + field(h.reason);
+        const value = h.reading === null ? 'unavailable' : h.reading + ' ' + field(f.reference.unit);
+        const variance = h.reading === null ? '' : ' | observed minus expected ' +
+          (h.delta ?? h.deltaExact) + ' ' + field(f.reference.deltaUnit);
+        return at + ' | ' + field(h.rowLabel) + ' | native reading ' + value + variance + ' | source ' +
+          field(h.source) + ' | input SHA-256 ' + h.inputSha256 + ' | result SHA-256 ' + h.resultSha256 +
+          (h.sameInputs ? ' | identical reference inputs' : '');
+      }),
+    ]));
+  }
   section('Commitments', state.tasks.map(t =>
     `Round ${t.round} | ${field(t.id)} | owner ${field(t.owner)} | due ${field(t.due)} | ${field(t.text)} | ${t.completion === null ? 'open' : 'completed: ' + field(t.completion)}`));
   section('Retrospective outcomes', state.outcomes.map(o => `Round ${o.round} | ${field(o.note)}`));
