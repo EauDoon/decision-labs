@@ -10,7 +10,7 @@ Decision Labs is a small catalog of four independent, offline workbenches for
 making assumptions visible before a high stakes conversation. Change an input,
 inspect the effect, and carry a deliberate JSON export into the discussion.
 
-The catalog is a launcher, not a fifth product. Every workbench keeps its own
+The catalog launches each workbench and provides a local decision workshop for their exported evidence. Each workbench keeps its own
 model, draft storage, version, standalone build, documentation, and tests.
 
 ## The workbenches
@@ -25,6 +25,10 @@ model, draft storage, version, standalone build, documentation, and tests.
 Replay any single workbench export with its analyst CLI, or [assemble, compare and audit native review packets](docs/CASEBOOK.md) across workbenches using an offline casebook.
 
 Source model notes: [Partnership Breakpoint MODEL.md](apps/partnership-breakpoint/MODEL.md), [Common Cart MODEL.md](apps/common-cart/MODEL.md), [The Smallest Agreement MODEL.md](apps/smallest-agreement/MODEL.md), and [Weekend Gap MODEL.md](apps/weekend-gap/MODEL.md).
+
+## Record a decision
+
+Run `npm run workshop -- --help` for the offline CLI. The [worked decision workshop](docs/WORKSHOP.md) starts with two synthetic workbench packets, compares alternatives, records dissent and a decision, then restores a second round from backup. Existing casebooks can be imported directly.
 
 ## Quickstart
 

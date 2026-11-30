@@ -150,3 +150,24 @@ Substantive capability milestones, one version bump each, all with model/UI/CLI/
 Campaign complete on branch `improve/consolidation-and-depth-20260912`.
 Suggested next work: Common Cart filter/copy consolidation (item 1), or merge
 the branch after review.
+
+## Decision workshop V2, November 30, 2026
+
+Before this change, reviewers packed, replayed and compared exported evidence. They recorded the actual choice and follow-up elsewhere. The local workshop now carries that evidence into a human decision, preserves the reasoning at decision time, and reopens a later round with its original evidence intact.
+
+| Milestone | Acceptance evidence |
+| --- | --- |
+| Durable workshop | Each CLI command starts a fresh process. Concurrent writes to the same revision produce a single winner. Process termination before and after publication preserves a complete readable revision. |
+| Cross-workbench evidence import | All four packet formats replay through the V1 validator. A damaged packet rejects the complete import. |
+| Alternatives register | The walkthrough creates two named alternatives, cites them by stable ID and rejects an unknown option. |
+| Weighted rubric | Reviewers enter criteria and revisit their weights in a second round. A report at the original revision retains the original weights. |
+| Evidence-backed assessments | Each rating records a rationale and one or more evidence aliases. Unknown and repeated references are rejected. A zero score remains distinct from a missing rating. |
+| Complete comparison | The first four-workbench decision scores 8/12 versus 6/12. A missing cell prevents ranking. Tied options share a rank. |
+| Sensitivity analysis | Removing delivery changes the leader. Removing timing preserves it. Removing the only criterion leaves the result unassessable. |
+| Dissent and resolution | An open objection blocks decision capture until a reviewer records its resolution. |
+| Recorded decision | A lower-ranked choice needs a written override. Owner, reason, revision and the contemporaneous ranking are retained. |
+| Follow-up commitments | Assign a dated action and record its completion. Invalid calendar dates are rejected. |
+| Retrospective review | A subsequent observation unlocks a new round. It can change assessments and criterion weights while keeping earlier decisions reviewable. |
+| Decision reports and portable recovery | Render any historical revision. Restore a backup to a fresh directory and reproduce the report byte for byte. Reject a malformed history before creating the target. |
+
+Reproduce the scenarios with `node --test tests/workshop-*.test.mjs` (POSIX shell), or run `npm test` on all supported platforms. The [worked guide](docs/WORKSHOP.md) follows two actual native packets from generation to a portable decision. Storage limits, recovery from interrupted initialization and local filesystem requirements are documented there.

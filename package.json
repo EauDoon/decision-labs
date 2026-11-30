@@ -1,11 +1,12 @@
 {
   "name": "decision-labs",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "A local catalog of four independent, offline decision workbenches.",
+  "description": "Four offline workbenches and a local, cross-workbench decision workshop.",
   "engines": { "node": ">=20" },
   "scripts": {
+    "workshop": "node scripts/workshop.mjs",
     "start": "node scripts/serve.mjs",
     "test": "node scripts/test-catalog.mjs && node scripts/run-apps.mjs test",
     "check": "node scripts/check-hub.mjs && node scripts/run-apps.mjs check",
