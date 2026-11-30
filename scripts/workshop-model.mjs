@@ -1,9 +1,10 @@
+import { runSweep } from './sweep-model.mjs';
 import { runExperiment } from './experiment-model.mjs';
 import { checkedBook } from './casebook.mjs';
 import { compareOptions } from './workshop-report.mjs';
 
 const fields = {
-  init: ['question', 'owner'], import: ['book'], experiment: ['plan'], option: ['id', 'label'],
+  init: ['question', 'owner'], import: ['book'], experiment: ['plan'], sweep: ['plan'], option: ['id', 'label'],
   criterion: ['id', 'weight', 'label'], reweight: ['criterion','weight'], rate: ['option', 'criterion', 'score', 'reason', 'evidence'],
   challenge: ['id', 'option', 'reason'], resolve: ['id', 'resolution'],
   decide: ['option', 'owner', 'reason', 'override'], task: ['id', 'owner', 'due', 'text'],
@@ -66,17 +67,21 @@ function add(items, item) {
 function applyEvent(state, event, revision) {
   const {type, ...data} = event;
   const decision = state.decisions.find(item => item.round === state.round);
-  if (['import','experiment','option','criterion','reweight','rate','challenge','resolve','decide'].includes(type)) {
+  if (['import','experiment','sweep','option','criterion','reweight','rate','challenge','resolve','decide'].includes(type)) {
     requireValue(!decision, 'This round is decided. Reopen after recording an outcome to revise it.');
   }
   switch (type) {
-    case 'import': case 'experiment': {
+    case 'import': case 'experiment': case 'sweep': {
       let book = data.book;
       if (type === 'experiment') {
         const paired = runExperiment(data.plan);
         book = paired.book;
         const {deltas, ...record} = paired.result;
         add(state.experiments, {...record, round:state.round});
+      } else if (type === 'sweep') {
+        const sweep = runSweep(data.plan);
+        book = sweep.book;
+        add(state.sweeps, {...sweep.result, round:state.round});
       }
       const rows = checkedBook(book);
       for (const {packet, ...metadata} of rows) add(state.evidence, metadata);
@@ -143,7 +148,7 @@ export function replayWorkshop(events) {
   requireValue(Array.isArray(events) && events.length >= 1 && events[0]?.type === 'init', 'Missing workshop initialization.');
   validateEvent(events[0]);
   const state = {question:events[0].question, owner:events[0].owner, round:1,
-    experiments:[], evidence:[], options:[], criteria:[], ratings:[], challenges:[], decisions:[], tasks:[], outcomes:[], reopenings:[]};
+    sweeps:[], experiments:[], evidence:[], options:[], criteria:[], ratings:[], challenges:[], decisions:[], tasks:[], outcomes:[], reopenings:[]};
   for (let i = 1; i < events.length; i++) {
     validateEvent(events[i]);
     applyEvent(state, events[i], i + 1);

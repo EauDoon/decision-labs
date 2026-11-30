@@ -10,6 +10,16 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-11-30
+
+### Added
+
+- Sweep 2 to 12 declared values of a native input against an inclusive decision threshold. Review sampled crossings, export their replayable endpoints and attach the evidence to a workshop decision. See the [worked threshold sweep](docs/SWEEPS.md).
+
+### Fixed
+
+- A copied 2.1 paired design could acquire a changed prediction and still replay without detecting the edit. New paired and sweep plans verify a SHA-256 fingerprint covering the baseline and complete design. The existing paired format stays readable.
+
 ## [2.1.0] - 2026-11-30
 
 ### Added
