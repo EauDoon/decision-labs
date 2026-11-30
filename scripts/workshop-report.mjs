@@ -132,8 +132,15 @@ export function renderReport(state, revision) {
       '  Reference ' + field(f.referenceId) + ' | ' + field(f.reference.rowLabel) + ' | reading ' +
         (f.reference.reading === null ? 'unavailable' : f.reference.reading) + ' | input SHA-256 ' +
         f.reference.inputSha256 + ' | result SHA-256 ' + f.reference.resultSha256,
+      ...(f.history.some(h => h.kind) ? ['  Original numerical outcome revision ' + f.originalOutcomeRevision +
+        ' | current outcome revision ' + f.currentOutcomeRevision] : []),
       ...f.history.map(h => {
-        const at = '  Revision ' + h.revision + ' | ' + h.date + ' | ' + h.status;
+        let at = '  Revision ' + h.revision + ' | ' + h.date + ' | ' + h.status;
+        if (h.kind) {
+          at += ' | ' + h.kind + ' filed ' + h.correctionDate + ' | supersedes revision ' + h.supersedesRevision +
+            ' | reason ' + field(h.reason);
+          if (h.kind === 'withdrawal') return at;
+        }
         if (h.status === 'missing') return at + ' | ' + field(h.reason);
         const value = h.reading === null ? 'unavailable' : h.reading + ' ' + field(f.reference.unit);
         const variance = h.reading === null ? '' : ' | observed minus expected ' +
