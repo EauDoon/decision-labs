@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { forecastNumber } from './outcome-review.mjs';
+import { packetFromSnapshot } from './experiment-model.mjs';
 import { readReviewFile } from './review-input.mjs';
 import { replayWorkshop } from './workshop-model.mjs';
 import { compareOptions, sensitivity, renderReport } from './workshop-report.mjs';
@@ -17,6 +19,9 @@ const HELP = [
   'challenge DIR ID OPTION REASON | resolve DIR ID RESOLUTION',
   'decide DIR OPTION OWNER REASON [OVERRIDE_REASON]',
   'task DIR ID OWNER YYYY-MM-DD DESCRIPTION | complete DIR ID NOTE',
+  'forecast DIR ID OPTION EVIDENCE_ID ROW METRIC EXPECTED TOLERANCE YYYY-MM-DD',
+  'observe DIR ID YYYY-MM-DD NATIVE_PACKET SOURCE | missing DIR ID YYYY-MM-DD REASON',
+  'reviews DIR [ID] | review-packet DIR FORECAST_ID OBSERVATION_REVISION',
   'outcome DIR NOTE | reopen DIR REASON',
   'report DIR [REVISION] | backup DIR | restore NEW_DIR BACKUP_JSON',
   'Scores run from 0 to 4, weights from 1 to 100. Backup JSON includes all private evidence.',
@@ -31,9 +36,19 @@ function integer(str) {
 const commands = {
   init: ['question','owner'], option:['id','label'], criterion:['id','weight','label'],
   reweight:['criterion','weight'], challenge:['id','option','reason'], resolve:['id','resolution'],
-  task:['id','owner','due','text'], complete:['id','note'], outcome:['note'], reopen:['reason'],
+  missing:['id','date','reason'], task:['id','owner','due','text'], complete:['id','note'], outcome:['note'], reopen:['reason'],
 };
 async function makeEvent(type, args) {
+  if (type === 'forecast') {
+    check(args.length === 8);
+    const [id,option,referenceId,row,metric,value,margin,due] = args;
+    return {type,id,option,referenceId,row,metric,expected:forecastNumber(value),tolerance:forecastNumber(margin),due};
+  }
+  if (type === 'observe') {
+    check(args.length === 4);
+    const [id,date,path,source] = args;
+    return {type,id,date,packet:await readReviewFile(path,1048576),source};
+  }
   if (type === 'experiment' || type === 'sweep') {
     check(args.length === 1);
     return {type, plan: await readReviewFile(args[0], 2*1024*1024)};
@@ -90,6 +105,19 @@ export async function run(argv) {
   }
   const {state, revision, events} = await readWorkshop(dir, replayWorkshop);
   check(expected === undefined || expected === revision, 'Workshop revision conflict. Review the latest state.');
+  if (command === 'review-packet') {
+    check(args.length === 2);
+    const event = events[integer(args[1])-1];
+    check(event?.type === 'observe' && event.id === args[0], 'No native observation at that forecast and revision.');
+    return packetFromSnapshot(event.packet);
+  }
+  if (command === 'reviews') {
+    check(args.length <= 1);
+    if (!args.length) return state.forecasts;
+    const found = state.forecasts.find(f=>f.id === args[0]);
+    check(found,'Unknown forecast ID.');
+    return found;
+  }
   if (command === 'report') {
     check(args.length <= 1);
     const at = args.length ? integer(args[0]) : revision;
