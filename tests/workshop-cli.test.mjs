@@ -109,7 +109,9 @@ test('invalid imports, ambiguous JSON, missing links, invalid dates and malforme
   const backup = json('backup',dir);
   backup.events.push({type:'reopen',reason:'Bypass decision'});
   const target = join(base,'invalid restore');
-  assert.match(fail('restore',target,save(path,backup)), /decision and outcome/);
+  assert.match(fail('restore',target,save(path,backup)), /integrity/);
+  const legacy = {format:'decision-labs-workshop/v2', events:backup.events};
+  assert.match(fail('restore',target,save(path,legacy)), /decision and outcome/);
   assert.equal(existsSync(target),false);
   assert.equal(json('status',dir).revision,4);
 });
