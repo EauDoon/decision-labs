@@ -10,6 +10,12 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-11-30
+
+### Added
+
+- Correct, withdraw or reinstate a closed numerical outcome using its exact forecast and revision. Historical reports and raw evidence remain recoverable after the source files move or a later decision round opens. The [worked correction](docs/OUTCOME_CORRECTIONS.md) replays the original verdict, a changed verdict, a withdrawal and a reinstatement.
+
 ## [2.3.0] - 2026-11-30
 
 ### Added
