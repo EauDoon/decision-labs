@@ -53,7 +53,7 @@ ws reviews "$t/disconfirming-journal" buffer-check
 | 450 | 500 | 50 | -50 | Within tolerance, including equality |
 | 200 | 500 | 50 | -300 | Outside tolerance |
 
-The two branches share the exact same pre-decision commitment. A missing submission records a reason. A valid packet whose native measurement is null records `unavailable`. Both allow a later follow-up. A native zero is measured and closes the forecast. Only one numeric observation can close it.
+The two branches share the exact same pre-decision commitment. A missing submission records a reason. A valid packet whose native measurement is null records `unavailable`. Both allow a later follow-up. A native zero is measured and closes the forecast. The first numeric observation closes it. If its evidence later needs correction, [file a replacement or withdrawal](OUTCOME_CORRECTIONS.md) against that revision.
 
 ## Recover the exact evidence
 
