@@ -39,6 +39,9 @@ test('verify compares the entire manifest without trusting its paths or key orde
   };
   try {
     const manifest = await artifactManifest();
+    writeFileSync(file, JSON.stringify(manifest).replace('{', '{"schemaVersion":999,'));
+    const duplicate = spawnSync(process.execPath, [script, '--verify', file], { encoding: 'utf8' });
+    assert.equal(duplicate.status, 1); assert.match(duplicate.stderr, /Duplicate JSON member/);
     const altered = structuredClone(manifest);
     altered.apps[2].sha256 = 'synthetic-mismatch';
     const mismatch = check(altered);
@@ -79,7 +82,7 @@ for (const missing of APPS) test(`missing ${missing.id} fails without returning 
       if (app.id !== missing.id) writeFileSync(join(dir, 'standalone.html'), '<html></html>');
     }
     mkdirSync(join(root, 'scripts'));
-    for (const file of ['manifest.mjs', 'apps.mjs']) copyFileSync(new URL(`../scripts/${file}`, import.meta.url), join(root, 'scripts', file));
+    for (const file of ['manifest.mjs', 'apps.mjs', 'review-input.mjs']) copyFileSync(new URL(`../scripts/${file}`, import.meta.url), join(root, 'scripts', file));
     const failed = spawnSync(process.execPath, [join(root, 'scripts', 'manifest.mjs')], { encoding: 'utf8' });
     assert.equal(failed.status, 1);
     assert.equal(failed.stdout, '');
