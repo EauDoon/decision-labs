@@ -72,6 +72,18 @@ export function renderReport(state, revision) {
     `${field(c.id)} | weight ${c.weight} | ${field(c.label)}`));
   section('Native review evidence', sortedById(state.evidence).map(e =>
     `${field(e.id)} | ${field(e.app)} / ${field(e.tool)} | ${e.rows} rows | input SHA-256 ${field(e.input)} | result SHA-256 ${field(e.result)}`));
+  if (state.experiments?.length) {
+    section('Paired native experiments', state.experiments.flatMap(experiment => {
+      const p = experiment.prediction;
+      const number = n => n === null ? 'unavailable' : String(n);
+      return [
+        `Round ${experiment.round} | ${field(experiment.id)} | ${field(experiment.question)}`,
+        ...experiment.inputs.map(input => `  Evidence ${field(input.id)} | input SHA-256 ${field(input.sha256)}`),
+        ...experiment.changes.map(c => `  ${field(c.path)}: ${c.from} to ${c.to} | ${field(c.reason)}`),
+        `  ${field(p.row)} / ${field(p.metric)} | ${field(p.label)} | ${number(p.before)} to ${number(p.after)} ${field(p.unit)} | delta ${number(p.delta)} ${field(p.deltaUnit)} | predicted ${p.direction} | ${p.verdict}`,
+      ];
+    }));
+  }
   section('Reviewer judgments', [...state.ratings].sort((a, b) =>
     byId(a.option, b.option) || byId(a.criterion, b.criterion)).map(r =>
     `${field(r.option)} / ${field(r.criterion)} | ${r.score}/4 | reason ${field(r.reason)} | evidence ${[...r.evidence].sort(byId).map(field).join(', ')}`));

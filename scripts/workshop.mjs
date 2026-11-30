@@ -1,13 +1,16 @@
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { readReviewFile } from './review-input.mjs';
 import { replayWorkshop } from './workshop-model.mjs';
 import { compareOptions, sensitivity, renderReport } from './workshop-report.mjs';
 import { createWorkshop, readWorkshop, appendWorkshop, WORKSHOP_MAX_BYTES } from './workshop-store.mjs';
 
-const BACKUP = 'decision-labs-workshop/v2';
+const LEGACY_BACKUP = 'decision-labs-workshop/v2';
+const BACKUP = 'decision-labs-workshop-backup/v2.1';
+const digest = events => createHash('sha256').update(JSON.stringify(events)).digest('hex');
 const HELP = [
   'node scripts/workshop.mjs [--expect REVISION] COMMAND DIRECTORY [ARGUMENTS]',
-  'init DIR QUESTION OWNER | import DIR V1_CASEBOOK',
+  'init DIR QUESTION OWNER | import DIR V1_CASEBOOK | experiment DIR PLAN',
   'option DIR ID LABEL | criterion DIR ID WEIGHT LABEL | reweight DIR CRITERION WEIGHT',
   'rate DIR OPTION CRITERION SCORE REASON EVIDENCE_ID...',
   'compare DIR | sensitivity DIR | status DIR',
@@ -31,6 +34,10 @@ const commands = {
   task:['id','owner','due','text'], complete:['id','note'], outcome:['note'], reopen:['reason'],
 };
 async function makeEvent(type, args) {
+  if (type === 'experiment') {
+    check(args.length === 1);
+    return {type, plan: await readReviewFile(args[0], 2*1024*1024)};
+  }
   if (type === 'import') {
     check(args.length === 1);
     return {type, book: await readReviewFile(args[0], 17 * 1024 * 1024)};
@@ -69,8 +76,14 @@ export async function run(argv) {
     else {
       check(args.length === 1);
       const backup = await readReviewFile(args[0], WORKSHOP_MAX_BYTES);
-      check(backup && backup.format === BACKUP && Array.isArray(backup.events) && Object.keys(backup).length === 2,
-        'Expected a V2 workshop backup.');
+      check(backup && Array.isArray(backup.events), 'Expected a workshop backup.');
+      if (backup.format === LEGACY_BACKUP) {
+        check(Object.keys(backup).length === 2, 'Unexpected legacy backup fields.');
+      } else {
+        check(backup.format === BACKUP && Object.keys(backup).length === 4 &&
+          backup.revision === backup.events.length && backup.sha256 === digest(backup.events),
+          'Backup integrity check failed.');
+      }
       events = backup.events;
     }
     return receipt(await createWorkshop(dir, events, replayWorkshop));
@@ -87,7 +100,7 @@ export async function run(argv) {
     check(!args.length);
     if (command === 'compare') return compareOptions(state);
     if (command === 'sensitivity') return sensitivity(state);
-    if (command === 'backup') return {format:BACKUP, events};
+    if (command === 'backup') return {format:BACKUP, revision, sha256:digest(events), events};
     return {revision, ...state};
   }
   const event = await makeEvent(command, args);

@@ -21,6 +21,8 @@ ws --expect 1 import "$journal" "$work/cases.json"
 
 To migrate your own V1 casebook, substitute its path in the import command. A V2 workshop replays all packets and retains the original scenarios, rows and aliases in its journal. The V1 file stays usable with the casebook CLI. Further imports need distinct aliases. To make a V1 book from individual native exports, see the [casebook guide](CASEBOOK.md).
 
+To create and attach a measured baseline/variant pair, follow the [paired scenario guide](EXPERIMENTS.md).
+
 ## Compare the two choices
 
 The team assigns each choice an urgency and a readiness score from 0 to 4. Positive weights express the importance of each criterion. These scores and rationales are illustrative judgments. Only the cited native rows are reproducible model output.
@@ -68,6 +70,8 @@ ws restore "$work/restored" "$work/backup.json"
 ws report "$work/restored" > "$work/restored.txt"
 cmp "$work/current.txt" "$work/restored.txt"
 ```
+
+The current backup includes a revision count and event-stream checksum. Earlier V2.0 backups are accepted with full event replay.
 
 A silent `cmp` confirms the restored report is byte-for-byte identical. Use a new output filename for each backup. Redirection overwrites existing files before the command runs. Both initialization and restoration require a new journal directory. After a restart, point `status`, `compare` or `report` at the same directory. If creation was interrupted before the first record committed, initialize or restore at a fresh path. After an interrupted edit, read `status` to see the last committed revision before retrying.
 

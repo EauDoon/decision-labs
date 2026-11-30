@@ -171,3 +171,11 @@ Before this change, reviewers packed, replayed and compared exported evidence. T
 | Decision reports and portable recovery | Render any historical revision. Restore a backup to a fresh directory and reproduce the report byte for byte. Reject a malformed history before creating the target. |
 
 Reproduce the scenarios with `node --test tests/workshop-*.test.mjs` (POSIX shell), or run `npm test` on all supported platforms. The [worked guide](docs/WORKSHOP.md) follows two actual native packets from generation to a portable decision. Storage limits, recovery from interrupted initialization and local filesystem requirements are documented there.
+
+## Paired scenario experiments, November 30, 2026
+
+Starting at `d9ebb2c`, the published workshop guide restored its revision-18 report byte for byte. The 13 workshop process, report and journal tests passed before edits. A recovery probe removed the final event from an otherwise valid legacy backup. Restore accepted the shortened history at revision 17. New backups now verify the event count and fingerprint before creating a destination.
+
+The second pass connects declared scenario changes to a model outcome a reviewer can cite. A plan freezes the baseline, proposed numeric changes, reasons and a prediction. Native replay returns the original and variant measurements, per-row unit-aware deltas and a matched, contradicted or unavailable verdict. Each workshop attachment publishes the pair and its experiment record together. Historical reports and portable restoration retain the measured evidence.
+
+The [worked experiment](docs/EXPERIMENTS.md) reproduces a 200-unit/month reduction in partnership profit slack. The automated workflow covers all four native review contracts, competing predictions, unavailable capacity, ambiguous identities, altered packets, stale starting values, duplicate paths, malformed backups and legacy import. An independent CLI run raised fixed monthly cost from 1,800 to 2,211 and contradicted its prediction with a -411-unit/month result. A separate buyer quantity change returned +2 units. Both paired casebooks passed native verification.
