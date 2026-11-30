@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
+import { readReviewFile } from './review-input.mjs';
 import { APPS } from './apps.mjs';
 
 function requiredVersion(metadata, source) {
@@ -60,7 +61,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       if (!verify) console.log(JSON.stringify(actual, null, 2));
       else {
         // Enumerate only the checkout's known artifacts. Expected paths are data, not inputs to read.
-        const expected = JSON.parse((await readFile(args[1], 'utf8')).replace(/^\uFEFF/, ''));
+        const expected = await readReviewFile(args[1], 65536);
         if (!isDeepStrictEqual(actual, expected)) {
           throw new Error('Manifest does not match: ' + changedManifestParts(actual, expected).join('; ') + '.');
         }
