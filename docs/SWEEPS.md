@@ -1,0 +1,80 @@
+# Find a decision threshold across native scenarios
+
+A sweep varies one numeric input across 2 to 12 stated values. It reads one native measurement from each resulting scenario and checks it against an inclusive threshold. The result identifies adjacent sampled values where the condition changes. Each point has its own replayable evidence packet.
+
+## Compare four operating quotes
+
+Run these blocks in order from the repository root using Node 20+ and a POSIX shell. The built-in balanced partnership starts with a platform fixed cost of 1,800 per month. The decision owner wants profit to stay at least 500 declared currency units above the platform's monthly floor.
+
+```sh
+umask 077
+t=$(mktemp -d)
+printf 'Sweep files: %s\n' "$t"
+node scripts/workshop-example.mjs > "$t/source.json"
+node scripts/casebook.mjs extract "$t/source.json" split > "$t/baseline.json"
+node scripts/experiment.mjs inspect "$t/baseline.json"
+cat > "$t/design.json" <<'JSON'
+{
+  "id": "quote",
+  "question": "Which tested operating quotes retain 500 units of monthly headroom?",
+  "axis": {
+    "path": "/participants/0/fixedMonthlyCost",
+    "from": 1800,
+    "values": [1600, 1800, 2000, 2300],
+    "reason": "Compare four monthly fixed-cost quotes."
+  },
+  "target": {
+    "metric": "profit-slack",
+    "row": "platform",
+    "operator": "at-least",
+    "value": 500
+  }
+}
+JSON
+node scripts/sweep.mjs plan "$t/baseline.json" "$t/design.json" > "$t/plan.json"
+node scripts/sweep.mjs run "$t/plan.json" > "$t/result.json"
+```
+
+| Monthly fixed cost | Profit above floor per month | Meets at least 500? | Evidence alias |
+| ---: | ---: | --- | --- |
+| 1,600 | 900 | Yes | `quote-p01` |
+| 1,800 (baseline) | 700 | Yes | `quote-p02` |
+| 2,000 | 500 | Yes | `quote-p03` |
+| 2,300 | 200 | No | `quote-p04` |
+
+The sweep leaves the acceptable range between sampled inputs 2,000 and 2,300. Export and verify either the full grid or just the two neighboring observations supporting that transition.
+
+```sh
+node scripts/sweep.mjs book "$t/plan.json" > "$t/grid.json"
+node scripts/sweep.mjs crossing "$t/plan.json" 1 > "$t/crossing.json"
+node scripts/casebook.mjs verify "$t/grid.json"
+node scripts/casebook.mjs verify "$t/crossing.json"
+```
+
+## Record the choice and recover its evidence
+
+```sh
+j="$t/workshop"
+ws() { node scripts/workshop.mjs "$@"; }
+ws init "$j" "Which quote keeps the declared buffer?" facilitator
+ws --expect 1 sweep "$j" "$t/plan.json"
+ws option "$j" lower "Quote of 2,000 per month"
+ws option "$j" higher "Quote of 2,300 per month"
+ws criterion "$j" headroom 4 "Preserve the monthly buffer"
+ws rate "$j" lower headroom 4 "The model reaches the required buffer." quote-p03
+ws rate "$j" higher headroom 1 "The model misses the required buffer." quote-p04
+ws decide "$j" lower facilitator "Use the 2,000 quote in this case."
+ws report "$j" > "$t/decision.txt"
+ws backup "$j" > "$t/backup.json"
+ws restore "$t/copy" "$t/backup.json"
+ws report "$t/copy" > "$t/recovered.txt"
+cmp "$t/decision.txt" "$t/recovered.txt"
+```
+
+## Design and interpretation
+
+- Use `experiment.mjs inspect` to identify the numeric scenario path, stable row ID, metric and unit. The four supported reviews are Partnership Breakpoint slack, Common Cart coverage, Smallest Agreement margin and Weekend Gap days.
+- Choose increasing, distinct, finite values that include the exact baseline. Each point starts from that same baseline, changes one input and runs the native model. If any point fails validation or selects an absent row, the whole sweep fails. The journal records an attachment in one revision.
+- `at-least` and `at-most` include equality. An unavailable native reading stays unavailable. A crossing connects adjacent measured points only. A nonmonotonic response can cross more than once. Neither an exact unsampled cutoff nor values outside the grid are inferred.
+- Crossing numbers start at 1. Each crossing lists both evidence aliases, and every point records its input fingerprint and native row label. The label identifies the selected package if an agreement solver changes its choice.
+- Save the plan, grid and report inside a private local directory. Plans and native packets contain raw case inputs. New sweep and paired plans contain an unsigned SHA-256 fingerprint covering the baseline and design. Reformatting JSON, including recursively sorting object keys, preserves it. Replay reconstructs the native packet from its original input snapshot and checks every field against the model. Editing an assumption, question or prediction requires creating a new plan. Older paired plans still replay without a design fingerprint. The fingerprint detects accidental edits and provides no proof of authorship or time of registration.
