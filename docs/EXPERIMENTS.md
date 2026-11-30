@@ -74,3 +74,5 @@ A design accepts 1 to 12 distinct existing numeric input paths, using JSON Point
 ## Recover a workshop backup
 
 New backups carry the event count and a SHA-256 fingerprint of the event stream. Restore verifies both before creating the target directory. This detects accidental edits and omitted events. The fingerprint is unsigned. Existing V2.0 backups still restore through full event replay and lack this extra integrity check. New plans can attach to an existing V2 workshop directory, and older native review packets and V1 casebooks remain usable with the original commands.
+
+To vary one assumption over a grid and find sampled threshold crossings, use the [sweep guide](SWEEPS.md). New paired plans carry a fingerprint of the full baseline and design. Legacy plans remain readable.

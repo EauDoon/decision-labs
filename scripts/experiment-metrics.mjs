@@ -94,6 +94,15 @@ function reading(row, index) {
   throw Error('Invalid numeric native measurement.');
 }
 
+export function nativeMeasurement(packet, rowId, metricId) {
+  const view = projection(packet);
+  const row = view.rows.get(rowId);
+  const metric = view.metrics.find(item=>item.id === metricId);
+  if (!row || !metric) throw Error('Unknown native row or metric for the sweep.');
+  return {app:view.app, tool:view.tool, row:rowId, metric:metricId, label:row.label,
+    unit:metric.unit, value:reading(row,metric.index)};
+}
+
 export function compareMetrics(before, after) {
   const a = projection(before);
   const b = projection(after);
