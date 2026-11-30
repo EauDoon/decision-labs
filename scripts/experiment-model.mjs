@@ -7,6 +7,7 @@ import { createWeekendReviewPacket } from '../apps/weekend-gap/src/model.js';
 import { compareMetrics, discoverMetrics } from './experiment-metrics.mjs';
 
 import { sealPlan, verifyPlan } from './plan-integrity.mjs';
+import { parseStrict } from './review-input.mjs';
 
 const FORMAT = 'decision-labs-experiment/v2';
 const LEGACY = 'decision-labs-experiment/v1';
@@ -37,13 +38,28 @@ function inputFields(scenario) {
   visit(scenario,'');
   return fields;
 }
+// A JSON formatter may reorder object members but cannot reorder native snapshot
+// bytes or arrays. Regenerate the full packet from the preserved inputJSON, then
+// require every supplied field (including inputJSON and results) to match.
+export function packetFromSnapshot(candidate) {
+  const create = creators.get(candidate?.format);
+  check(create && typeof candidate.inputJSON === 'string' &&
+    Buffer.byteLength(candidate.inputJSON) <= 1048576, 'Invalid native baseline snapshot.');
+  const scenario = parseStrict(Buffer.from(candidate.inputJSON));
+  const packet = create(scenario, candidate.tool);
+  check(isDeepStrictEqual(packet,candidate), 'Supplied native packet differs from its canonical input or result.');
+  return packet;
+}
+
 function supportedPacket(packet) {
   const spec = discoverMetrics(packet);
   check(isDeepStrictEqual(packet.scenario, JSON.parse(packet.inputJSON)),
     'The baseline scenario must match its canonical native input.');
   return spec;
 }
-export function inspectPacket(packet) {
+export function inspectPacket(candidate) {
+  const packet = JSON.stringify(candidate?.scenario) === candidate?.inputJSON
+    ? candidate : packetFromSnapshot(candidate);
   return {...supportedPacket(packet), inputs: inputFields(packet.scenario)};
 }
 
@@ -98,7 +114,8 @@ export function makePlan(packet, design) {
 export function runExperiment(plan) {
   if (plan?.format === LEGACY) check(exact(plan,['format','baseline','design']), 'Unexpected legacy experiment fields.');
   else verifyPlan(plan,FORMAT);
-  const {baseline, design} = plan;
+  const {design} = plan;
+  const baseline = plan.format === LEGACY ? plan.baseline : packetFromSnapshot(plan.baseline);
   validateDesign(design);
   const spec = supportedPacket(baseline);
   check(spec.metrics.some(m=>m.id === design.prediction.metric) &&
@@ -114,7 +131,9 @@ export function runExperiment(plan) {
   ]};
   const result = {id:design.id, question:design.question, app:spec.app, tool:spec.tool,
     inputs:book.entries.map(({id,packet})=>({id, sha256:createHash('sha256').update(packet.inputJSON).digest('hex')})),
-    changes:design.changes, prediction:{...design.prediction, label:selected.label, before:selected.before, after:selected.after,
+    changes:design.changes.map(({path,from,to,reason})=>({path,from,to,reason})),
+    prediction:{metric:design.prediction.metric, row:design.prediction.row, direction:design.prediction.direction,
+      label:selected.label, before:selected.before, after:selected.after,
       delta:selected.delta, unit:selected.unit, deltaUnit:selected.deltaUnit ?? selected.unit, observed, verdict}, deltas};
   return {book, result};
 }

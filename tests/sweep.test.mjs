@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { makeSweep, runSweep, crossingBook, thresholdCrossings } from '../scripts/sweep-model.mjs';
-import { makePlan, runExperiment } from '../scripts/experiment-model.mjs';
+import { inspectPacket, makePlan, runExperiment } from '../scripts/experiment-model.mjs';
 import { createPartnershipReviewPacket,clonePreset as deal } from '../apps/partnership-breakpoint/src/model.js';
 import { createCartReviewPacket,clonePreset as cart } from '../apps/common-cart/src/model.js';
 import { createAgreementReviewPacket } from '../apps/smallest-agreement/src/model.js';
@@ -129,4 +129,57 @@ test('fresh-process sweep to choice report, crossing evidence and private restor
   const copy=join(temp,'restored');
   command('workshop',['restore',copy,save('backup.json',ws('backup'))]);
   assert.equal(command('workshop',['report',copy]),report);
+});
+
+// Input snapshots are byte-sensitive in the native models. Sorting all object
+// keys must preserve the original strings and every ordered array.
+function sortKeys(value) {
+  if (Array.isArray(value)) return value.map(sortKeys);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.keys(value).sort().map(k=>[k,sortKeys(value[k])]));
+  }
+  return value;
+}
+
+test('recursively sorted sealed plans replay identical results and native books in every workbench',()=>{
+  const agreement=fixture();
+  const cases=[
+    [base(),'/participants/0/fixedMonthlyCost',1800,2000,'platform','profit-slack'],
+    [createCartReviewPacket(cart(),'coverage'),'/buyers/0/quantity',2,3,'B01','requested-units'],
+    [createAgreementReviewPacket(agreement,'margin'),'/threshold',agreement.threshold,100,'package','margin'],
+    [createWeekendReviewPacket(DEFAULT_SCENARIO,'days'),'/redemptionDemandAud',DEFAULT_SCENARIO.redemptionDemandAud,0,'friday','demand'],
+  ];
+  for (const [packet,path,from,to,row,metric] of cases) {
+    const sortedPacket=sortKeys(packet);
+    assert.deepEqual(inspectPacket(sortedPacket),inspectPacket(packet));
+    const d=spec();
+    d.axis={path,from,values:[from,to].sort((a,b)=>a-b),reason:'Test formatting and value preservation.'};
+    d.target={operator:'at-most',value:0,row,metric};
+    const paired={id:'pair',question:d.question,changes:[{to,path,reason:d.axis.reason,from}],
+      prediction:{direction:'decrease',row,metric}};
+    for (const [plan,runner] of [[makePlan(packet,paired),runExperiment],[makeSweep(packet,d),runSweep]]) {
+      const original=runner(plan);
+      const reformatted=JSON.parse(JSON.stringify(sortKeys(plan),null,4));
+      assert.deepEqual(reformatted.baseline,sortedPacket);
+      assert.equal(reformatted.sha256,plan.sha256);
+      assert.equal(JSON.stringify(runner(reformatted)),JSON.stringify(original),packet.format);
+    }
+  }
+});
+
+test('a structurally changed native snapshot or result is refused even with a freshly recomputed plan seal',()=>{
+  const choose = packet=>makeSweep(packet,spec());
+  const packet=base();
+  const edited=structuredClone(packet);
+  edited.review.rows[0][1]++;
+  assert.throws(()=>choose(sortKeys(edited)),/canonical input or result/);
+  const changed=structuredClone(packet);
+  changed.scenario.participants[0].fixedMonthlyCost++;
+  assert.throws(()=>choose(sortKeys(changed)),/canonical input or result/);
+  const swapped=structuredClone(packet);
+  swapped.scenario.participants.reverse();
+  assert.throws(()=>choose(sortKeys(swapped)),/canonical input or result/);
+  const spaced=structuredClone(packet);
+  spaced.inputJSON=JSON.stringify(spaced.scenario,null,2);
+  assert.throws(()=>choose(spaced),/canonical input or result/);
 });

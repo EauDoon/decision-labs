@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { inspectPacket, nativeVariant, validExperimentText } from './experiment-model.mjs';
+import { inspectPacket, nativeVariant, packetFromSnapshot, validExperimentText } from './experiment-model.mjs';
 import { nativeMeasurement } from './experiment-metrics.mjs';
 import { sealPlan, verifyPlan } from './plan-integrity.mjs';
 
@@ -46,7 +46,8 @@ export function makeSweep(baseline,design) {
 }
 export function runSweep(plan) {
   verifyPlan(plan,FORMAT);
-  const {baseline,design} = plan;
+  const {design} = plan;
+  const baseline = packetFromSnapshot(plan.baseline);
   designFields(design);
   const {id,question,axis,target} = design;
   const spec = inspectPacket(baseline);
@@ -69,7 +70,7 @@ export function runSweep(plan) {
       status:status(measurement.value,target), inputSha256:createHash('sha256').update(packet.inputJSON).digest('hex')});
   }
   const result = {id,question,planSha256:plan.sha256,app:spec.app,tool:spec.tool,
-    axis:{path:axis.path,from:axis.from,reason:axis.reason}, target:{...target,unit},points,
+    axis:{path:axis.path,from:axis.from,reason:axis.reason}, target:{metric:target.metric,row:target.row,operator:target.operator,value:target.value,unit},points,
     crossings:thresholdCrossings(points)};
   return {result,book:{format:'decision-labs-casebook/v1',entries}};
 }
