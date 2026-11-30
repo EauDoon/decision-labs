@@ -1,0 +1,102 @@
+// Ratings are judgments on a common 0..4 scale. Native review metrics retain
+// their original units; they are referenced as evidence and never totaled.
+const byId = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+const sortedById = (items) => [...items].sort((a, b) => byId(a.id, b.id));
+
+export function compareOptions(state, omitCriterion = null) {
+  const criteria = sortedById(state.criteria.filter(item => item.id !== omitCriterion));
+  const possible = criteria.reduce((total, criterion) => total + 4 * criterion.weight, 0);
+  const ratings = new Map();
+  for (const rating of state.ratings) {
+    if (!ratings.has(rating.option)) ratings.set(rating.option, new Map());
+    ratings.get(rating.option).set(rating.criterion, rating.score);
+  }
+  const rows = sortedById(state.options).map(({id}) => {
+    const scores = ratings.get(id);
+    let points = 0;
+    const missing = [];
+    for (const criterion of criteria) {
+      if (scores?.has(criterion.id)) points += criterion.weight * scores.get(criterion.id);
+      else missing.push(criterion.id);
+    }
+    return {option: id, points, possible, missing, rank: null};
+  });
+  const complete = rows.length >= 2 && criteria.length > 0 && rows.every(row => row.missing.length === 0);
+  if (complete) {
+    rows.sort((a, b) => b.points - a.points || byId(a.option, b.option));
+    rows.forEach((row, index) => {
+      row.rank = index && row.points === rows[index - 1].points ? rows[index - 1].rank : index + 1;
+    });
+  }
+  return {rows, leaders: rows.filter(row => row.rank === 1).map(row => row.option), complete};
+}
+
+export function sensitivity(state) {
+  const baseline = compareOptions(state);
+  return sortedById(state.criteria).map(({id}) => {
+    const result = compareOptions(state, id);
+    const changed = baseline.complete && result.complete
+      ? baseline.leaders.length !== result.leaders.length ||
+        result.leaders.some((leader, index) => leader !== baseline.leaders[index])
+      : null;
+    return {omitted: id, changed, ...result};
+  });
+}
+
+// User-entered text stays on one logical line even when a report is printed
+// to a terminal or copied into a review. Preserve Unicode prose and escape
+// terminal and bidirectional formatting controls as visible code points.
+function field(value) {
+  return JSON.stringify(String(value)).replace(/[\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]/gu,
+    character => '\\u' + character.codePointAt(0).toString(16).padStart(4, '0'));
+}
+
+function rowLine(row) {
+  const rank = row.rank === null ? 'unranked' : 'rank ' + row.rank;
+  const missing = row.missing.length ? ', missing ' + row.missing.map(field).join(', ') : '';
+  return `${field(row.option)} | ${row.points}/${row.possible} weighted points | ${rank}${missing}`;
+}
+
+export function renderReport(state, revision) {
+  const comparison = compareOptions(state);
+  const sections = [];
+  function section(title, lines) {
+    sections.push([title, ...(lines.length ? lines : ['(none)'])].join('\n'));
+  }
+  section('Decision workshop', [
+    'Question ' + field(state.question), 'Workshop owner ' + field(state.owner),
+    `Round ${state.round} | revision ${revision}`,
+  ]);
+  section('Alternatives', sortedById(state.options).map(o => field(o.id) + ' | ' + field(o.label)));
+  section('Weighted criteria', sortedById(state.criteria).map(c =>
+    `${field(c.id)} | weight ${c.weight} | ${field(c.label)}`));
+  section('Native review evidence', sortedById(state.evidence).map(e =>
+    `${field(e.id)} | ${field(e.app)} / ${field(e.tool)} | ${e.rows} rows | input SHA-256 ${field(e.input)} | result SHA-256 ${field(e.result)}`));
+  section('Reviewer judgments', [...state.ratings].sort((a, b) =>
+    byId(a.option, b.option) || byId(a.criterion, b.criterion)).map(r =>
+    `${field(r.option)} / ${field(r.criterion)} | ${r.score}/4 | reason ${field(r.reason)} | evidence ${[...r.evidence].sort(byId).map(field).join(', ')}`));
+  section('Comparison', [
+    'Weighted points sum the reviewer score times the criterion weight. Native replay verifies the cited packet results. The scores and weights express reviewer judgment.',
+    comparison.complete ? 'Leaders ' + comparison.leaders.map(field).join(', ')
+      : 'Incomplete comparison. Ranking requires two alternatives, at least one criterion and a score in every cell.',
+    ...comparison.rows.map(rowLine),
+  ]);
+  section('Sensitivity to removing one criterion', sensitivity(state).map(s => {
+    const change = s.changed === null ? 'leader change unassessable'
+      : s.changed ? 'leaders change' : 'leaders unchanged';
+    const leaders = s.complete ? ' | leaders ' + s.leaders.map(field).join(', ') : '';
+    return `Omit ${field(s.omitted)} | ${change}${leaders}`;
+  }));
+  section('Dissent', state.challenges.map(c =>
+    `Round ${c.round} | ${field(c.id)} | option ${field(c.option)} | ${field(c.reason)} | ${c.resolution === null ? 'open' : 'resolved: ' + field(c.resolution)}`));
+  section('Recorded decisions', state.decisions.flatMap(d => [
+    `Round ${d.round} | revision ${d.revision} | chose ${field(d.option)} | decision owner ${field(d.owner)} | reason ${field(d.reason)}`,
+    ...(d.override === null ? [] : ['  Override rationale ' + field(d.override)]),
+    ...d.ranking.map(row => '  At decision: ' + rowLine(row)),
+  ]));
+  section('Commitments', state.tasks.map(t =>
+    `Round ${t.round} | ${field(t.id)} | owner ${field(t.owner)} | due ${field(t.due)} | ${field(t.text)} | ${t.completion === null ? 'open' : 'completed: ' + field(t.completion)}`));
+  section('Retrospective outcomes', state.outcomes.map(o => `Round ${o.round} | ${field(o.note)}`));
+  section('Reopening history', state.reopenings.map(o => `Round ${o.round} | ${field(o.reason)}`));
+  return sections.join('\n\n') + '\n';
+}

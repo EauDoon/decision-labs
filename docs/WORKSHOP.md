@@ -1,0 +1,80 @@
+# Decide what to review next
+
+A workshop keeps the question, cited evidence, competing choices, dissent and eventual outcome together. In this example a team has one review slot. In the Common Cart coffee preset, one of five buyer rows shows zero merchant options. In the Partnership Breakpoint balanced preset, all three participants currently hold, with different margins above their floors. Which case should get the slot?
+
+## Build and inspect the evidence
+
+Run these blocks in order from the repository root, using Node 20+ and a POSIX shell. The example creates both review packets with the workbenches' native models. Each invocation of the workshop CLI starts a new process. The directory printed below holds everything needed to resume later.
+
+```sh
+umask 077
+work=$(mktemp -d)
+printf 'Workshop files: %s\n' "$work"
+journal="$work/workshop"
+ws() { node scripts/workshop.mjs "$@"; }
+node scripts/workshop-example.mjs > "$work/cases.json"
+node scripts/casebook.mjs verify "$work/cases.json"
+node scripts/casebook.mjs index "$work/cases.json"
+ws init "$journal" "Which case gets the next review slot?" facilitator
+ws --expect 1 import "$journal" "$work/cases.json"
+```
+
+To migrate your own V1 casebook, substitute its path in the import command. A V2 workshop replays all packets and retains the original scenarios, rows and aliases in its journal. The V1 file stays usable with the casebook CLI. Further imports need distinct aliases. To make a V1 book from individual native exports, see the [casebook guide](CASEBOOK.md).
+
+## Compare the two choices
+
+The team assigns each choice an urgency and a readiness score from 0 to 4. Positive weights express the importance of each criterion. These scores and rationales are illustrative judgments. Only the cited native rows are reproducible model output.
+
+```sh
+ws option "$journal" buyer "Review buyer coverage"
+ws option "$journal" partner "Review partnership slack"
+ws criterion "$journal" urgency 3 "How urgently does this case need review?"
+ws criterion "$journal" readiness 1 "How readily can the reviewer investigate?"
+ws rate "$journal" buyer urgency 4 "One synthetic buyer has no eligible merchant options" coffee
+ws rate "$journal" buyer readiness 2 "The uncovered buyer needs a closer look at eligibility" coffee
+ws rate "$journal" partner urgency 1 "All three participants currently hold" split
+ws rate "$journal" partner readiness 4 "Three slack rows identify specific constraints to inspect" split
+ws compare "$journal"
+ws sensitivity "$journal"
+```
+
+Buyer coverage scores 14 of 16 weighted points and partnership slack scores 7. Removing urgency makes partnership slack the leader. Incomplete scorecards show the missing criteria and withhold ranks. Tied leaders share first place.
+
+## Record the decision and revisit it
+
+An open challenge blocks a decision. A decision requires complete ratings and an explicit override rationale if the team chooses a lower-ranked alternative. Each successful edit returns the new revision.
+
+```sh
+ws challenge "$journal" thin buyer "Does the zero apply to the whole market?"
+ws resolve "$journal" thin "It applies only to the offers and constraints in this synthetic room"
+ws decide "$journal" buyer facilitator "Investigate the uncovered buyer first"
+ws report "$journal" 13 > "$work/decision.txt"
+ws task "$journal" inspect reviewer 2026-12-07 "Inspect the uncovered row and eligible offers"
+ws complete "$journal" inspect "Reviewed the synthetic buyer and offer constraints"
+ws outcome "$journal" "The coverage question was reviewed; the partnership case still needs attention"
+ws reopen "$journal" "Choose the next case with reviewer readiness weighted more heavily"
+ws reweight "$journal" readiness 5
+ws compare "$journal"
+ws report "$journal" > "$work/current.txt"
+```
+
+The new weights put partnership slack first, 23 to 22 out of 32. The report for revision 13 retains the original evidence, weights and 14-to-7 decision. Reopening carries forward the case data and retains the previous round. The later weights only affect the current round's comparison.
+
+## Back up and restore
+
+```sh
+ws backup "$journal" > "$work/backup.json"
+ws restore "$work/restored" "$work/backup.json"
+ws report "$work/restored" > "$work/restored.txt"
+cmp "$work/current.txt" "$work/restored.txt"
+```
+
+A silent `cmp` confirms the restored report is byte-for-byte identical. Use a new output filename for each backup. Redirection overwrites existing files before the command runs. Both initialization and restoration require a new journal directory. After a restart, point `status`, `compare` or `report` at the same directory. If creation was interrupted before the first record committed, initialize or restore at a fresh path. After an interrupted edit, read `status` to see the last committed revision before retrying.
+
+When two processes edit concurrently, only one can publish the same next revision. To condition an edit on the exact revision you reviewed, put `--expect REVISION` **before** the command, as in the import above. On a conflict, inspect the latest state and reconsider the edit.
+
+## Storage limits and trust
+
+- Use a private directory under a trusted parent on a local filesystem that supports hard links. Keep other files outside the managed journal. Up to 512 events and 32 MiB of journal records are supported.
+- A workshop holds up to 64 distinct entries per evidence, alternative, criterion, challenge or commitment register. Each V1 import accepts up to 16 cases and 1 MiB per native packet.
+- Journal and backup contents are unencrypted. Reports contain private decisions, judgments and evidence identifiers. Local owners and reviewer names are user-entered labels. Native replay and journal checksums detect inconsistent records but provide no proof of authorship, approval or protection against someone rewriting the data.

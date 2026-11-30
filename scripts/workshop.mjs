@@ -1,0 +1,107 @@
+import { fileURLToPath } from 'node:url';
+import { readReviewFile } from './review-input.mjs';
+import { replayWorkshop } from './workshop-model.mjs';
+import { compareOptions, sensitivity, renderReport } from './workshop-report.mjs';
+import { createWorkshop, readWorkshop, appendWorkshop, WORKSHOP_MAX_BYTES } from './workshop-store.mjs';
+
+const BACKUP = 'decision-labs-workshop/v2';
+const HELP = [
+  'node scripts/workshop.mjs [--expect REVISION] COMMAND DIRECTORY [ARGUMENTS]',
+  'init DIR QUESTION OWNER | import DIR V1_CASEBOOK',
+  'option DIR ID LABEL | criterion DIR ID WEIGHT LABEL | reweight DIR CRITERION WEIGHT',
+  'rate DIR OPTION CRITERION SCORE REASON EVIDENCE_ID...',
+  'compare DIR | sensitivity DIR | status DIR',
+  'challenge DIR ID OPTION REASON | resolve DIR ID RESOLUTION',
+  'decide DIR OPTION OWNER REASON [OVERRIDE_REASON]',
+  'task DIR ID OWNER YYYY-MM-DD DESCRIPTION | complete DIR ID NOTE',
+  'outcome DIR NOTE | reopen DIR REASON',
+  'report DIR [REVISION] | backup DIR | restore NEW_DIR BACKUP_JSON',
+  'Scores run from 0 to 4, weights from 1 to 100. Backup JSON includes all private evidence.',
+].join('\n');
+function check(ok, reason = HELP) {
+  if (!ok) throw new Error(reason);
+}
+function integer(str) {
+  check(typeof str === 'string' && /^(0|[1-9]\d*)$/.test(str) && Number.isSafeInteger(Number(str)), 'Expected a whole number.');
+  return Number(str);
+}
+const commands = {
+  init: ['question','owner'], option:['id','label'], criterion:['id','weight','label'],
+  reweight:['criterion','weight'], challenge:['id','option','reason'], resolve:['id','resolution'],
+  task:['id','owner','due','text'], complete:['id','note'], outcome:['note'], reopen:['reason'],
+};
+async function makeEvent(type, args) {
+  if (type === 'import') {
+    check(args.length === 1);
+    return {type, book: await readReviewFile(args[0], 17 * 1024 * 1024)};
+  }
+  if (type === 'decide') {
+    const [option, owner, reason, override = null] = args;
+    check(args.length === 3 || args.length === 4);
+    return {type, option, owner, reason, override};
+  }
+  if (type === 'rate') {
+    const [option, criterion, score, reason, ...evidence] = args;
+    check(args.length >= 5);
+    return {type, option, criterion, score:integer(score), reason, evidence};
+  }
+  check(Object.hasOwn(commands, type) && args.length === commands[type].length);
+  return {type, ...Object.fromEntries(commands[type].map((name, i) =>
+    [name, name === 'weight' ? integer(args[i]) : args[i]]))};
+}
+function receipt(workshop) {
+  return {revision:workshop.revision, round:workshop.state.round};
+}
+
+export async function run(argv) {
+  let expected;
+  if (argv[0] === '--expect') {
+    expected = integer(argv[1]);
+    argv = argv.slice(2);
+  }
+  const [command, dir, ...args] = argv;
+  if (argv.length === 1 && ['--help','-h'].includes(command)) return HELP;
+  check(command && dir);
+  if (command === 'init' || command === 'restore') {
+    check(expected === undefined);
+    let events;
+    if (command === 'init') events = [await makeEvent(command, args)];
+    else {
+      check(args.length === 1);
+      const backup = await readReviewFile(args[0], WORKSHOP_MAX_BYTES);
+      check(backup && backup.format === BACKUP && Array.isArray(backup.events) && Object.keys(backup).length === 2,
+        'Expected a V2 workshop backup.');
+      events = backup.events;
+    }
+    return receipt(await createWorkshop(dir, events, replayWorkshop));
+  }
+  const {state, revision, events} = await readWorkshop(dir, replayWorkshop);
+  check(expected === undefined || expected === revision, 'Workshop revision conflict. Review the latest state.');
+  if (command === 'report') {
+    check(args.length <= 1);
+    const at = args.length ? integer(args[0]) : revision;
+    check(at > 0 && at <= revision, 'Report revision outside journal.');
+    return renderReport(at === revision ? state : replayWorkshop(events.slice(0,at)), at);
+  }
+  if (['compare','sensitivity','status','backup'].includes(command)) {
+    check(!args.length);
+    if (command === 'compare') return compareOptions(state);
+    if (command === 'sensitivity') return sensitivity(state);
+    if (command === 'backup') return {format:BACKUP, events};
+    return {revision, ...state};
+  }
+  const event = await makeEvent(command, args);
+  return receipt(await appendWorkshop(dir, revision, event, replayWorkshop));
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  try {
+    const result = await run(process.argv.slice(2));
+    const output = typeof result === 'string' ? result : JSON.stringify(result);
+    process.stdout.write(output.endsWith('\n') ? output : output + '\n');
+  } catch (error) {
+    // Filesystem errors can include the caller's path. Use only the error code.
+    console.error(error.code ? 'Workshop file operation failed (' + error.code + ').' : error.message);
+    process.exitCode = 1;
+  }
+}

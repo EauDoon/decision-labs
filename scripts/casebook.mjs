@@ -36,7 +36,7 @@ function review(entries) {
       result: digest(JSON.stringify(packet.review)), rows: packet.review.rows.length, packet };
   }).sort((a,b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 }
-function checkedBook(value) {
+export function checkedBook(value) {
   check(exact(value, ['format', 'entries']) && value.format === FORMAT, 'Unsupported casebook.');
   return review(value.entries);
 }
