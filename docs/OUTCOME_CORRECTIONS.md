@@ -64,3 +64,5 @@ node scripts/casebook.mjs verify "$t/amendment-evidence.json"
 Each replacement must replay in the original native workbench, review, currency, row and unit. It needs a source label, a reason for superseding the current evidence and a filing date on or after the previous filing. An identical packet cannot replace itself. After a withdrawal the reviewer can explicitly reinstate an earlier packet. `review-packet DIR ID REVISION` retrieves the evidence for any original or replacement revision. Withdrawals have no packet.
 
 Corrections can be filed against the original chosen forecast after the workshop opens a later round. If the only numeric outcome is withdrawn before reopening, record a supported outcome before opening the next round. For migrations from 2.3, open an existing journal or restore its backup directly. Readers of journals containing correction events need catalog 2.4 or newer. Replay verifies the declared model inputs and results. Dates, reasons and source labels are the reviewer’s local account.
+
+To count outcomes across multiple decisions and trace each current verdict to its evidence, use the [forecast scorecard](FORECAST_SCORECARD.md).

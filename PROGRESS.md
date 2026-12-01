@@ -215,3 +215,17 @@ The [worked amendment](docs/OUTCOME_CORRECTIONS.md) passed in fresh CLI processe
 Two independent fixture runs checked different evidence. The unmodified 2.3 revision-11 report matched the amended journal's historical bytes (SHA-256 `500ee3a123818fc4c67461841b1e57e0879ed2e1257783090ce3bd9c43f18722`). A Smallest Agreement forecast of 70% ± 5 percentage points went from native 60% outside to 75% on the inclusive upper edge, then 45% outside. A withdrawal and reinstatement preserved seven report cutoffs and four packet exports. A second migration distinguished a genuine zero, a corrected null and a later reading of two.
 
 Three new regression tests exercise revision-specific evidence, null and zero, two competing writers, bad provenance, invalid native packet contents, stale targets, and recovery across a reopened round. All eight outcome-review tests passed. The standalone examples use synthetic data and local Node processes.
+
+## Forecast accountability across rounds, acceptance plan
+
+On public main `5e1ba3b`, the complete correction guide reproduced the native headroom sequence 450, 200, withdrawal, and reinstated 450. Both recovered packets verified. All eight existing outcome tests passed. The journal could show each forecast's history. Comparing forecast performance across decisions required the practitioner to assemble their own denominator from individual reviews.
+
+The new read-only scorecard will replay a chosen revision, count each forecast once at its then-current status, and reconcile coverage and tolerance hits to individual forecast/packet receipts. Separate totals for pending, missing, native unavailable and withdrawn evidence will make incomplete follow-up visible. Group by decision round and exact native metric identity. The acceptance fixture needs one hit, one miss, one missing and one withdrawn to produce measured coverage 2/4, measured hit fraction 1/2, and all-selected hit fraction 1/4. Future corrections or choices appearing in an older cutoff, a lost zero or a combined cross-unit error estimate would falsify the implementation.
+
+## Forecast scorecard acceptance
+
+The [two-round guide](docs/FORECAST_SCORECARD.md) expands the previous correction journal with a numeric miss, a withdrawn reading, a missing capacity submission and a rejected alternative. Its four selected forecasts produce 2/4 measured coverage, 1/2 hits among measured outcomes and 1/4 among all selected. The scorecard locates the native source for the miss. Historical and restored exports match byte for byte.
+
+An independent reviewer compared 29 original and restored cutoffs, 153 individual forecast/cutoff rows and seven native metric identities. One fixture had three measured of seven chosen forecasts, two hits and one each awaiting, missing, unavailable and withdrawn. Following a later round and retrospective amendments, the counts were 3/8 measured, 2/3 hits among measured and 2/8 among all selected. AUD and SGD capacity groups stayed distinct. Two SGD profit forecasts in different rounds reconciled to the same metric group. Six native packets replayed, and five invalid cutoff attempts left the backup unchanged. A second review reproduced the unmodified 2.4 journal at each revision 8 through 14.
+
+The scorecard reads journals without adding events. Its fractions describe the people and options represented in these synthetic forecasts. The repository's native models and the journal format retain their existing versions.

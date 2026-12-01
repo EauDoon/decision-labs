@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { forecastScorecard } from './forecast-scorecard.mjs';
 import { forecastNumber } from './outcome-review.mjs';
 import { packetFromSnapshot } from './experiment-model.mjs';
 import { readReviewFile } from './review-input.mjs';
@@ -25,7 +26,7 @@ const HELP = [
   'withdraw DIR ID PRIOR_REVISION CORRECTION_DATE REASON',
   'reviews DIR [ID [CUTOFF_REVISION]] | review-packet DIR FORECAST_ID OBSERVATION_REVISION',
   'outcome DIR NOTE | reopen DIR REASON',
-  'report DIR [REVISION] | backup DIR | restore NEW_DIR BACKUP_JSON',
+  'scorecard DIR [REVISION] | report DIR [REVISION] | backup DIR | restore NEW_DIR BACKUP_JSON',
   'Scores run from 0 to 4, weights from 1 to 100. Backup JSON includes all private evidence.',
 ].join('\n');
 function check(ok, reason = HELP) {
@@ -133,10 +134,11 @@ export async function run(argv) {
     check(found,'Unknown forecast ID.');
     return found;
   }
-  if (command === 'report') {
+  if (command === 'report' || command === 'scorecard') {
     check(args.length <= 1);
     const at = args.length ? integer(args[0]) : revision;
-    return renderReport(stateAt(at),at);
+    const snapshot = stateAt(at);
+    return command === 'scorecard' ? forecastScorecard(snapshot,at) : renderReport(snapshot,at);
   }
   if (['compare','sensitivity','status','backup'].includes(command)) {
     check(!args.length);

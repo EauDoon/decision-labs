@@ -275,3 +275,86 @@ test('stale targets, forged corrections, missing provenance and competing writer
   assert.equal(existsSync(path('invalid')),false);
   assert.equal(json('status').revision,b+1);
 });
+
+test('scorecard reconciles selected coverage, review history and outcome revisions across chosen rounds',t=>{
+  const {save,path,dir,ws,fail,json,commit}=workshop(t);
+  const score=(at)=>at === undefined ? json('scorecard') : json('scorecard',String(at));
+  const initial=score();
+  assert.equal(initial.summary.total,0);
+  assert.deepEqual(initial.summary.coverage,{numerator:0,denominator:0,ratio:null});
+  assert.equal(initial.rounds.length,1);
+  commit('hit','low','profit-slack','500','50');
+  commit('rejected','high','profit-slack','500','50');
+  const beforeChoice=score();
+  assert.equal(beforeChoice.summary.proposed,2);
+  assert.equal(beforeChoice.summary.selected,0);
+  const choice=json('decide','low','Buyer','Choose the simulated lower quote.');
+  const unmeasured=score();
+  assert.equal(unmeasured.summary.awaiting,1);
+  assert.equal(unmeasured.summary.notSelected,1);
+  assert.deepEqual(unmeasured.summary.withinAmongMeasured,{numerator:0,denominator:0,ratio:null});
+  const first=save('first.json',quote(2050)), weaker=save('weak.json',quote(2300));
+  const observation=json('observe','hit','2027-02-01',first,'First quote.');
+  ws('reopen','Measure outcomes for a second choice.');
+  for(const [id,metric] of [['miss','profit-slack'],['gone','profit-slack'],['missing','capacity-slack']]) {
+    commit(id,'low',metric,'500','50');
+  }
+  ws('decide','low','Analyst','Continue the low quote.');
+  ws('observe','miss','2027-02-02',weaker,'Second quote.');
+  const gone=json('observe','gone','2027-02-02',first,'Withdrawable.');
+  const withdrawal=json('withdraw','gone',String(gone.revision),'2027-02-03','The source was misattributed.');
+  ws('missing','missing','2027-02-02','Capacity not reported.');
+  const cutoff=score();
+  const {summary,rounds,metrics,forecasts}=cutoff;
+  assert.deepEqual([summary.selected,summary.measured,summary.within,summary.outside,summary.missing,summary.withdrawn],[4,2,1,1,1,1]);
+  assert.deepEqual(summary.coverage,{numerator:2,denominator:4,ratio:0.5});
+  assert.deepEqual(summary.withinAmongMeasured,{numerator:1,denominator:2,ratio:0.5});
+  assert.deepEqual(summary.withinAmongSelected,{numerator:1,denominator:4,ratio:0.25});
+  assert.deepEqual(rounds.map(r=>[r.round,r.owner,r.summary.selected]),[[1,'Buyer',1],[2,'Analyst',3]]);
+  assert.deepEqual(metrics.map(m=>[m.metric,m.summary.selected]),[['profit-slack',3],['capacity-slack',1]]);
+  const w=forecasts.find(f=>f.id==='gone');
+  assert.equal(w.reviewRevision,withdrawal.revision);assert.equal(w.packetRevision,null);
+  assert.equal(w.originalOutcomeRevision,gone.revision);assert.equal(w.originalVerdict,'within-tolerance');
+  const h=forecasts.find(f=>f.id==='hit');
+  assert.equal(h.forecastRevision,choice.revision-2);assert.equal(h.decisionRevision,choice.revision);
+  assert.equal(h.delta,-50);assert.equal(h.packetRevision,observation.revision);
+  assert.deepEqual(json('review-packet','hit',String(h.packetRevision)),quote(2050));
+  const raw=ws('scorecard');
+  ws('correct','hit',String(observation.revision),'2027-02-05',weaker,'Revised quote','The first source used the wrong quote.');
+  const latest=score();
+  assert.equal(latest.summary.within,0);assert.equal(latest.summary.reversed,1);assert.equal(latest.summary.amended,2);
+  assert.equal(latest.rounds[0].summary.outside,1);
+  assert.equal(ws('scorecard',String(cutoff.revision)),raw);
+  assert.deepEqual(score(beforeChoice.revision),beforeChoice);
+  const restored=path('restored');
+  call('workshop',['restore',restored,save('backup.json',json('backup'))]);
+  assert.equal(call('workshop',['scorecard',restored,String(cutoff.revision)]),raw);
+  assert.equal(call('workshop',['scorecard',restored]),ws('scorecard'));
+  for(const bad of ['0','+1','3.5',String(latest.revision+1)]) fail('scorecard',bad);
+  fail('scorecard','1','2');
+  assert.equal(json('status').revision,latest.revision);
+});
+
+test('scorecard keeps distinct currencies, metrics and native rows separate and distinguishes zero from null',t=>{
+  const {save,ws,json}=workshop(t);
+  const usd=quote(2000,100000,'USD'), aud=quote(2000,100000,'AUD'), unavailable=quote(2000,null,'AUD');
+  ws('import',save('book2.json',{format:'decision-labs-casebook/v1',entries:[{id:'usd',packet:usd},{id:'aud',packet:aud}]}));
+  for(const [id,ref,metric] of [['usd-cap','usd','capacity-slack'],['aud-cap','aud','capacity-slack'],['usd-vol','usd','volume-slack']]) {
+    ws('forecast',id,'low',ref,'platform',metric,'0','0','2027-02-01');
+  }
+  const otherActor=usd.scenario.participants[1].id;
+  ws('forecast','other-actor','low','usd',otherActor,'capacity-slack','0','0','2027-02-01');
+  ws('decide','low','Facilitator','Retain the low quote.');
+  const measured=json('observe','usd-cap','2027-02-01',save('zero.json',usd),'Zero native capacity.');
+  const absent=json('observe','aud-cap','2027-02-01',save('null.json',unavailable),'Capacity omitted.');
+  const {metrics,forecasts,summary}=json('scorecard');
+  assert.equal(metrics.length,4);
+  assert.deepEqual(metrics.map(m=>[m.currency,m.metric,m.row,m.unit,m.summary.selected]),[
+    ['USD','capacity-slack','platform','transactions/month',1],['AUD','capacity-slack','platform','transactions/month',1],
+    ['USD','volume-slack','platform','transactions/month',1],['USD','capacity-slack',otherActor,'transactions/month',1]]);
+  assert.deepEqual([summary.selected,summary.measured,summary.within,summary.unavailable,summary.awaiting],[4,1,1,1,2]);
+  const [zero,empty,waiting]=forecasts;
+  assert.deepEqual([zero.reading,zero.delta,zero.packetRevision],[0,0,measured.revision]);
+  assert.deepEqual([empty.reading,empty.delta,empty.packetRevision],[null,null,absent.revision]);
+  assert.equal(waiting.packetRevision,null);
+});
