@@ -1,3 +1,4 @@
+import { exceptionReport } from './forecast-exceptions.mjs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { reconcileForecasts } from './forecast-reconciliation.mjs';
@@ -30,6 +31,8 @@ const HELP = [
   'reconcile DIR YYYY-MM-DD [REVISION] | reference-packet DIR FORECAST_ID [REVISION]',
   'handoff DIR YYYY-MM-DD FORECAST_ID... | intake-check DIR HANDOFF RESPONSES',
   'intake-apply DIR HANDOFF RESPONSES | intake-receipt DIR REVISION',
+  'exceptions DIR [REVISION] | accept-miss DIR FORECAST_ID OBS_REV DATE REVIEWER REASON',
+  'assign-miss DIR FORECAST_ID OBS_REV DATE REVIEWER TASK_ID OWNER DUE DESCRIPTION REASON',
   'outcome DIR NOTE | reopen DIR REASON',
   'scorecard DIR [REVISION] | report DIR [REVISION] | backup DIR | restore NEW_DIR BACKUP_JSON',
   'Scores run from 0 to 4, weights from 1 to 100. Backup JSON includes all private evidence.',
@@ -44,6 +47,8 @@ function integer(str) {
 const commands = {
   init: ['question','owner'], option:['id','label'], criterion:['id','weight','label'],
   reweight:['criterion','weight'], challenge:['id','option','reason'], resolve:['id','resolution'],
+  'accept-miss':['id','priorRevision','date','reviewer','reason'],
+  'assign-miss':['id','priorRevision','date','reviewer','taskId','owner','due','text','reason'],
   missing:['id','date','reason'], task:['id','owner','due','text'], complete:['id','note'], outcome:['note'], reopen:['reason'],
 };
 async function makeEvent(type, args) {
@@ -85,7 +90,7 @@ async function makeEvent(type, args) {
   }
   check(Object.hasOwn(commands, type) && args.length === commands[type].length);
   return {type, ...Object.fromEntries(commands[type].map((name, i) =>
-    [name, name === 'weight' ? integer(args[i]) : args[i]]))};
+    [name, ['weight','priorRevision'].includes(name) ? integer(args[i]) : args[i]]))};
 }
 function receipt(workshop) {
   return {revision:workshop.revision, round:workshop.state.round};
@@ -178,10 +183,11 @@ export async function run(argv) {
     check(found,'Unknown forecast ID.');
     return found;
   }
-  if (command === 'report' || command === 'scorecard') {
+  if (command === 'report' || command === 'scorecard' || command === 'exceptions') {
     check(args.length <= 1);
     const at = cutoff(args[0]);
     const snapshot = stateAt(at);
+    if (command === 'exceptions') return exceptionReport(snapshot,at);
     return command === 'scorecard' ? forecastScorecard(snapshot,at) : renderReport(snapshot,at);
   }
   if (['compare','sensitivity','status','backup'].includes(command)) {
