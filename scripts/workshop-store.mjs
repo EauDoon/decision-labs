@@ -174,13 +174,24 @@ export async function readWorkshop(dir, validate) {
   return result(journal.events, validate);
 }
 
+function prepareAppend(journal, expectedRevision, event) {
+  if (expectedRevision !== journal.events.length) throw conflict();
+  const revision = expectedRevision + 1;
+  if (revision > WORKSHOP_MAX_EVENTS) throw Error('Too many workshop revisions.');
+  const next = encode([event], revision, journal.previous);
+  if (journal.bytes + next.bytes.length > WORKSHOP_MAX_BYTES) throw Error('Workshop exceeds its byte limit.');
+  return {next,revision};
+}
+
+export async function checkWorkshopAppend(dir, expectedRevision, event) {
+  const journal = await history(workshopPath(dir));
+  prepareAppend(journal,expectedRevision,event);
+}
+
 export async function appendWorkshop(dir, expectedRevision, event, validate) {
   const path = workshopPath(dir);
   const journal = await history(path);
-  if (expectedRevision !== journal.events.length) throw conflict();
-  const revision = expectedRevision + 1;
-  const next = encode([event], revision, journal.previous);
-  if (journal.bytes + next.bytes.length > WORKSHOP_MAX_BYTES) throw Error('Workshop exceeds its byte limit.');
+  const {next, revision} = prepareAppend(journal,expectedRevision,event);
   const workshop = result([...journal.events, ...next.events], validate);
   await publish(path, revisionName(revision), next.bytes);
   return workshop;
