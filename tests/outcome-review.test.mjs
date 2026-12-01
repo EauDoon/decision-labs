@@ -437,3 +437,110 @@ test('native null before closure needs observation; null replacing numeric evide
   const final=json('reconcile',day);
   assert.deepEqual(final.queue,[]);assert.equal(final.summary.measured,2);
 });
+
+test('sealed intake checks all response errors, commits one revision and recovers two separate native packets',t=>{
+  const {save,path,ws,fail,json,commit}=workshop(t);
+  commit('capacity','low','capacity-slack','0','0');commit('cost','low','profit-slack','500','50');
+  ws('decide','low','Reviewer','Choose low.');
+  const prior=json('observe','cost','2027-02-01',save('cost.json',quote(2050)),'Original cost.');
+  const withdrawn=json('withdraw','cost',String(prior.revision),'2027-02-02','Wrong quote.');
+  const date='2027-02-03', h=json('handoff',date,'capacity','cost'), hf=save('handoff.json',h);
+  assert.deepEqual(h.items.map(r=>[r.id,r.nextCommand,r.targetRevision]),[['capacity','observe',null],['cost','correct',withdrawn.revision]]);
+  assert.match(h.sha256,/^[0-9a-f]{64}$/);
+  assert.equal(json('status').revision,h.baseRevision);
+  const response=(responses)=>({format:'decision-labs-review-responses/v1',handoffSha256:h.sha256,responses});
+  const zero={id:'capacity',kind:'observe',date,source:'Declared capacity.',packet:quote(2000,100000)};
+  const substitute={id:'cost',kind:'correct',date,source:'Reissued cost.',reason:'Correct invoice.',packet:quote(2300)};
+  const invalid=save('invalid.json',response([{...zero,date:'2027-02-02'},{...substitute,packet:quote(2300,130000,'AUD')}]));
+  const before=ws('backup'), staged=json('intake-check',hf,invalid);
+  assert.equal(staged.valid,false);assert.deepEqual(staged.errors.map(e=>e.id),['capacity','cost']);
+  assert.match(fail('intake-apply',hf,invalid),/Intake rejected/);
+  const lastBad=save('last-bad.json',response([zero,{...substitute,source:''}]));
+  assert.deepEqual(json('intake-check',hf,lastBad).errors.map(e=>e.id),['cost']);
+  fail('intake-apply',hf,lastBad);
+  assert.equal(ws('backup'),before);
+  const comparison=path('sequential');
+  call('workshop',['restore',comparison,save('before.json',JSON.parse(before))]);
+  for(const ev of [zero,substitute]) {
+    const extra=ev.kind==='correct'?[String(withdrawn.revision)]:[];
+    call('workshop',[ev.kind,comparison,ev.id,...extra,date,save(ev.id+'-raw.json',ev.packet),ev.source,...(ev.reason?[ev.reason]:[])]);
+  }
+  const good=save('responses.json',response([substitute,zero]));
+  const preview=json('intake-check',hf,good);
+  assert.equal(preview.valid,true);assert.equal(ws('backup'),before);
+  const receipt=json('intake-apply',hf,good);
+  assert.equal(receipt.revision,h.baseRevision+1);
+  assert.deepEqual(receipt.items,preview.items);
+  assert.equal(receipt.responseSha256,preview.responseSha256);assert.equal(staged.responseSha256,null);
+  assert.deepEqual(receipt.items.map(x=>[x.id,x.status,x.reading,x.targetRevision]),[
+    ['capacity','within-tolerance',0,null],['cost','outside-tolerance',200,withdrawn.revision]]);
+  for(const item of receipt.items) {
+    assert.equal(item.packetRevision,receipt.revision);
+    const control=JSON.parse(call('workshop',['reviews',comparison,item.id]));
+    assert.equal(item.reading,control.history.at(-1).reading);
+    assert.equal(item.status,control.status);
+    assert.equal(ws('review-packet',item.id,String(receipt.revision)),
+      call('workshop',['review-packet',comparison,item.id,String(control.currentOutcomeRevision)]));
+  }
+  assert.match(fail('intake-apply',hf,good),/Stale/);
+  assert.deepEqual(json('intake-receipt',String(receipt.revision)),receipt);
+  assert.deepEqual(json('reconcile',date,String(h.baseRevision)).queue.map(r=>r.id),['capacity','cost']);
+  assert.deepEqual(json('reconcile',date).queue,[]);
+  ws('correct','cost',String(receipt.revision),'2027-02-04',path('cost.json'),'Checked original.','Corrected attribution.');
+  const restored=path('restored');
+  call('workshop',['restore',restored,save('after.json',json('backup'))]);
+  assert.deepEqual(JSON.parse(call('workshop',['intake-receipt',restored,String(receipt.revision)])),receipt);
+  assert.deepEqual(JSON.parse(call('workshop',['review-packet',restored,'cost',String(receipt.revision)])),substitute.packet);
+  assert.deepEqual(JSON.parse(call('workshop',['reference-packet',restored,'cost'])),quote(2000));
+  const forged=json('backup').events;
+  forged[h.baseRevision].responses[1].kind='withdraw';
+  const bad=save('bad-legacy.json',{format:'decision-labs-workshop/v2',events:forged});
+  assert.match(call('workshop',['restore',path('invalid-restore'),bad],false),/Invalid committed response/);
+  assert.equal(existsSync(path('invalid-restore')),false);
+});
+
+test('handoff binds same-revision journals and response sets; simultaneous apply callers commit exactly once',async t=>{
+  const {dir,save,path,ws,fail,json,commit}=workshop(t);
+  commit('one','low','profit-slack','500','50');commit('two','low','profit-slack','500','50');
+  ws('decide','low','Reviewer','Choose low.');
+  const fork=path('fork');
+  call('workshop',['restore',fork,save('before-fork.json',json('backup'))]);
+  ws('outcome','Notes from ledger A.');call('workshop',['outcome',fork,'Notes from ledger B.']);
+  const date='2027-02-01', h=json('handoff',date,'one','two'), hf=save('handoff.json',h);
+  const make=responses=>({format:'decision-labs-review-responses/v1',handoffSha256:h.sha256,responses});
+  const a={id:'one',kind:'observe',date,source:'First quote',packet:quote(2050)};
+  const b={id:'two',kind:'missing',date,reason:'Second quote delayed.'};
+  const rf=save('responses.json',make([a,b]));
+  assert.match(call('workshop',['intake-apply',fork,hf,rf],false),/differs/);
+  assert.match(fail('intake-check',save('edited.json',{...h,asOf:'2027-02-02'}),rf),/differs/);
+  assert.match(fail('intake-check',hf,save('unbound.json',{...make([a,b]),handoffSha256:'0'.repeat(64)})),/exact handoff/);
+  assert.deepEqual(json('intake-check',hf,save('repeated.json',make([a,a]))).errors.map(e=>e.id),['one','two']);
+  assert.match(fail('handoff','2027-01-30','one'),/not due/);
+  fail('handoff',date,'one','one');fail('handoff',date);
+  assert.match(fail('handoff',date,...Array.from({length:17},(_,i)=>'forecast-'+i)),/1 to 16/);
+  const fullEvents=json('backup').events;
+  while(fullEvents.length<512) fullEvents.push({type:'outcome',note:'Synthetic limit fixture.'});
+  const full=path('full');
+  call('workshop',['restore',full,save('full.json',{format:'decision-labs-workshop/v2',events:fullEvents})]);
+  const lastH=JSON.parse(call('workshop',['handoff',full,date,'one','two']));
+  const lastFile=save('full-handoff.json',lastH), lastResponses=save('full-answers.json',{...make([a,b]),handoffSha256:lastH.sha256});
+  for(const cmd of ['intake-check','intake-apply']) assert.match(call('workshop',[cmd,full,lastFile,lastResponses],false),/Too many workshop revisions/);
+  assert.equal(JSON.parse(call('workshop',['status',full])).revision,512);
+  const apply=()=>new Promise(resolve=>execFile(process.execPath,['scripts/workshop.mjs','intake-apply',dir,hf,rf],
+    {cwd:root},(error,stdout,stderr)=>resolve({code:error?.code??0,stdout,stderr})));
+  const attempts=await Promise.all([apply(),apply()]);
+  assert.deepEqual(attempts.map(x=>x.code).sort(),[0,1]);
+  const receipt=JSON.parse(attempts.find(x=>x.code===0).stdout);
+  assert.equal(json('status').revision,h.baseRevision+1);
+  assert.equal(receipt.items[1].status,'missing');assert.equal(receipt.items[1].packetRevision,null);
+  assert.match(fail('review-packet','two',String(receipt.revision)),/No native/);
+  assert.deepEqual(json('intake-receipt',String(receipt.revision)),receipt);
+  assert.equal(json('reviews','two').history.length,1);
+  const next=json('handoff','2027-02-02','two');
+  const later={format:'decision-labs-review-responses/v1',handoffSha256:next.sha256,
+    responses:[{...a,id:'two',date:'2027-02-02'}]};
+  const second=json('intake-apply',save('next.json',next),save('later.json',later));
+  assert.equal(second.items[0].reading,450);assert.equal(second.revision,receipt.revision+1);
+  assert.deepEqual(json('intake-receipt',String(receipt.revision)),receipt);
+  assert.match(fail('review-packet','two',String(receipt.revision)),/No native/);
+});
