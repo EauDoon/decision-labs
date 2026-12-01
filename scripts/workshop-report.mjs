@@ -161,6 +161,18 @@ export function renderReport(state, revision) {
   }
   section('Commitments', state.tasks.map(t =>
     `Round ${t.round} | ${field(t.id)} | owner ${field(t.owner)} | due ${field(t.due)} | ${field(t.text)} | ${t.completion === null ? 'open' : 'completed: ' + field(t.completion)}`));
+  const transfers = (state.taskHistory ?? []).filter(h =>
+    ['offered','accepted','declined','cancelled'].includes(h.kind) || h.closedOfferRevision);
+  if (transfers.length) {
+    section('Task transfers', transfers.map(h => {
+      const prefix = 'Task ' + field(h.id) + ' | revision ' + h.revision;
+      if (h.kind === 'completed') return prefix + ' | completion closed pending offer ' + h.closedOfferRevision;
+      if (h.kind === 'offered') return prefix + ' | ' + h.date + ' | offer from ' + field(h.from) +
+        ' to ' + field(h.to) + ' | proposed due ' + h.due + ' | reason ' + field(h.reason);
+      return prefix + ' | ' + h.date + ' | ' + h.kind + ' offer ' + h.offerRevision + ' | ' +
+        field(h.from ?? h.to) + ' | reason ' + field(h.reason);
+    }));
+  }
   section('Retrospective outcomes', state.outcomes.map(o => `Round ${o.round} | ${field(o.note)}`));
   section('Reopening history', state.reopenings.map(o => `Round ${o.round} | ${field(o.reason)}`));
   return sections.join('\n\n') + '\n';
