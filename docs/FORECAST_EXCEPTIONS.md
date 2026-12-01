@@ -83,3 +83,5 @@ cmp "$t/missed-packet.json" "$t/recovered-missed-packet.json"
 ```
 
 A disposition requires a current outside-tolerance reading and the exact observation revision. The disposition date must reach the evidence filing date, including the correction date for an amended reading. An assignment due date must reach the disposition date. Two competing writers can file only one disposition for a given forecast and observation. Catalog 2.8 opens earlier workshop journals and backups directly. A journal containing a miss disposition needs a 2.8-capable reader. This guide records local synthetic decisions and assignments.
+
+When responsibility for an open task changes, [record its proposed transfer and the recipient’s reply](TASK_TRANSFERS.md).

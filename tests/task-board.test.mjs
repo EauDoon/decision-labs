@@ -1,0 +1,139 @@
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { access, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import test from 'node:test';
+import { clonePreset, createPartnershipReviewPacket } from '../apps/partnership-breakpoint/src/model.js';
+import { run } from '../scripts/workshop.mjs';
+
+const cli = fileURLToPath(new URL('../scripts/workshop.mjs',import.meta.url));
+const execute = promisify(execFile);
+async function fixture(t) {
+  const tmp = await mkdtemp(join(tmpdir(),'task-board-'));
+  t.after(()=>rm(tmp,{force:true,recursive:true}));
+  const dir = join(tmp,'journal');
+  const ws = (command,...args) => run([command,dir,...args.map(String)]);
+  async function file(name,value) {
+    const path = join(tmp,name + '.json');
+    await writeFile(path,JSON.stringify(value));
+    return path;
+  }
+  const scenario = clonePreset('balanced');
+  scenario.participants[0].capacity = 100000;
+  const packet = createPartnershipReviewPacket(scenario,'slack');
+  await ws('init','Which capacity plan?','Facilitator');
+  await ws('import',await file('book',{format:'decision-labs-casebook/v1',entries:[{id:'base',packet}]}));
+  await ws('option','a','Plan A'); await ws('option','b','Plan B');
+  await ws('criterion','headroom',1,'Headroom');
+  await ws('rate','a','headroom',4,'Coverage','base'); await ws('rate','b','headroom',2,'Coverage','base');
+  await ws('forecast','capacity','a','base','platform','capacity-slack',5,0,'2028-02-28');
+  await ws('decide','a','Owner','More coverage.');
+  const observation = await ws('observe','capacity','2028-02-28',await file('native',packet),'Simulated reading');
+  const creation = await ws('assign-miss','capacity',observation.revision,'2028-02-28','Reviewer','audit',
+    'Analyst','2028-02-29','Inspect the simulated reservation.','The native reading was zero.');
+  return {tmp,dir,ws,file,observation:observation.revision,creation:creation.revision,packet};
+}
+
+test('binding terms change only on acceptance and both tasks and native evidence recover at each cutoff',async t => {
+  const {tmp,ws,file,observation,creation,packet} = await fixture(t);
+  const day = '2028-03-01';
+  const historical = await ws('report');
+  async function row(at) {
+    const board = at === undefined ? await ws('task-board',day) : await ws('task-board',day,at);
+    return board.tasks.find(task=>task.id === 'audit');
+  }
+  const created = await row();
+  assert.equal(Object.hasOwn(await ws('status'),'taskHistory'),false);
+  assert.deepEqual(created.source,{forecastId:'capacity',observationRevision:observation,dispositionRevision:creation});
+  assert.deepEqual([created.taskRevision,created.status,created.daysOverdue],[creation,'overdue',1]);
+  await ws('task','ordinary','Lead','2028-03-01','Plan the next round.');
+  await ws('reopen','Carry the investigation forward.');
+  const offer = await ws('offer-task','audit',creation,'2028-02-28','Analyst','Billing','2028-03-01','Validate the invoice.');
+  const pending = await row();
+  assert.equal(pending.pendingOffer.revision,offer.revision);
+  assert.equal(pending.taskRevision,offer.revision);
+  assert.equal(pending.owner,'Analyst');
+  const board = await ws('task-board',day);
+  assert.deepEqual(board.summary,{overdue:1,dueToday:1,upcoming:0,completed:0,pendingOffers:1});
+  assert.equal(board.tasks[1].history[0].date,null);
+  assert.equal(board.tasks[1].source,null);
+  const original = await ws('backup');
+  for (const args of [
+    ['answer-task','ordinary',offer.revision,day,'Billing','accept','Wrong task.'],
+    ['answer-task','audit',creation,day,'Billing','accept','Stale.'],
+    ['answer-task','audit',offer.revision,'2028-02-27','Billing','accept','Backdated.'],
+    ['answer-task','audit',offer.revision,day,'Stranger','accept','Wrong person.'],
+    ['answer-task','audit',offer.revision,day,'Billing','later','Unknown answer.'],
+    ['cancel-offer','audit',offer.revision,day,'Billing','Wrong owner.'],
+    ['offer-task','audit',offer.revision,day,'Analyst','Other',day,'Already pending.'],
+    ['task-board','2027-02-29'],['task-board',day,0],
+  ]) await assert.rejects(ws(...args));
+  assert.deepEqual(await ws('backup'),original);
+  const declined = await ws('answer-task','audit',offer.revision,day,'Billing','decline','Off shift.');
+  assert.equal((await row()).owner,'Analyst');
+  const beforeReoffer = await ws('backup');
+  for (const args of [
+    [creation,day,'Analyst','Bob',day,'Stale.'],
+    [declined.revision,'2028-02-29','Analyst','Bob',day,'Before decline.'],
+    [declined.revision,day,'Billing','Bob',day,'Wrong incumbent.'],
+    [declined.revision,day,'Analyst','Analyst',day,'Same owner.'],
+    [declined.revision,day,'Analyst',' Bob',day,'Ambiguous whitespace.'],
+    [declined.revision,day,'Analyst','Bob','2028-02-29','Deadline before offer.'],
+  ]) await assert.rejects(ws('offer-task','audit',...args));
+  assert.deepEqual(await ws('backup'),beforeReoffer);
+  const offered = await ws('offer-task','audit',declined.revision,day,'Analyst','Controller','2028-03-02','Invoice coverage.');
+  const changed = await ws('answer-task','audit',offered.revision,'2028-03-04','Controller','accept','Taking the overdue invoice.');
+  const active = (await ws('task-board','2028-03-04')).tasks.find(t=>t.id==='audit');
+  assert.deepEqual([active.owner,active.due,active.daysOverdue,active.round],['Controller','2028-03-02',2,1]);
+  assert.deepEqual(active.original,{owner:'Analyst',due:'2028-02-29'});
+  assert.equal((await ws('exceptions')).dispositions[0].task.owner,'Controller');
+  const finalOffer = await ws('offer-task','audit',changed.revision,'2028-03-04','Controller','Legal','2028-03-07','Overlapping shift.');
+  const closed = await ws('complete','audit','Invoice matched.');
+  const final = await row();
+  assert.deepEqual([final.owner,final.status,final.daysOverdue,final.pendingOffer],['Controller','completed',null,null]);
+  assert.equal(final.history.at(-1).closedOfferRevision,finalOffer.revision);
+  assert.deepEqual(final.history.map(h=>h.kind),['created','offered','declined','offered','accepted','offered','completed']);
+  await assert.rejects(ws('answer-task','audit',finalOffer.revision,'2028-03-07','Legal','accept','Too late.'),/completed/);
+  const report = await ws('report');
+  assert.match(report,/Task transfers/);
+  assert.match(report,/accepted offer [0-9]+ \| "Controller"/);
+  assert.match(report,/completion closed pending offer/);
+  const backup = await ws('backup');
+  assert.equal(backup.revision,closed.revision);
+  const copy=join(tmp,'restored');
+  await run(['restore',copy,await file('backup',backup)]);
+  for (let rev=1; rev<=backup.revision; rev++) {
+    assert.deepEqual(await ws('task-board',day,rev),await run(['task-board',copy,day,String(rev)]));
+  }
+  assert.equal(await run(['report',copy,String(creation)]),historical);
+  assert.deepEqual(await run(['review-packet',copy,'capacity',String(observation)]),packet);
+  const invalid=structuredClone(backup.events);
+  invalid[changed.revision-1].to='Wrong recipient';
+  const bad=join(tmp,'invalid');
+  await assert.rejects(run(['restore',bad,await file('tamper',{format:'decision-labs-workshop/v2',events:invalid})]),/recipient/);
+  await assert.rejects(access(bad),{code:'ENOENT'});
+});
+
+test('owner cancellation unlocks the task and opposing replies cannot both claim one pending offer',async t=>{
+  const {dir,ws,creation}=await fixture(t);
+  const offer=(rev,to)=>ws('offer-task','audit',rev,'2028-03-01','Analyst',to,'2028-03-05','Schedule coverage.');
+  const typo=await offer(creation,'Billiing');
+  const cancelled=await ws('cancel-offer','audit',typo.revision,'2028-03-01','Analyst','Misspelled the recipient.');
+  const task=(await ws('task-board','2028-03-01')).tasks[0];
+  assert.equal(task.pendingOffer,null);
+  assert.deepEqual([task.owner,task.due,task.history.at(-1).kind,task.history.at(-1).offerRevision],
+    ['Analyst','2028-02-29','cancelled',typo.revision]);
+  await assert.rejects(ws('answer-task','audit',typo.revision,'2028-03-01','Billiing','accept','Obsolete offer.'));
+  const current=await offer(cancelled.revision,'Billing');
+  const results=await Promise.allSettled(['accept','decline'].map(answer=>
+    execute(process.execPath,[cli,'answer-task',dir,'audit',String(current.revision),'2028-03-02','Billing',answer,'Shift reply.'])));
+  assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
+  const board=await ws('task-board','2028-03-02'), row=board.tasks[0];
+  assert.equal(board.revision,current.revision+1);
+  assert.equal(row.pendingOffer,null);
+  const accepted=row.history.at(-1).kind==='accepted';
+  assert.deepEqual([row.owner,row.due],accepted?['Billing','2028-03-05']:['Analyst','2028-02-29']);
+});

@@ -10,6 +10,12 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.9.0] - 2026-12-01
+
+### Added
+
+- Transfer an open commitment to a named recipient after recording their acceptance. The [worked task transfer](docs/TASK_TRANSFERS.md) follows a declined offer, a late acceptance, and the original forecast evidence through a backup restore. The dated board shows who owns each task and which deadlines have passed at a chosen journal revision.
+
 ## [2.8.0] - 2026-12-01
 
 ### Added
