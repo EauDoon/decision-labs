@@ -10,6 +10,12 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-01
+
+### Added
+
+- Review forecast coverage and tolerance hits across decision rounds at any journal revision. The [scorecard](docs/FORECAST_SCORECARD.md) includes missing, unavailable and withdrawn evidence, separates native metric identities, and traces each active measurement to its replayable source.
+
 ## [2.4.0] - 2026-11-30
 
 ### Added
