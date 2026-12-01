@@ -1,3 +1,4 @@
+import { exceptionReport } from './forecast-exceptions.mjs';
 // Ratings are judgments on a common 0..4 scale. Native review metrics retain
 // their original units; they are referenced as evidence and never totaled.
 const byId = (a, b) => a < b ? -1 : a > b ? 1 : 0;
@@ -150,6 +151,13 @@ export function renderReport(state, revision) {
           (h.sameInputs ? ' | identical reference inputs' : '');
       }),
     ]));
+  }
+  if (state.dispositions?.length) {
+    section('Forecast miss dispositions', exceptionReport(state,revision).dispositions.map(d =>
+      'Round ' + d.basis.round + ' | forecast ' + field(d.id) + ' | observation revision ' + d.observationRevision +
+      ' | disposition revision ' + d.revision + ' | ' + d.date + ' | ' + d.kind + ' | reviewer ' + field(d.reviewer) +
+      ' | reason ' + field(d.reason) + (d.task ? ' | task ' + field(d.task.id) : '') +
+      (d.basisCurrent ? ' | current evidence' : ' | superseded evidence')));
   }
   section('Commitments', state.tasks.map(t =>
     `Round ${t.round} | ${field(t.id)} | owner ${field(t.owner)} | due ${field(t.due)} | ${field(t.text)} | ${t.completion === null ? 'open' : 'completed: ' + field(t.completion)}`));

@@ -10,6 +10,12 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-01
+
+### Added
+
+- Review the forecast's current numerical miss, accept it with a rationale or assign an owned commitment in one journal event. The [worked exception review](docs/FORECAST_EXCEPTIONS.md) follows an amended miss across a later round and recovers the original evidence, task and historical disposition.
+
 ## [2.7.0] - 2026-12-01
 
 ### Added

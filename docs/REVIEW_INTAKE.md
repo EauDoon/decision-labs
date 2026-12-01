@@ -85,3 +85,5 @@ node -e 'const [a,b]=process.argv.slice(1).map(x=>require(x));require("node:asse
 A lost success reply can be reconstructed with `intake-receipt DIR BASE_REVISION_PLUS_ONE`. Compare its handoff fingerprint and response fingerprint with the valid preview. Both fingerprints must match, including when two reviewers submit different answers against the same handoff. A retry of a consumed handoff is stale. Missing responses create a reason receipt without a packet. Subsequent corrections and intakes preserve earlier receipts. The handoff and response fingerprints detect content changes; the local workflow provides no signer identity.
 
 Catalog 2.7 opens prior journals and backups directly. Journals containing an intake event need a 2.7-capable reader. The existing 512-revision and 32 MiB journal limits apply, with up to 1 MiB per embedded native packet and 17 MiB per response file. Keep handoffs and response files local alongside the journal.
+
+For a numeric result outside the original tolerance, [review the miss and record its disposition](FORECAST_EXCEPTIONS.md).
