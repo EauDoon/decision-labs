@@ -1,3 +1,4 @@
+import { startTaskHistory, finishTaskHistory, recordTaskTransfer } from './task-board.mjs';
 import { checkDisposition } from './forecast-exceptions.mjs';
 import { forecastRecord, selectForecasts, recordObservation, reviseObservation, validReviewDay } from './outcome-review.mjs';
 import { inspectReviewResponses, journalFingerprint, makeReviewHandoff } from './review-intake.mjs';
@@ -11,6 +12,9 @@ const fields = {
   criterion: ['id', 'weight', 'label'], reweight: ['criterion','weight'], rate: ['option', 'criterion', 'score', 'reason', 'evidence'],
   challenge: ['id', 'option', 'reason'], resolve: ['id', 'resolution'],
   decide: ['option', 'owner', 'reason', 'override'], task: ['id', 'owner', 'due', 'text'],
+  'offer-task': ['id','priorRevision','date','from','to','due','reason'],
+  'cancel-offer': ['id','priorRevision','date','from','reason'],
+  'answer-task': ['id','priorRevision','date','to','answer','reason'],
   'accept-miss': ['id','priorRevision','date','reviewer','reason'],
   'assign-miss': ['id','priorRevision','date','reviewer','taskId','owner','due','text','reason'],
   intake: ['asOf','ids','handoffSha256','responses'],
@@ -48,7 +52,7 @@ export function validateEvent(event) {
         requireValue(value && Buffer.byteLength(JSON.stringify(value)) <= 1048576, 'Expected a native packet within 1 MiB.');
         break;
       case 'priorRevision':
-        requireValue(Number.isSafeInteger(value) && value > 0, 'Expected a positive outcome revision.');
+        requireValue(Number.isSafeInteger(value) && value > 0, 'Expected a positive receipt revision.');
         break;
       case 'expected': case 'tolerance':
         requireValue(Number.isFinite(value) && (name !== 'tolerance' || value >= 0), 'Invalid ' + name + '.');
@@ -166,21 +170,31 @@ function applyEvent(state, event, revision, packets) {
       const forecast = lookup(state.forecasts,data.id,'forecast');
       checkDisposition(state,forecast,event);
       const assigned = type === 'assign-miss';
-      if (assigned) add(state.tasks,{id:data.taskId, owner:data.owner, due:data.due, text:data.text,
-        round:forecast.round, completion:null});
+      if (assigned) {
+        const task = {id:data.taskId, owner:data.owner, due:data.due, text:data.text, round:forecast.round, completion:null};
+        add(state.tasks,task);
+        startTaskHistory(state,task,revision,data.date);
+      }
       state.dispositions.push({id:forecast.id, observationRevision:data.priorRevision, revision,
         kind:assigned ? 'assign' : 'accept', date:data.date, reviewer:data.reviewer, reason:data.reason,
         taskId:assigned ? data.taskId : null});
       break;
     }
-    case 'task':
+    case 'task': {
       requireValue(decision, 'Record a decision before adding follow-up commitments.');
-      add(state.tasks, {...data, round: state.round, completion: null});
+      const task = {...data, round:state.round, completion:null};
+      add(state.tasks,task);
+      startTaskHistory(state,task,revision,null);
+      break;
+    }
+    case 'offer-task': case 'answer-task': case 'cancel-offer':
+      recordTaskTransfer(state,lookup(state.tasks,data.id,'task'),event,revision);
       break;
     case 'complete': {
       const task = lookup(state.tasks, data.id, 'task');
       requireValue(!task.completion, 'Commitment already completed.');
       task.completion = data.note;
+      finishTaskHistory(state,task,revision);
       break;
     }
     case 'outcome':
@@ -202,7 +216,7 @@ function replayWithEvidence(events) {
   requireValue(Array.isArray(events) && events.length >= 1 && events[0]?.type === 'init', 'Missing workshop initialization.');
   validateEvent(events[0]);
   const state = {question:events[0].question, owner:events[0].owner, round:1,
-    forecasts:[], dispositions:[], sweeps:[], experiments:[], evidence:[], options:[], criteria:[], ratings:[], challenges:[], decisions:[], tasks:[], outcomes:[], reopenings:[]};
+    forecasts:[], dispositions:[], sweeps:[], experiments:[], evidence:[], options:[], criteria:[], ratings:[], challenges:[], decisions:[], tasks:[], taskHistory:[], outcomes:[], reopenings:[]};
   const packets = new Map();
   const fingerprint = journalFingerprint(events);
   for (let i = 1; i < events.length; i++) {

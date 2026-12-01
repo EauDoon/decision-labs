@@ -1,3 +1,4 @@
+import { taskBoard } from './task-board.mjs';
 import { exceptionReport } from './forecast-exceptions.mjs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -23,6 +24,10 @@ const HELP = [
   'challenge DIR ID OPTION REASON | resolve DIR ID RESOLUTION',
   'decide DIR OPTION OWNER REASON [OVERRIDE_REASON]',
   'task DIR ID OWNER YYYY-MM-DD DESCRIPTION | complete DIR ID NOTE',
+  'task-board DIR YYYY-MM-DD [REVISION]',
+  'offer-task DIR TASK_ID TASK_REV DATE FROM TO NEW_DUE REASON',
+  'answer-task DIR TASK_ID OFFER_REV DATE TO accept|decline REASON',
+  'cancel-offer DIR TASK_ID OFFER_REV DATE FROM REASON',
   'forecast DIR ID OPTION EVIDENCE_ID ROW METRIC EXPECTED TOLERANCE YYYY-MM-DD',
   'observe DIR ID YYYY-MM-DD NATIVE_PACKET SOURCE | missing DIR ID YYYY-MM-DD REASON',
   'correct DIR ID PRIOR_REVISION CORRECTION_DATE NATIVE_PACKET SOURCE REASON',
@@ -47,6 +52,9 @@ function integer(str) {
 const commands = {
   init: ['question','owner'], option:['id','label'], criterion:['id','weight','label'],
   reweight:['criterion','weight'], challenge:['id','option','reason'], resolve:['id','resolution'],
+  'offer-task':['id','priorRevision','date','from','to','due','reason'],
+  'cancel-offer':['id','priorRevision','date','from','reason'],
+  'answer-task':['id','priorRevision','date','to','answer','reason'],
   'accept-miss':['id','priorRevision','date','reviewer','reason'],
   'assign-miss':['id','priorRevision','date','reviewer','taskId','owner','due','text','reason'],
   missing:['id','date','reason'], task:['id','owner','due','text'], complete:['id','note'], outcome:['note'], reopen:['reason'],
@@ -143,6 +151,11 @@ export async function run(argv) {
   function stateAt(at) {
     return at === revision ? state : replayWorkshop(events.slice(0,at));
   }
+  if (command === 'task-board') {
+    check(args.length === 1 || args.length === 2);
+    const at = cutoff(args[1]);
+    return taskBoard(stateAt(at),at,args[0]);
+  }
   if (command === 'handoff') {
     const [asOf,...ids] = args;
     return makeReviewHandoff(state,revision,journalFingerprint(events)(),asOf,ids);
@@ -195,7 +208,8 @@ export async function run(argv) {
     if (command === 'compare') return compareOptions(state);
     if (command === 'sensitivity') return sensitivity(state);
     if (command === 'backup') return {format:BACKUP, revision, sha256:digest(events), events};
-    return {revision, ...state};
+    const {taskHistory, ...status} = state; // Detailed receipt history is available on task-board.
+    return {revision, ...status};
   }
   const event = await makeEvent(command, args);
   return receipt(await appendWorkshop(dir, revision, event, replayWorkshop));
