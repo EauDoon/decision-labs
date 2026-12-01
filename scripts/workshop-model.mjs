@@ -1,3 +1,4 @@
+import { checkDisposition } from './forecast-exceptions.mjs';
 import { forecastRecord, selectForecasts, recordObservation, reviseObservation, validReviewDay } from './outcome-review.mjs';
 import { inspectReviewResponses, journalFingerprint, makeReviewHandoff } from './review-intake.mjs';
 import { runSweep } from './sweep-model.mjs';
@@ -10,6 +11,8 @@ const fields = {
   criterion: ['id', 'weight', 'label'], reweight: ['criterion','weight'], rate: ['option', 'criterion', 'score', 'reason', 'evidence'],
   challenge: ['id', 'option', 'reason'], resolve: ['id', 'resolution'],
   decide: ['option', 'owner', 'reason', 'override'], task: ['id', 'owner', 'due', 'text'],
+  'accept-miss': ['id','priorRevision','date','reviewer','reason'],
+  'assign-miss': ['id','priorRevision','date','reviewer','taskId','owner','due','text','reason'],
   intake: ['asOf','ids','handoffSha256','responses'],
   forecast: ['id','option','referenceId','row','metric','expected','tolerance','due'],
   correct: ['id','priorRevision','date','packet','source','reason'],
@@ -50,7 +53,7 @@ export function validateEvent(event) {
       case 'expected': case 'tolerance':
         requireValue(Number.isFinite(value) && (name !== 'tolerance' || value >= 0), 'Invalid ' + name + '.');
         break;
-      case 'id': case 'referenceId': case 'criterion': case 'option':
+      case 'id': case 'taskId': case 'referenceId': case 'criterion': case 'option':
         requireValue(typeof value === 'string' && /^[a-z][a-z0-9_-]{0,39}$/.test(value), 'Invalid ID.');
         break;
       case 'score': case 'weight': {
@@ -159,6 +162,17 @@ function applyEvent(state, event, revision, packets) {
       selectForecasts(state.forecasts,recorded);
       break;
     }
+    case 'accept-miss': case 'assign-miss': {
+      const forecast = lookup(state.forecasts,data.id,'forecast');
+      checkDisposition(state,forecast,event);
+      const assigned = type === 'assign-miss';
+      if (assigned) add(state.tasks,{id:data.taskId, owner:data.owner, due:data.due, text:data.text,
+        round:forecast.round, completion:null});
+      state.dispositions.push({id:forecast.id, observationRevision:data.priorRevision, revision,
+        kind:assigned ? 'assign' : 'accept', date:data.date, reviewer:data.reviewer, reason:data.reason,
+        taskId:assigned ? data.taskId : null});
+      break;
+    }
     case 'task':
       requireValue(decision, 'Record a decision before adding follow-up commitments.');
       add(state.tasks, {...data, round: state.round, completion: null});
@@ -188,7 +202,7 @@ function replayWithEvidence(events) {
   requireValue(Array.isArray(events) && events.length >= 1 && events[0]?.type === 'init', 'Missing workshop initialization.');
   validateEvent(events[0]);
   const state = {question:events[0].question, owner:events[0].owner, round:1,
-    forecasts:[], sweeps:[], experiments:[], evidence:[], options:[], criteria:[], ratings:[], challenges:[], decisions:[], tasks:[], outcomes:[], reopenings:[]};
+    forecasts:[], dispositions:[], sweeps:[], experiments:[], evidence:[], options:[], criteria:[], ratings:[], challenges:[], decisions:[], tasks:[], outcomes:[], reopenings:[]};
   const packets = new Map();
   const fingerprint = journalFingerprint(events);
   for (let i = 1; i < events.length; i++) {
