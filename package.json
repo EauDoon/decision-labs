@@ -1,6 +1,6 @@
 {
   "name": "decision-labs",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "private": true,
   "type": "module",
   "description": "Four offline workbenches and a local, cross-workbench decision workshop.",

@@ -68,3 +68,5 @@ cmp "$t/scorecard.json" "$t/scorecard-restored.json"
 Each native group identifies the workbench, tool, row ID, metric, currency and unit. For example, capacity and volume both use transactions/month and have different groups. Numeric deviations stay on their individual rows in their native units, including percentage points for percentage differences. The cross-round rates count declared tolerance hits, so a change in target, tolerance, or forecast mix can change them. `amended` counts forecasts with any correction or withdrawal after numerical closure. `reversed` counts current numeric verdicts differing from the first numeric verdict. These counts describe the forecasts someone actually committed, including multiple forecasts tied to the same model evidence.
 
 Existing workshop journals and backups can be opened directly. The scorecard is a read-only catalog 2.5 feature; the journal format is unchanged.
+
+For an actionable list of due and overdue evidence on a specified day, follow the [dated reconciliation](FORECAST_RECONCILIATION.md) example.
