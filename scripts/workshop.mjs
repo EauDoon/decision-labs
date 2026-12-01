@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { reconcileForecasts } from './forecast-reconciliation.mjs';
 import { forecastScorecard } from './forecast-scorecard.mjs';
 import { forecastNumber } from './outcome-review.mjs';
 import { packetFromSnapshot } from './experiment-model.mjs';
 import { readReviewFile } from './review-input.mjs';
-import { replayWorkshop } from './workshop-model.mjs';
+import { replayWorkshop, forecastReferencePacket } from './workshop-model.mjs';
 import { compareOptions, sensitivity, renderReport } from './workshop-report.mjs';
 import { createWorkshop, readWorkshop, appendWorkshop, WORKSHOP_MAX_BYTES } from './workshop-store.mjs';
 
@@ -25,6 +26,7 @@ const HELP = [
   'correct DIR ID PRIOR_REVISION CORRECTION_DATE NATIVE_PACKET SOURCE REASON',
   'withdraw DIR ID PRIOR_REVISION CORRECTION_DATE REASON',
   'reviews DIR [ID [CUTOFF_REVISION]] | review-packet DIR FORECAST_ID OBSERVATION_REVISION',
+  'reconcile DIR YYYY-MM-DD [REVISION] | reference-packet DIR FORECAST_ID [REVISION]',
   'outcome DIR NOTE | reopen DIR REASON',
   'scorecard DIR [REVISION] | report DIR [REVISION] | backup DIR | restore NEW_DIR BACKUP_JSON',
   'Scores run from 0 to 4, weights from 1 to 100. Backup JSON includes all private evidence.',
@@ -122,21 +124,31 @@ export async function run(argv) {
     check(['observe','correct'].includes(event?.type) && event.id === args[0], 'No native observation at that forecast and revision.');
     return packetFromSnapshot(event.packet);
   }
-  function stateAt(at) {
+  function cutoff(value) {
+    const at = value === undefined ? revision : integer(value);
     check(at > 0 && at <= revision, 'Report revision outside journal.');
+    return at;
+  }
+  function stateAt(at) {
     return at === revision ? state : replayWorkshop(events.slice(0,at));
+  }
+  if (command === 'reference-packet' || command === 'reconcile') {
+    check(args.length === 1 || args.length === 2);
+    const at = cutoff(args[1]);
+    if (command === 'reference-packet') return forecastReferencePacket(events.slice(0,at),args[0]);
+    return reconcileForecasts(stateAt(at),at,args[0]);
   }
   if (command === 'reviews') {
     check(args.length <= 2);
     if (!args.length) return state.forecasts;
-    const snapshot = args.length === 2 ? stateAt(integer(args[1])) : state;
+    const snapshot = args.length === 2 ? stateAt(cutoff(args[1])) : state;
     const found = snapshot.forecasts.find(f=>f.id === args[0]);
     check(found,'Unknown forecast ID.');
     return found;
   }
   if (command === 'report' || command === 'scorecard') {
     check(args.length <= 1);
-    const at = args.length ? integer(args[0]) : revision;
+    const at = cutoff(args[0]);
     const snapshot = stateAt(at);
     return command === 'scorecard' ? forecastScorecard(snapshot,at) : renderReport(snapshot,at);
   }

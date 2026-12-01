@@ -5,6 +5,12 @@ import { packetFromSnapshot } from './experiment-model.mjs';
 function requireValue(ok, reason) { if (!ok) throw Error(reason); }
 const fingerprint = value => createHash('sha256').update(value).digest('hex');
 
+export function validReviewDay(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(value)) return false;
+  const day = new Date(value + 'T00:00:00Z');
+  return Number.isFinite(day.valueOf()) && day.toISOString().slice(0,10) === value;
+}
+
 export function forecastRecord(data, packet, round, revision) {
   const measurement = nativeMeasurement(packet,data.row,data.metric);
   return {...data,round,revision,decisionRevision:null,originalOutcomeRevision:null,currentOutcomeRevision:null,status:'proposed',history:[],

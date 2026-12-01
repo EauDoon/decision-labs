@@ -10,6 +10,12 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-01
+
+### Added
+
+- Reconcile outstanding selected forecasts against a review day and journal revision. The [dated evidence queue](docs/FORECAST_RECONCILIATION.md) identifies due and overdue submissions, distinguishes initial observations from amendments, and recovers the original forecast packet separately from later evidence.
+
 ## [2.5.0] - 2026-12-01
 
 ### Added
