@@ -1,13 +1,14 @@
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { reconcileForecasts } from './forecast-reconciliation.mjs';
+import { bindReviewFiles, inspectReviewResponses, intakeReceipt, journalFingerprint, makeReviewHandoff, responseFingerprint } from './review-intake.mjs';
 import { forecastScorecard } from './forecast-scorecard.mjs';
 import { forecastNumber } from './outcome-review.mjs';
 import { packetFromSnapshot } from './experiment-model.mjs';
 import { readReviewFile } from './review-input.mjs';
-import { replayWorkshop, forecastReferencePacket } from './workshop-model.mjs';
+import { replayWorkshop, forecastReferencePacket, validateEvent } from './workshop-model.mjs';
 import { compareOptions, sensitivity, renderReport } from './workshop-report.mjs';
-import { createWorkshop, readWorkshop, appendWorkshop, WORKSHOP_MAX_BYTES } from './workshop-store.mjs';
+import { createWorkshop, readWorkshop, appendWorkshop, checkWorkshopAppend, WORKSHOP_MAX_BYTES } from './workshop-store.mjs';
 
 const LEGACY_BACKUP = 'decision-labs-workshop/v2';
 const BACKUP = 'decision-labs-workshop-backup/v2.1';
@@ -27,6 +28,8 @@ const HELP = [
   'withdraw DIR ID PRIOR_REVISION CORRECTION_DATE REASON',
   'reviews DIR [ID [CUTOFF_REVISION]] | review-packet DIR FORECAST_ID OBSERVATION_REVISION',
   'reconcile DIR YYYY-MM-DD [REVISION] | reference-packet DIR FORECAST_ID [REVISION]',
+  'handoff DIR YYYY-MM-DD FORECAST_ID... | intake-check DIR HANDOFF RESPONSES',
+  'intake-apply DIR HANDOFF RESPONSES | intake-receipt DIR REVISION',
   'outcome DIR NOTE | reopen DIR REASON',
   'scorecard DIR [REVISION] | report DIR [REVISION] | backup DIR | restore NEW_DIR BACKUP_JSON',
   'Scores run from 0 to 4, weights from 1 to 100. Backup JSON includes all private evidence.',
@@ -121,8 +124,11 @@ export async function run(argv) {
   if (command === 'review-packet') {
     check(args.length === 2);
     const event = events[integer(args[1])-1];
-    check(['observe','correct'].includes(event?.type) && event.id === args[0], 'No native observation at that forecast and revision.');
-    return packetFromSnapshot(event.packet);
+    const submitted = event?.type === 'intake'
+      ? event.responses.find(row => row.id === args[0] && ['observe','correct'].includes(row.kind))
+      : event?.id === args[0] && ['observe','correct'].includes(event.type) ? event : null;
+    check(submitted,'No native observation at that forecast and revision.');
+    return packetFromSnapshot(submitted.packet);
   }
   function cutoff(value) {
     const at = value === undefined ? revision : integer(value);
@@ -131,6 +137,32 @@ export async function run(argv) {
   }
   function stateAt(at) {
     return at === revision ? state : replayWorkshop(events.slice(0,at));
+  }
+  if (command === 'handoff') {
+    const [asOf,...ids] = args;
+    return makeReviewHandoff(state,revision,journalFingerprint(events)(),asOf,ids);
+  }
+  if (command === 'intake-receipt') {
+    check(args.length === 1);
+    const at = cutoff(args[0]);
+    return intakeReceipt(events[at-1],stateAt(at),at);
+  }
+  if (command === 'intake-check' || command === 'intake-apply') {
+    check(args.length === 2);
+    const handoff = await readReviewFile(args[0],1024*1024);
+    const document = await readReviewFile(args[1],17*1024*1024);
+    const ids = bindReviewFiles(state,events,handoff,document);
+    const review = inspectReviewResponses(state,handoff,document.responses,validateEvent);
+    const event = {type:'intake',asOf:handoff.asOf,ids,handoffSha256:handoff.sha256,responses:review.ordered};
+    if (command === 'intake-check') {
+      if (review.valid) await checkWorkshopAppend(dir,revision,event);
+      return {valid:review.valid,baseRevision:revision,prospectiveRevision:revision+1,
+        handoffSha256:handoff.sha256,responseSha256:review.valid ? responseFingerprint(review.ordered) : null,
+        errors:review.errors,items:review.items};
+    }
+    check(review.valid,'Intake rejected: ' + JSON.stringify(review.errors));
+    const committed = await appendWorkshop(dir,revision,event,replayWorkshop);
+    return intakeReceipt(event,committed.state,committed.revision);
   }
   if (command === 'reference-packet' || command === 'reconcile') {
     check(args.length === 1 || args.length === 2);

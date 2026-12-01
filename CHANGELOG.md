@@ -10,6 +10,12 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-01
+
+### Added
+
+- Freeze a dated handoff of selected forecasts, check every response, and file the complete set in one journal revision. Historical receipts and per-forecast native packets can be recovered after a restart or backup restore. See the [worked review intake](docs/REVIEW_INTAKE.md).
+
 ## [2.6.0] - 2026-12-01
 
 ### Added
