@@ -2,15 +2,15 @@ import { createHash } from 'node:crypto';
 
 // The receipt covers the numeric design as well as the complete native packet.
 // Sorting object keys lets JSON tools reformat a plan without changing its seal.
-function canonical(value) {
-  if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
+export function canonicalJSON(value) {
+  if (Array.isArray(value)) return '[' + value.map(canonicalJSON).join(',') + ']';
   if (value !== null && typeof value === 'object') {
-    return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + canonical(value[key])).join(',') + '}';
+    return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + canonicalJSON(value[key])).join(',') + '}';
   }
   return JSON.stringify(value);
 }
 function fingerprint(format, baseline, design) {
-  return createHash('sha256').update(canonical({format,baseline,design})).digest('hex');
+  return createHash('sha256').update(canonicalJSON({format,baseline,design})).digest('hex');
 }
 export function sealPlan(format, baseline, design) {
   return {format,baseline,design,sha256:fingerprint(format,baseline,design)};

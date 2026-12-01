@@ -65,3 +65,5 @@ cmp "$t/forecast-reference.json" "$t/recovered-reference.json"
 **Handoff.** Rows sort by earliest due date, then originating round and forecast ID. Each names the original decision owner, option, native metric, frozen reference, and any current or prior packet. The supplied next command identifies the kind of submission required. Use the latest queue for a live journal edit, `--expect` for the journal revision, and the exact `targetRevision` for an amendment. Days use UTC calendar arithmetic, with zero days past due on the due date.
 
 The reconciliation view and reference export are read-only in catalog 2.6. Existing journals and backups open directly. They use local modeled evidence, reviewer-supplied dates and unsigned source labels.
+
+To file several replies together, [freeze a handoff, preview every answer and recover a single atomic receipt](REVIEW_INTAKE.md).

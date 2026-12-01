@@ -1,4 +1,5 @@
 import { forecastRecord, selectForecasts, recordObservation, reviseObservation, validReviewDay } from './outcome-review.mjs';
+import { inspectReviewResponses, journalFingerprint, makeReviewHandoff } from './review-intake.mjs';
 import { runSweep } from './sweep-model.mjs';
 import { runExperiment } from './experiment-model.mjs';
 import { checkedBook } from './casebook.mjs';
@@ -9,6 +10,7 @@ const fields = {
   criterion: ['id', 'weight', 'label'], reweight: ['criterion','weight'], rate: ['option', 'criterion', 'score', 'reason', 'evidence'],
   challenge: ['id', 'option', 'reason'], resolve: ['id', 'resolution'],
   decide: ['option', 'owner', 'reason', 'override'], task: ['id', 'owner', 'due', 'text'],
+  intake: ['asOf','ids','handoffSha256','responses'],
   forecast: ['id','option','referenceId','row','metric','expected','tolerance','due'],
   correct: ['id','priorRevision','date','packet','source','reason'],
   withdraw: ['id','priorRevision','date','reason'],
@@ -24,7 +26,7 @@ function sameFields(value, names) {
   return value !== null && typeof value === 'object' && !Array.isArray(value) &&
     Object.keys(value).length === names.length && names.every(name => Object.hasOwn(value, name));
 }
-function validateEvent(event) {
+export function validateEvent(event) {
   requireValue(event && typeof event.type === 'string' && Object.hasOwn(fields, event.type), 'Unknown workshop event.');
   const names = fields[event.type];
   requireValue(sameFields(event, ['type', ...names]), 'Unexpected event fields.');
@@ -33,6 +35,12 @@ function validateEvent(event) {
     switch (name) {
       case 'book': case 'plan':
         break; // checkedBook replays and validates the entire artifact below.
+      case 'ids': case 'responses':
+        requireValue(Array.isArray(value) && value.length >= 1 && value.length <= 16, 'Expected 1 to 16 intake items.');
+        break;
+      case 'handoffSha256':
+        requireValue(typeof value === 'string' && /^[0-9a-f]{64}$/.test(value),'Invalid handoff fingerprint.');
+        break;
       case 'packet':
         requireValue(value && Buffer.byteLength(JSON.stringify(value)) <= 1048576, 'Expected a native packet within 1 MiB.');
         break;
@@ -50,7 +58,7 @@ function validateEvent(event) {
         requireValue(Number.isSafeInteger(value) && value >= min && value <= max, 'Invalid ' + name + '.');
         break;
       }
-      case 'due': case 'date': {
+      case 'asOf': case 'due': case 'date': {
         requireValue(validReviewDay(value), 'Invalid calendar date.');
         break;
       }
@@ -182,9 +190,20 @@ function replayWithEvidence(events) {
   const state = {question:events[0].question, owner:events[0].owner, round:1,
     forecasts:[], sweeps:[], experiments:[], evidence:[], options:[], criteria:[], ratings:[], challenges:[], decisions:[], tasks:[], outcomes:[], reopenings:[]};
   const packets = new Map();
+  const fingerprint = journalFingerprint(events);
   for (let i = 1; i < events.length; i++) {
     validateEvent(events[i]);
-    applyEvent(state, events[i], i + 1, packets);
+    const event = events[i];
+    if (event.type === 'intake') {
+      const handoff = makeReviewHandoff(state,i,fingerprint(i),event.asOf,event.ids);
+      requireValue(handoff.sha256 === event.handoffSha256,'Intake does not match its original journal and handoff.');
+      const review = inspectReviewResponses(state,handoff,event.responses,validateEvent);
+      requireValue(review.valid && event.responses.every((r,j) => r.id === event.ids[j]),
+        'Invalid committed response set: ' + JSON.stringify(review.errors));
+      for (const updated of review.updates) {
+        state.forecasts[state.forecasts.findIndex(f => f.id === updated.id)] = updated;
+      }
+    } else applyEvent(state,event,i + 1,packets);
   }
   return {state, packets};
 }
