@@ -358,3 +358,82 @@ test('scorecard keeps distinct currencies, metrics and native rows separate and 
   assert.deepEqual([empty.reading,empty.delta,empty.packetRevision],[null,null,absent.revision]);
   assert.equal(waiting.packetRevision,null);
 });
+
+test('reconciliation uses the review day and revision independently, then closes a withdrawn case with replayable evidence',t=>{
+  const {save,path,ws,fail,json}=workshop(t);
+  const forecast=(id,option,metric,due)=>ws('forecast',id,option,'quote','platform',metric,'500','50',due);
+  forecast('pending','low','capacity-slack','2028-03-01');
+  const pledge=json('status').revision;
+  forecast('late','low','profit-slack','2028-02-28');
+  forecast('rejected','high','profit-slack','2028-02-28');
+  const preChoice=json('status').revision;
+  assert.deepEqual(json('reference-packet','pending',String(pledge)),quote(2000));
+  assert.match(fail('reference-packet','pending',String(pledge-1)),/Unknown forecast/);
+  const fresh=json('reconcile','2028-02-29',String(preChoice));
+  assert.equal(fresh.summary.proposed,3);assert.deepEqual(fresh.queue,[]);
+  ws('decide','low','Buyer','Choose low.');
+  const old=save('old.json',quote(2300)), replacement=save('new.json',quote(2050));
+  const initial=json('observe','late','2028-02-28',old,'First quote.');
+  ws('reopen','Plan a second simulation.');
+  forecast('alpha','low','profit-slack','2028-03-01');
+  forecast('zeta','low','profit-slack','2028-03-01');
+  ws('decide','low','Second buyer','Compare the same quote.');
+  const withdrawal=json('withdraw','late',String(initial.revision),'2028-03-01','The source is disputed.');
+  const missing=json('missing','alpha','2028-03-02','The quote is delayed.');
+  const day='2028-03-01';
+  const future=json('reconcile','2028-02-29');
+  assert.equal(future.summary.measured,1);assert.deepEqual(future.queue,[]);
+  assert.deepEqual(future.upcoming.map(x=>[x.id,x.daysUntilDue]),[['pending',1],['alpha',1],['zeta',1]]);
+  const due=json('reconcile',day);
+  assert.deepEqual(due.queue.map(x=>[x.id,x.timing,x.status,x.daysPastDue]),[
+    ['late','overdue','withdrawn',2],['pending','due-today','awaiting',0],
+    ['alpha','due-today','awaiting',0],['zeta','due-today','awaiting',0]]);
+  const [item]=due.queue;
+  assert.equal(item.targetRevision,withdrawal.revision);assert.equal(item.reviewRevision,withdrawal.revision);
+  assert.equal(item.previousPacketRevision,initial.revision);assert.equal(item.packetRevision,null);
+  assert.equal(item.owner,'Buyer');assert.equal(item.nextCommand,'correct');
+  assert.equal(due.queue[2].owner,'Second buyer');
+  assert.equal(json('reconcile',day,String(withdrawal.revision-1)).queue.some(x=>x.id==='late'),false);
+  assert.equal(json('reconcile','2028-03-02').queue.find(x=>x.id==='alpha').reviewRevision,missing.revision);
+  const historical=ws('reconcile',day);
+  const original=json('reference-packet',item.id);
+  assert.deepEqual(original,quote(2000));
+  assert.deepEqual(json('review-packet',item.id,String(item.previousPacketRevision)),quote(2300));
+  const fixed=json(item.nextCommand,item.id,String(item.targetRevision),'2028-03-02',replacement,'Updated quote','Verified the synthetic cost.');
+  assert.equal(json('reconcile','2028-03-02').queue.some(x=>x.id==='late'),false);
+  assert.deepEqual(json('reconcile',day).queue,due.queue);
+  const healed=json('reviews','late');assert.equal(healed.currentOutcomeRevision,fixed.revision);
+  const recovered=path('recovered');
+  call('workshop',['restore',recovered,save('backup.json',json('backup'))]);
+  assert.equal(call('workshop',['reconcile',recovered,day,String(missing.revision)]),historical);
+  rmSync(old);rmSync(replacement);
+  assert.deepEqual(JSON.parse(call('workshop',['reference-packet',recovered,'late'])),original);
+  assert.deepEqual(JSON.parse(call('workshop',['review-packet',recovered,'late',String(fixed.revision)])),quote(2050));
+  const before=ws('backup');
+  for(const bad of ['2027-02-29','2028-02-30','2028-2-29','2028-02-29T00:00:00Z']) fail('reconcile',bad);
+  fail('reconcile',day,'0');fail('reconcile',day,'999');fail('reference-packet','late','999');
+  assert.equal(ws('backup'),before);
+});
+
+test('native null before closure needs observation; null replacing numeric evidence needs correction with its exact receipt',t=>{
+  const {save,ws,json,commit}=workshop(t);
+  commit('initial','low','capacity-slack','0','0');commit('amended','low','capacity-slack','0','0');
+  ws('decide','low','Facilitator','Use the low quote.');
+  const absent=save('absent.json',quote(2000,null)), zero=save('zero.json',quote(2000,100000));
+  const day='2027-02-01';
+  const empty=json('observe','initial',day,absent,'No capacity declared.');
+  const numeric=json('observe','amended',day,zero,'Zero capacity remaining.');
+  const gone=json('withdraw','amended',String(numeric.revision),day,'Unverified capacity.');
+  const updated=json('correct','amended',String(gone.revision),day,absent,'New source','Declared capacity omitted.');
+  const rows=json('reconcile',day).queue;
+  assert.deepEqual(rows.map(r=>[r.id,r.status,r.nextCommand,r.targetRevision,r.packetRevision,r.previousPacketRevision]),[
+    ['amended','unavailable','correct',updated.revision,updated.revision,numeric.revision],
+    ['initial','unavailable','observe',null,empty.revision,null]]);
+  const atWithdrawal=json('reconcile',day,String(gone.revision)).queue[0];
+  assert.equal(atWithdrawal.action,'replace-withdrawn');
+  assert.equal(json('reconcile',day,String(numeric.revision)).summary.measured,1);
+  const amended=rows[0];ws(amended.nextCommand,amended.id,String(amended.targetRevision),day,zero,'Checked zero','Confirmed declared capacity.');
+  const initial=rows[1];ws(initial.nextCommand,initial.id,day,zero,'Checked initial capacity.');
+  const final=json('reconcile',day);
+  assert.deepEqual(final.queue,[]);assert.equal(final.summary.measured,2);
+});

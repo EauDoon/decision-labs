@@ -1,4 +1,4 @@
-import { forecastRecord, selectForecasts, recordObservation, reviseObservation } from './outcome-review.mjs';
+import { forecastRecord, selectForecasts, recordObservation, reviseObservation, validReviewDay } from './outcome-review.mjs';
 import { runSweep } from './sweep-model.mjs';
 import { runExperiment } from './experiment-model.mjs';
 import { checkedBook } from './casebook.mjs';
@@ -51,8 +51,7 @@ function validateEvent(event) {
         break;
       }
       case 'due': case 'date': {
-        const day = typeof value === 'string' && /^\d{4}-\d\d-\d\d$/.test(value) && new Date(value + 'T00:00:00Z');
-        requireValue(day && Number.isFinite(day.valueOf()) && day.toISOString().slice(0,10) === value, 'Invalid calendar date.');
+        requireValue(validReviewDay(value), 'Invalid calendar date.');
         break;
       }
       case 'evidence':
@@ -177,7 +176,7 @@ function applyEvent(state, event, revision, packets) {
   }
 }
 
-export function replayWorkshop(events) {
+function replayWithEvidence(events) {
   requireValue(Array.isArray(events) && events.length >= 1 && events[0]?.type === 'init', 'Missing workshop initialization.');
   validateEvent(events[0]);
   const state = {question:events[0].question, owner:events[0].owner, round:1,
@@ -187,5 +186,15 @@ export function replayWorkshop(events) {
     validateEvent(events[i]);
     applyEvent(state, events[i], i + 1, packets);
   }
-  return state;
+  return {state, packets};
+}
+
+export function replayWorkshop(events) {
+  return replayWithEvidence(events).state;
+}
+
+export function forecastReferencePacket(events, id) {
+  const {state, packets} = replayWithEvidence(events);
+  const forecast = lookup(state.forecasts, id, 'forecast');
+  return packets.get(forecast.referenceId);
 }
