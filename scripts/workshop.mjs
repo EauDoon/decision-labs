@@ -1,3 +1,4 @@
+import { taskRecheckReport } from './task-rechecks.mjs';
 import { taskBoard } from './task-board.mjs';
 import { exceptionReport } from './forecast-exceptions.mjs';
 import { createHash } from 'node:crypto';
@@ -28,6 +29,9 @@ const HELP = [
   'offer-task DIR TASK_ID TASK_REV DATE FROM TO NEW_DUE REASON',
   'answer-task DIR TASK_ID OFFER_REV DATE TO accept|decline REASON',
   'cancel-offer DIR TASK_ID OFFER_REV DATE FROM REASON',
+  'rechecks DIR [REVISION] | plan-recheck DIR TASK_ID COMPLETION_REV PLAN_DATE DUE REVIEWER PURPOSE',
+  'recheck DIR TASK_ID PRIOR_REV DATE NATIVE_PACKET SOURCE | recheck-missing DIR TASK_ID PRIOR_REV DATE REASON',
+  'recheck-packet DIR TASK_ID FILING_REV',
   'forecast DIR ID OPTION EVIDENCE_ID ROW METRIC EXPECTED TOLERANCE YYYY-MM-DD',
   'observe DIR ID YYYY-MM-DD NATIVE_PACKET SOURCE | missing DIR ID YYYY-MM-DD REASON',
   'correct DIR ID PRIOR_REVISION CORRECTION_DATE NATIVE_PACKET SOURCE REASON',
@@ -52,6 +56,8 @@ function integer(str) {
 const commands = {
   init: ['question','owner'], option:['id','label'], criterion:['id','weight','label'],
   reweight:['criterion','weight'], challenge:['id','option','reason'], resolve:['id','resolution'],
+  'plan-recheck':['id','priorRevision','date','due','reviewer','reason'],
+  'recheck-missing':['id','priorRevision','date','reason'],
   'offer-task':['id','priorRevision','date','from','to','due','reason'],
   'cancel-offer':['id','priorRevision','date','from','reason'],
   'answer-task':['id','priorRevision','date','to','answer','reason'],
@@ -72,6 +78,11 @@ async function makeEvent(type, args) {
     if (type === 'withdraw') return {type,id,priorRevision,date,reason:details[0]};
     const [path,source,reason] = details;
     return {type,id,priorRevision,date,packet:await readReviewFile(path,1048576),source,reason};
+  }
+  if (type === 'recheck') {
+    check(args.length === 5);
+    const [id,prior,date,path,source] = args;
+    return {type,id,priorRevision:integer(prior),date,packet:await readReviewFile(path,1048576),source};
   }
   if (type === 'observe') {
     check(args.length === 4);
@@ -134,6 +145,12 @@ export async function run(argv) {
   }
   const {state, revision, events} = await readWorkshop(dir, replayWorkshop);
   check(expected === undefined || expected === revision, 'Workshop revision conflict. Review the latest state.');
+  if (command === 'recheck-packet') {
+    check(args.length === 2);
+    const event = events[integer(args[1])-1];
+    check(event?.type === 'recheck' && event.id === args[0], 'No native recheck packet at that task and revision.');
+    return packetFromSnapshot(event.packet);
+  }
   if (command === 'review-packet') {
     check(args.length === 2);
     const event = events[integer(args[1])-1];
@@ -196,10 +213,11 @@ export async function run(argv) {
     check(found,'Unknown forecast ID.');
     return found;
   }
-  if (command === 'report' || command === 'scorecard' || command === 'exceptions') {
+  if (command === 'report' || command === 'scorecard' || command === 'exceptions' || command === 'rechecks') {
     check(args.length <= 1);
     const at = cutoff(args[0]);
     const snapshot = stateAt(at);
+    if (command === 'rechecks') return taskRecheckReport(snapshot,at);
     if (command === 'exceptions') return exceptionReport(snapshot,at);
     return command === 'scorecard' ? forecastScorecard(snapshot,at) : renderReport(snapshot,at);
   }
@@ -208,7 +226,7 @@ export async function run(argv) {
     if (command === 'compare') return compareOptions(state);
     if (command === 'sensitivity') return sensitivity(state);
     if (command === 'backup') return {format:BACKUP, revision, sha256:digest(events), events};
-    const {taskHistory, ...status} = state; // Detailed receipt history is available on task-board.
+    const {taskHistory, rechecks, ...status} = state; // Dedicated reports expose detailed task histories.
     return {revision, ...status};
   }
   const event = await makeEvent(command, args);
