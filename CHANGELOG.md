@@ -10,6 +10,12 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.10.0] - 2026-12-02
+
+### Added
+
+- Schedule a later native measurement for a completed forecast investigation. The [worked recheck](docs/TASK_RECHECKS.md) compares the later reading against the original expected value and tolerance, preserves the evidence that prompted the investigation, and recovers both dates' packets from backup.
+
 ## [2.9.0] - 2026-12-01
 
 ### Added
@@ -257,5 +263,6 @@ Common Cart 1.8.0, The Smallest Agreement 1.7.0 and Weekend Gap 1.9.0.
   detail, instead of a reporting form that is not enabled and an email
   contact that CODEOWNERS does not list.
 
+[2.10.0]: docs/TASK_RECHECKS.md
 [Unreleased]: https://github.com/EauDoon/decision-labs/commits/main
 [1.0.0]: https://github.com/EauDoon/decision-labs/releases/tag/v1.0.0
