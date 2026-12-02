@@ -92,3 +92,5 @@ JS
 An offer requires the current owner's name, a different recipient and a proposed deadline on or after the offer date. Names are case-sensitive. An offer may be accepted after its deadline, which makes the transferred task immediately overdue. One open offer is allowed per task. The current owner may cancel it with a reason. Completion during a pending offer closes it without changing the effective owner or deadline. The reply and cancellation dates must reach the offer date, and later offers must reach the last dated task event.
 
 Catalog 2.9 reads earlier workshop journals and backups directly. A journal containing a transfer requires a 2.9-capable reader. The board preserves original task terms and, for a forecast assignment, the exact observation and disposition receipts even if the forecast is later corrected or withdrawn.
+
+After a forecast-linked investigation closes, [schedule a later native recheck](TASK_RECHECKS.md).

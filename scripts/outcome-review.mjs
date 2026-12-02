@@ -44,12 +44,24 @@ export function forecastNumber(text) {
     'Expected a decimal that can be stored without rounding. Choose an explicit precision.');
   return value;
 }
-export function assessReading(reading, expected, tolerance) {
-  const parts = [reading,expected,tolerance].map(decimalParts);
+function scaledDecimals(values) {
+  const parts = values.map(decimalParts);
   const power = Math.min(...parts.map(p=>p.power));
-  const [actual,target,margin] = parts.map(p=>BigInt(p.coefficient) * (10n ** BigInt(p.power-power)));
+  return {power, integers:parts.map(p=>BigInt(p.coefficient) * (10n ** BigInt(p.power-power)))};
+}
+
+const magnitude = value => value < 0n ? -value : value;
+
+export function distanceChange(before, after, expected) {
+  const {integers:[a,b,target]} = scaledDecimals([before,after,expected]);
+  const first = magnitude(a-target), second = magnitude(b-target);
+  return second < first ? 'closer' : second > first ? 'farther' : 'same-distance';
+}
+
+export function assessReading(reading, expected, tolerance) {
+  const {power,integers:[actual,target,margin]} = scaledDecimals([reading,expected,tolerance]);
   const difference = actual-target;
-  const absolute = difference < 0n ? -difference : difference;
+  const absolute = magnitude(difference);
   const exact = String(difference)+'e'+power;
   const delta = Number(exact);
   return {status:absolute <= margin ? 'within-tolerance' : 'outside-tolerance',
@@ -64,7 +76,7 @@ export function selectForecasts(forecasts, decision) {
   }
 }
 
-function measuredOutcome(forecast,event) {
+export function measuredOutcome(forecast,event) {
   const packet = packetFromSnapshot(event.packet);
   const ref = forecast.reference;
   requireValue(packet.tool === ref.tool && packet.review.currency === ref.currency,
