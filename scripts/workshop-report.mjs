@@ -173,6 +173,17 @@ export function renderReport(state, revision) {
         field(h.from ?? h.to) + ' | reason ' + field(h.reason);
     }));
   }
+  if (state.rechecks?.length) {
+    section('Post-completion rechecks', state.rechecks.flatMap(plan => [
+      'Task ' + field(plan.id) + ' | completion revision ' + plan.completionRevision + ' | forecast ' +
+        field(plan.forecastId) + ' observation ' + plan.observationRevision + ' | planned ' + plan.date +
+        ' at revision ' + plan.revision + ' | due ' + plan.due + ' | reviewer ' + field(plan.reviewer) +
+        ' | purpose ' + field(plan.purpose) + ' | ' + plan.status,
+      ...plan.history.map(h => '  Revision ' + h.revision + ' | ' + h.date + ' | ' + h.status + ' | ' +
+        (h.status === 'missing' ? field(h.reason) : field(h.source) +
+          (h.reading === null ? '' : ' | native reading ' + h.reading + ' | ' + h.movement))),
+    ]));
+  }
   section('Retrospective outcomes', state.outcomes.map(o => `Round ${o.round} | ${field(o.note)}`));
   section('Reopening history', state.reopenings.map(o => `Round ${o.round} | ${field(o.reason)}`));
   return sections.join('\n\n') + '\n';
