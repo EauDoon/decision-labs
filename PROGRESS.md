@@ -291,3 +291,12 @@ The CLI regressions also checked that a measured zero can either miss or meet it
 
 - Implemented the recheck plan, response, history and native receipt commands. The worked guide recovered the original 200 and the later 450 after a missing filing. Separate restored plans yielded 435 outside/closer and 800 outside/same-distance. A stale receipt appended nothing. The original and later packet files each matched their recovered bytes.
 - Tests exercised native unavailable followed by zero, a superseded assignment, conflicting concurrent final readings, malformed restore and foreign currency. Python Decimal independently matched 4,096 distance classifications including subnormal and overflowing differences. A genuine 2.9 reader produced four byte-identical pre-feature views and refused a new-event backup without creating its destination.
+
+## Workshop 2.11 amendments to closed rechecks
+
+- Baseline before edits: replayed the published 2.10 guides on `b6957089c1c3331ce95b095f7a78aecc9bc4a51e` into a new local workshop. An April 2 reading of 450 met the committed 500 ± 50 range at revision 38. An attempted replacement using the genuine 435 packet was refused because that recheck had closed.
+- Acceptance plan: correct the original result to 435, withdraw it when its source is disputed, and reinstate the original 450 packet if confirmed. Track original measurement day, later filing days, reviewers, reasons and superseded receipts. Compare all readings with the original assigned observation of 200 using Python Decimal arithmetic.
+- Falsifiers: a 435 result remains inside tolerance, a withdrawal counts as zero, a stale or cross-task filing appends an event, a corrected null can be overwritten by ordinary intake, or a fresh restore changes an original packet or historical report.
+
+- The 2.11 guide reached revision 41, recovered the original assigned packet and the r38/r39/r41 recheck packets, and reproduced the r38 text report. A separately scripted Python Decimal ledger matched nine native filings, two withdrawals and twelve historical revision projections on a clean restore, including opposite-side/zero and exact-boundary readings. Four pre-amendment views matched the 2.10 reader byte for byte. That reader refused the new-event backup before creating a destination.
+- The five recheck tests passed, including opposing concurrent amendments, corrected native nulls, cross-task targets, same-day reinstatement, stale receipts and semantic rejection of a malformed backup.
