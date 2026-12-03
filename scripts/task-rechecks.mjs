@@ -33,21 +33,42 @@ export function recordTaskRecheck(state,event,revision) {
   requireValue(plan, 'Schedule the recheck before filing a response.');
   const previous = plan.history.at(-1);
   requireValue(priorRevision === (previous?.revision ?? plan.revision), 'Stale recheck receipt.');
-  requireValue(!['within-tolerance','outside-tolerance'].includes(plan.status), 'A numeric reading already closed the recheck.');
-  requireValue(date >= plan.due && date >= (previous?.date ?? plan.date), 'Recheck predates its due date or previous filing.');
-  let entry;
-  if (event.type === 'recheck-missing') {
+  const originalReadingRevision = previous?.originalReadingRevision ??
+    (Number.isFinite(previous?.reading) ? previous.revision : null);
+  const correction = event.type === 'correct-recheck', withdrawal = event.type === 'withdraw-recheck';
+  const amendment = correction || withdrawal;
+  if (amendment) {
+    requireValue(originalReadingRevision !== null, 'A recheck needs a numeric filing before amendment.');
+    requireValue(date >= (previous.filingDate ?? previous.date), 'Amendment predates the current filing.');
+    requireValue(!withdrawal || previous.kind !== 'withdrawal', 'This recheck is already withdrawn.');
+  } else {
+    requireValue(originalReadingRevision === null, 'A numeric reading already closed the recheck. Amend its current receipt.');
+    requireValue(date >= plan.due && date >= (previous?.date ?? plan.date), 'Recheck predates its due date or previous filing.');
+  }
+  const entry = {revision,date:amendment ? previous.date : date};
+  if (amendment) {
+    Object.assign(entry,{kind:correction ? 'correction' : 'withdrawal',originalReadingRevision,
+      supersedesRevision:priorRevision,filingDate:date,reviewer:event.reviewer,reason:event.reason});
+  }
+  if (withdrawal) {
+    entry.status = 'withdrawn';
+  } else if (event.type === 'recheck-missing') {
     requireValue(previous?.status !== 'missing' || previous.date !== date || previous.reason !== event.reason,
       'This absence was already recorded.');
-    entry = {revision,date,status:'missing',reason:event.reason};
+    Object.assign(entry,{status:'missing',reason:event.reason});
   } else {
     const {forecast,observation} = baseline(state,plan.forecastId,plan.observationRevision);
     const {sameInputs, ...reading} = measuredOutcome(forecast,event);
-    requireValue(previous?.status !== 'unavailable' || previous.date !== date ||
-      previous.inputSha256 !== reading.inputSha256 || previous.source !== reading.source,
-      'This unavailable reading was already recorded.');
-    entry = {revision,date,...reading,sameForecastReferenceInputs:sameInputs, sameBasisInputs:reading.inputSha256 === observation.inputSha256,
-      movement:reading.reading === null ? null : distanceChange(observation.reading,reading.reading,forecast.expected)};
+    if (correction) {
+      requireValue(reading.inputSha256 !== previous.inputSha256 || reading.resultSha256 !== previous.resultSha256,
+        'The replacement packet is identical to the current recheck evidence.');
+    } else {
+      requireValue(previous?.status !== 'unavailable' || previous.date !== date ||
+        previous.inputSha256 !== reading.inputSha256 || previous.source !== reading.source,
+        'This unavailable reading was already recorded.');
+    }
+    Object.assign(entry,reading,{sameForecastReferenceInputs:sameInputs, sameBasisInputs:reading.inputSha256 === observation.inputSha256,
+      movement:reading.reading === null ? null : distanceChange(observation.reading,reading.reading,forecast.expected)});
   }
   plan.status = entry.status;
   plan.history.push(entry);

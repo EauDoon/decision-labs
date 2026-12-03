@@ -10,6 +10,12 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.11.0] - 2026-12-03
+
+### Added
+
+- Correct or withdraw a closed recheck when its source changes. The [worked recheck amendment](docs/RECHECK_AMENDMENTS.md) preserves the original reading and each replacement, dates the filings, and recovers their native packets and earlier verdicts from backup.
+
 ## [2.10.0] - 2026-12-02
 
 ### Added
@@ -263,6 +269,7 @@ Common Cart 1.8.0, The Smallest Agreement 1.7.0 and Weekend Gap 1.9.0.
   detail, instead of a reporting form that is not enabled and an email
   contact that CODEOWNERS does not list.
 
+[2.11.0]: docs/RECHECK_AMENDMENTS.md
 [2.10.0]: docs/TASK_RECHECKS.md
 [Unreleased]: https://github.com/EauDoon/decision-labs/commits/main
 [1.0.0]: https://github.com/EauDoon/decision-labs/releases/tag/v1.0.0
