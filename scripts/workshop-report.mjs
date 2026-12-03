@@ -58,6 +58,18 @@ function rowLine(row) {
   return `${field(row.option)} | ${row.points}/${row.possible} weighted points | ${rank}${missing}`;
 }
 
+function recheckHistoryLine(h) {
+  let line = '  Revision ' + h.revision + ' | ' + h.date + ' | ' + h.status + ' | ';
+  if (h.kind) {
+    line += h.kind + ' filed ' + h.filingDate + ' by ' + field(h.reviewer) +
+      ' | supersedes revision ' + h.supersedesRevision + ' | reason ' + field(h.reason);
+    if (h.kind === 'withdrawal') return line;
+    line += ' | ';
+  }
+  if (h.status === 'missing') return line + field(h.reason);
+  return line + field(h.source) + (h.reading === null ? '' : ' | native reading ' + h.reading + ' | ' + h.movement);
+}
+
 export function renderReport(state, revision) {
   const comparison = compareOptions(state);
   const sections = [];
@@ -179,9 +191,7 @@ export function renderReport(state, revision) {
         field(plan.forecastId) + ' observation ' + plan.observationRevision + ' | planned ' + plan.date +
         ' at revision ' + plan.revision + ' | due ' + plan.due + ' | reviewer ' + field(plan.reviewer) +
         ' | purpose ' + field(plan.purpose) + ' | ' + plan.status,
-      ...plan.history.map(h => '  Revision ' + h.revision + ' | ' + h.date + ' | ' + h.status + ' | ' +
-        (h.status === 'missing' ? field(h.reason) : field(h.source) +
-          (h.reading === null ? '' : ' | native reading ' + h.reading + ' | ' + h.movement))),
+      ...plan.history.map(recheckHistoryLine),
     ]));
   }
   section('Retrospective outcomes', state.outcomes.map(o => `Round ${o.round} | ${field(o.note)}`));

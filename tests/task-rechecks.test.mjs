@@ -129,3 +129,94 @@ test('distance compares displayed decimals even when differences overflow or fal
     [0,1.5e-323,5e-324,'farther'],
   ]) assert.equal(distanceChange(before,after,target),expected);
 });
+
+test('amended evidence retains its measured date, original packets and assignment through withdrawal, reinstatement and restore',async t=>{
+  const {parent,ws,save,observed}=await fixture(t);
+  const complete=(await ws('complete','inspect','Reservation reviewed.')).revision;
+  const plan=(await ws('plan-recheck','inspect',complete,'2028-03-01','2028-03-03','Shift lead','Check the next allocation.')).revision;
+  const five=await save('initial-five',packet(5)), zero=await save('amended-zero',packet(0));
+  const absent=await save('absent',packet(null));
+  const amend=(prior,day,path,reason='New source confirmed.')=>ws('correct-recheck','inspect',prior,day,'Verifier',path,'Updated count.',reason);
+  const withdraw=(prior,day)=>ws('withdraw-recheck','inspect',prior,day,'Verifier','Source attribution disputed.');
+  await assert.rejects(amend(plan,'2028-03-03',zero),/numeric filing/);
+  const blank=(await ws('recheck','inspect',plan,'2028-03-03',absent,'No count.')).revision;
+  await assert.rejects(withdraw(blank,'2028-03-03'),/numeric filing/);
+  const first=(await ws('recheck','inspect',blank,'2028-03-03',five,'First numeric count.')).revision;
+  const originalReport=await ws('report'), originalChecks=await ws('rechecks');
+  assert.deepEqual([originalChecks.tasks[0].status,originalChecks.tasks[0].plan.history.at(-1).movement],['within-tolerance','closer']);
+  const revisedForecast=(await ws('correct','slots',observed,'2028-03-04',zero,'Other count.','Correct the original forecast separately.')).revision;
+  await ws('assign-miss','slots',revisedForecast,'2028-03-04','Editor','second','Ops','2028-03-05','Review new miss.','New decision basis.');
+  const done2=(await ws('complete','second','Checked.')).revision;
+  const plan2=(await ws('plan-recheck','second',done2,'2028-03-05','2028-03-06','Lead','Second investigation.')).revision;
+  const other=(await ws('recheck','second',plan2,'2028-03-06',five,'Second investigation count.')).revision;
+  const forecasts=await ws('reviews'), frozen=await ws('backup');
+  for (const args of [
+    ['correct-recheck','second',first,'2028-03-07','Verifier',zero,'New count.','Wrong task receipt.'],
+    ['withdraw-recheck','inspect',other,'2028-03-07','Verifier','Wrong task receipt.'],
+    ['correct-recheck','inspect',first,'2028-03-02','Verifier',zero,'New count.','Backdated.'],
+    ['correct-recheck','inspect',first,'2028-03-04','Verifier',five,'New label.','Same input.'],
+    ['correct-recheck','inspect',first,'2028-03-04','Verifier',await save('foreign',packet(4,'AUD')),'New count.','Wrong currency.'],
+    ['withdraw-recheck','inspect',first,'2028-03-04','','Unnamed reviewer.'],
+  ]) await assert.rejects(ws(...args));
+  assert.deepEqual(await ws('backup'),frozen);
+
+  const corrected=(await amend(first,'2028-03-07',zero)).revision;
+  const nullReceipt=(await amend(corrected,'2028-03-08',absent)).revision;
+  await assert.rejects(ws('recheck','inspect',nullReceipt,'2028-03-09',five,'Ordinary retry.'),/closed/);
+  await assert.rejects(ws('recheck-missing','inspect',nullReceipt,'2028-03-09','Ordinary absence.'),/closed/);
+  const gone=(await withdraw(nullReceipt,'2028-03-09')).revision;
+  await assert.rejects(withdraw(gone,'2028-03-09'),/withdrawn/);
+  await assert.rejects(amend(gone,'2028-03-08',five),/predates/);
+  await assert.rejects(amend(first,'2028-03-10',five),/Stale/);
+  await assert.rejects(ws('recheck-missing','inspect',gone,'2028-03-10','Ordinary absence.'),/closed/);
+  await assert.rejects(ws('recheck-packet','inspect',gone),/No native recheck packet/);
+  const reinstated=(await amend(gone,'2028-03-09',five,'Original source verified.')).revision;
+  await Promise.all([rm(five),rm(zero),rm(absent)]);
+  const summary=await ws('rechecks'), row=summary.tasks.find(r=>r.id==='inspect');
+  assert.deepEqual(row.plan.history.slice(-4).map(h=>[h.kind,h.status,h.reading,h.movement]),[
+    ['correction','outside-tolerance',0,'farther'],['correction','unavailable',null,null],
+    ['withdrawal','withdrawn',undefined,undefined],['correction','within-tolerance',5,'closer'],
+  ]);
+  assert.deepEqual(row.plan.history.slice(-4).map(h=>h.supersedesRevision),[first,corrected,nullReceipt,gone]);
+  assert(row.plan.history.slice(-4).every(h=>h.date==='2028-03-03' && h.originalReadingRevision===first && h.reviewer==='Verifier'));
+  assert.deepEqual([row.basis.reading,row.basis.current,row.receipt],[3,false,reinstated]);
+  assert.equal(summary.tasks.find(r=>r.id==='second').receipt,other);
+  assert.deepEqual(await ws('reviews'),forecasts);
+  assert.match(await ws('report'),/withdrawal filed 2028-03-09 by "Verifier"/);
+
+  const backup=await ws('backup'), copy=join(parent,'recovered-amendments');
+  await run(['restore',copy,await save('amended-backup',backup)]);
+  for(const rev of [first,corrected,nullReceipt,gone,reinstated]) {
+    const args=['rechecks',copy,String(rev)];
+    assert.equal((await exec(process.execPath,[cli,...args])).stdout,JSON.stringify(await ws('rechecks',rev))+'\n');
+  }
+  assert.equal(await run(['report',copy,String(first)]),originalReport);
+  assert.deepEqual(await run(['rechecks',copy,String(first)]),originalChecks);
+  for(const [rev,value] of [[first,5],[corrected,0],[nullReceipt,null],[reinstated,5]]) {
+    assert.deepEqual(await run(['recheck-packet',copy,'inspect',String(rev)]),packet(value));
+  }
+  assert.deepEqual(await run(['review-packet',copy,'slots',String(observed)]),packet(3));
+  const tampered=structuredClone(backup.events);
+  tampered[reinstated-1].priorRevision=corrected;
+  const bad=join(parent,'bad-correction');
+  await assert.rejects(run(['restore',bad,await save('broken-chain',{format:'decision-labs-workshop/v2',events:tampered})]),/Stale/);
+  await assert.rejects(access(bad),{code:'ENOENT'});
+});
+
+test('a competing correction and withdrawal can commit only once',async t=>{
+  const {dir,ws,save}=await fixture(t);
+  const done=(await ws('complete','inspect','Checked.')).revision;
+  const plan=(await ws('plan-recheck','inspect',done,'2028-03-01','2028-03-02','Lead','Measure.')).revision;
+  const first=(await ws('recheck','inspect',plan,'2028-03-02',await save('first',packet(5)),'Shift count.')).revision;
+  const args=[
+    ['correct-recheck',dir,'inspect',String(first),'2028-03-03','Auditor',await save('new',packet(0)),'Source sheet.','Replace.'],
+    ['withdraw-recheck',dir,'inspect',String(first),'2028-03-03','Auditor','Investigate.'],
+  ];
+  const results=await Promise.allSettled(args.map(a=>exec(process.execPath,[cli,...a])));
+  assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
+  const report=await ws('rechecks'), row=report.tasks[0];
+  assert.equal(report.revision,first+1);
+  assert.equal(row.plan.history.length,2);
+  assert.equal(row.plan.history.at(-1).supersedesRevision,first);
+  assert(['outside-tolerance','withdrawn'].includes(row.status));
+});

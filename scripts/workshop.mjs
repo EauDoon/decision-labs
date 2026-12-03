@@ -31,6 +31,8 @@ const HELP = [
   'cancel-offer DIR TASK_ID OFFER_REV DATE FROM REASON',
   'rechecks DIR [REVISION] | plan-recheck DIR TASK_ID COMPLETION_REV PLAN_DATE DUE REVIEWER PURPOSE',
   'recheck DIR TASK_ID PRIOR_REV DATE NATIVE_PACKET SOURCE | recheck-missing DIR TASK_ID PRIOR_REV DATE REASON',
+  'correct-recheck DIR TASK_ID CURRENT_REV FILING_DATE REVIEWER NATIVE_PACKET SOURCE REASON',
+  'withdraw-recheck DIR TASK_ID CURRENT_REV FILING_DATE REVIEWER REASON',
   'recheck-packet DIR TASK_ID FILING_REV',
   'forecast DIR ID OPTION EVIDENCE_ID ROW METRIC EXPECTED TOLERANCE YYYY-MM-DD',
   'observe DIR ID YYYY-MM-DD NATIVE_PACKET SOURCE | missing DIR ID YYYY-MM-DD REASON',
@@ -57,6 +59,7 @@ const commands = {
   init: ['question','owner'], option:['id','label'], criterion:['id','weight','label'],
   reweight:['criterion','weight'], challenge:['id','option','reason'], resolve:['id','resolution'],
   'plan-recheck':['id','priorRevision','date','due','reviewer','reason'],
+  'withdraw-recheck':['id','priorRevision','date','reviewer','reason'],
   'recheck-missing':['id','priorRevision','date','reason'],
   'offer-task':['id','priorRevision','date','from','to','due','reason'],
   'cancel-offer':['id','priorRevision','date','from','reason'],
@@ -78,6 +81,11 @@ async function makeEvent(type, args) {
     if (type === 'withdraw') return {type,id,priorRevision,date,reason:details[0]};
     const [path,source,reason] = details;
     return {type,id,priorRevision,date,packet:await readReviewFile(path,1048576),source,reason};
+  }
+  if (type === 'correct-recheck') {
+    check(args.length === 7);
+    const [id,prior,date,reviewer,path,source,reason] = args;
+    return {type,id,priorRevision:integer(prior),date,reviewer,packet:await readReviewFile(path,1048576),source,reason};
   }
   if (type === 'recheck') {
     check(args.length === 5);
@@ -148,7 +156,7 @@ export async function run(argv) {
   if (command === 'recheck-packet') {
     check(args.length === 2);
     const event = events[integer(args[1])-1];
-    check(event?.type === 'recheck' && event.id === args[0], 'No native recheck packet at that task and revision.');
+    check(['recheck','correct-recheck'].includes(event?.type) && event.id === args[0], 'No native recheck packet at that task and revision.');
     return packetFromSnapshot(event.packet);
   }
   if (command === 'review-packet') {

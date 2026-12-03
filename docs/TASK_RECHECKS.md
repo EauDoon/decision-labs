@@ -87,3 +87,5 @@ cmp "$t/recheck-april-native.json" "$t/april-quote.json"
 ```
 
 The basis always points to the forecast observation that prompted the assignment, even after a correction or withdrawal. Its `current` flag is evaluated at the requested journal revision. Missing filings have no packet. Both unavailable and numeric native filings can be exported by task ID and filing revision. Catalog 2.10 reads earlier workshop backups directly. Journals containing recheck events require a 2.10-capable reader.
+
+When the evidence for an existing numerical recheck changes, [correct or withdraw that filing](RECHECK_AMENDMENTS.md).

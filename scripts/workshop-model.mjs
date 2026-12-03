@@ -14,6 +14,8 @@ const fields = {
   challenge: ['id', 'option', 'reason'], resolve: ['id', 'resolution'],
   decide: ['option', 'owner', 'reason', 'override'], task: ['id', 'owner', 'due', 'text'],
   'plan-recheck': ['id','priorRevision','date','due','reviewer','reason'],
+  'correct-recheck': ['id','priorRevision','date','reviewer','packet','source','reason'],
+  'withdraw-recheck': ['id','priorRevision','date','reviewer','reason'],
   recheck: ['id','priorRevision','date','packet','source'],
   'recheck-missing': ['id','priorRevision','date','reason'],
   'offer-task': ['id','priorRevision','date','from','to','due','reason'],
@@ -191,7 +193,7 @@ function applyEvent(state, event, revision, packets) {
       startTaskHistory(state,task,revision,null);
       break;
     }
-    case 'plan-recheck': case 'recheck': case 'recheck-missing':
+    case 'plan-recheck': case 'recheck': case 'recheck-missing': case 'correct-recheck': case 'withdraw-recheck':
       recordTaskRecheck(state,event,revision);
       break;
     case 'offer-task': case 'answer-task': case 'cancel-offer':
