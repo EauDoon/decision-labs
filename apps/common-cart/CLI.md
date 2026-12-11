@@ -153,6 +153,8 @@ Uses the app's existing CSV parsers and returns a validated scenario, ready for
 `market` or browser import. This replaces the selected collection; it does not
 append or merge IDs. The other collection, title and currency stay intact.
 Buyer files require `label,category,quantity,max unit price,latest delivery days,variants`. The optional columns are `max order total` and `id`. Organizer CSV exports include both. Keep the ID column when editing or sorting a roster to preserve buyer identity. Blank IDs take the first unused B-number in row order. Duplicate IDs fail the import.
+
+If any accepted variant contains a comma, the organizer export writes the `variants json` column for the whole roster. Each cell holds an array of names, for example `["Large, blue","Small"]`. Keep that header and array when editing. Other exports use the usual comma-separated `variants` column. CSV import and spreadsheet paste accept either header.
 Offer columns: `name,capacity,unit price,shipping,fulfillment,variants`, optionally
 `category,minimum,delivery,tiers,id`. The browser's **Export offer CSV** writes all
 eleven, so its file imports back to the same offers. A `tiers` cell lists
