@@ -2119,6 +2119,7 @@ const BUYER_CSV_HEADERS = {
   "latest delivery days": "latestDeliveryDays",
   "delivery by": "latestDeliveryDays",
   variants: "allowedVariants",
+  "variants json": "allowedVariants",
   "max order total": "maxOrderTotal"
 };
 
@@ -2250,9 +2251,19 @@ function buyersFromCsvRows(rows) {
     return record;
   });
   const buyerIds = csvRowIds(records, "buyer", "B");
+  const structuredVariants = seenFields.get("allowedVariants") === "variants json";
   return records.map((record, index) => {
     const prefix = `CSV buyer ${index + 1}`;
-    const variants = String(record.allowedVariants ?? "").split(",").map((value) => value.trim()).filter(Boolean);
+    let variants;
+    if (structuredVariants) {
+      try {
+        variants = JSON.parse(record.allowedVariants);
+      } catch {
+        throw new ScenarioError(`${prefix}: variants json must contain a JSON array of names.`);
+      }
+    } else {
+      variants = record.allowedVariants.split(",").map((value) => value.trim()).filter(Boolean);
+    }
     const buyer = {
       id: buyerIds[index],
       label: record.label,
@@ -2306,7 +2317,9 @@ export function buyerCsvTemplate() {
 /** Organizer-only buyer rows using the same columns as import. Formula-safe. Private labels and budgets included. */
 export function createOrganizerBuyerCsv(rawScenario) {
   const scenario = validateScenario(rawScenario);
-  const rows = [["label", "category", "quantity", "max unit price", "latest delivery days", "variants", "max order total", "id"]];
+  const structuredVariants = scenario.buyers.some(buyer => buyer.allowedVariants.some(name => name.includes(",")));
+  const rows = [["label", "category", "quantity", "max unit price", "latest delivery days",
+    structuredVariants ? "variants json" : "variants", "max order total", "id"]];
   for (const buyer of scenario.buyers) {
     rows.push([
       buyer.label,
@@ -2314,7 +2327,7 @@ export function createOrganizerBuyerCsv(rawScenario) {
       buyer.quantity,
       buyer.maxUnitPrice,
       buyer.latestDeliveryDays,
-      buyer.allowedVariants.join(", "),
+      structuredVariants ? JSON.stringify(buyer.allowedVariants) : buyer.allowedVariants.join(", "),
       Object.hasOwn(buyer, "maxOrderTotal") ? buyer.maxOrderTotal : "",
       quotedBuyerId(buyer.id) ? "'" + buyer.id : buyer.id
     ]);

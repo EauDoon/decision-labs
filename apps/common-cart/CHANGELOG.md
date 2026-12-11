@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.0 - 2026-12-11
+
+- Organizer roster exports preserve variant names containing commas. Spreadsheet reimport now keeps their exact offer matches.
+
 ## 1.10.0 - 2026-12-11
 
 - Organizer buyer CSV now carries buyer IDs through spreadsheet edits, sorting and reimport. CSV and TSV imports accept an optional ID and continue numbering buyers in older files.
