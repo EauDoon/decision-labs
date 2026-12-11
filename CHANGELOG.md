@@ -10,6 +10,13 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.13.0] - 2026-12-11
+
+### Changed
+
+- Common Cart 1.9.0 identifies the standalone and CLI that preserve offer IDs and price tiers through CSV edits.
+- The Smallest Agreement 1.8.0 identifies the standalone and CLI with group-ID round trips and analyst imports for edited proposal tables.
+
 ## [2.12.0] - 2026-12-11
 
 ### Added
@@ -276,6 +283,7 @@ Common Cart 1.8.0, The Smallest Agreement 1.7.0 and Weekend Gap 1.9.0.
   contact that CODEOWNERS does not list.
 
 [2.11.0]: docs/RECHECK_AMENDMENTS.md
+[2.13.0]: CONTRIBUTING.md#releasing
 [2.12.0]: docs/WORKSHOP.md
 [2.10.0]: docs/TASK_RECHECKS.md
 [Unreleased]: https://github.com/EauDoon/decision-labs/commits/main
