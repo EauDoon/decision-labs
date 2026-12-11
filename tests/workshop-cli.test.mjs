@@ -64,6 +64,19 @@ test('a fresh CLI process at every step carries a four-workbench decision from p
   json('reweight',dir,'timing','4');
   json('rate',dir,'small','timing','3','One missed cutoff under the pilot.','timing');
   assert.deepEqual(json('compare',dir).leaders,['small']);
+  const revised = json('status',dir).revision;
+  const delta = json('ranking-diff',dir,String(signed.revision),String(revised));
+  assert.deepEqual(delta.before.leaders,['fast']);
+  assert.deepEqual(delta.after.leaders,['small']);
+  assert.deepEqual(delta.rows.map(row => [row.option,row.before.points,row.after.points,row.before.possible,row.after.possible]),
+    [['fast',8,8,12,24],['small',6,14,12,24]]);
+  assert.deepEqual(delta.scoringEdits.map(edit => edit.type),['reweight','rate']);
+  assert.equal(delta.leadersChanged,true);
+  assert.deepEqual(json('ranking-diff',dir,String(signed.revision)),delta);
+  assert.equal(json('ranking-diff',dir,'1','4').leadersChanged,null);
+  assert.match(fail('ranking-diff',dir,String(revised),'1'),/chronological/);
+  assert.match(fail('ranking-diff',dir,'0'),/outside journal/);
+  assert.equal(json('status',dir).revision,revised);
   json('decide',dir,'small','Reviewer','Retain the pilot');
   assert.equal(invoke(workshop,['report',dir,String(signed.revision)]),baselineReport);
   const currentReport = invoke(workshop,['report',dir]);

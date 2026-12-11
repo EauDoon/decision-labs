@@ -10,6 +10,12 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.12.0] - 2026-12-11
+
+### Added
+
+- Compare workshop rankings across journal revisions, including scores, available points, ties and the intervening scoring edits.
+
 ## [2.11.0] - 2026-12-03
 
 ### Added
@@ -270,6 +276,7 @@ Common Cart 1.8.0, The Smallest Agreement 1.7.0 and Weekend Gap 1.9.0.
   contact that CODEOWNERS does not list.
 
 [2.11.0]: docs/RECHECK_AMENDMENTS.md
+[2.12.0]: docs/WORKSHOP.md
 [2.10.0]: docs/TASK_RECHECKS.md
 [Unreleased]: https://github.com/EauDoon/decision-labs/commits/main
 [1.0.0]: https://github.com/EauDoon/decision-labs/releases/tag/v1.0.0
