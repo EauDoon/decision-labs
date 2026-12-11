@@ -2109,6 +2109,8 @@ const BUYER_CSV_HEADERS = {
   "private label": "label",
   "private buyer label": "label",
   buyer: "label",
+  id: "id",
+  "buyer id": "id",
   category: "category",
   quantity: "quantity",
   qty: "quantity",
@@ -2209,6 +2211,12 @@ function buyerTableDelimiter(text) {
   return firstLine.includes("\t") ? "\t" : ",";
 }
 
+// An ID may itself start with an apostrophe before a spreadsheet prefix.
+// Escape that apostrophe on export and consume exactly one on import.
+function quotedBuyerId(value) {
+  return value.startsWith("'") && spreadsheetUnsafe(value.replace(/^'+/u, ""));
+}
+
 function buyersFromCsvRows(rows) {
   if (rows.length < 2) throw new ScenarioError("Buyer CSV needs a header row and at least one buyer.");
   const header = rows[0].map((value) => neutralizeSpreadsheetCell(value).trim().toLowerCase().replaceAll("_", " "));
@@ -2233,16 +2241,20 @@ function buyersFromCsvRows(rows) {
   }
   const dataRows = rows.slice(1);
   if (dataRows.length > MAX_BUYERS) throw new ScenarioError(`Buyers must contain 1 to ${MAX_BUYERS} entries.`);
-  return dataRows.map((row, index) => {
-    const prefix = `CSV buyer ${index + 1}`;
+  const records = dataRows.map((row) => {
     const record = {};
     for (const [columnIndex, field] of columns.entries()) {
-      if (!field) continue;
-      record[field] = neutralizeSpreadsheetCell(row[columnIndex] ?? "");
+      const value = row[columnIndex] ?? "";
+      record[field] = field === "id" && quotedBuyerId(value) ? value.slice(1) : neutralizeSpreadsheetCell(value);
     }
+    return record;
+  });
+  const buyerIds = csvRowIds(records, "buyer", "B");
+  return records.map((record, index) => {
+    const prefix = `CSV buyer ${index + 1}`;
     const variants = String(record.allowedVariants ?? "").split(",").map((value) => value.trim()).filter(Boolean);
     const buyer = {
-      id: `B${String(index + 1).padStart(2, "0")}`,
+      id: buyerIds[index],
       label: record.label,
       category: record.category,
       quantity: record.quantity,
@@ -2294,7 +2306,7 @@ export function buyerCsvTemplate() {
 /** Organizer-only buyer rows using the same columns as import. Formula-safe. Private labels and budgets included. */
 export function createOrganizerBuyerCsv(rawScenario) {
   const scenario = validateScenario(rawScenario);
-  const rows = [["label", "category", "quantity", "max unit price", "latest delivery days", "variants", "max order total"]];
+  const rows = [["label", "category", "quantity", "max unit price", "latest delivery days", "variants", "max order total", "id"]];
   for (const buyer of scenario.buyers) {
     rows.push([
       buyer.label,
@@ -2303,7 +2315,8 @@ export function createOrganizerBuyerCsv(rawScenario) {
       buyer.maxUnitPrice,
       buyer.latestDeliveryDays,
       buyer.allowedVariants.join(", "),
-      Object.hasOwn(buyer, "maxOrderTotal") ? buyer.maxOrderTotal : ""
+      Object.hasOwn(buyer, "maxOrderTotal") ? buyer.maxOrderTotal : "",
+      quotedBuyerId(buyer.id) ? "'" + buyer.id : buyer.id
     ]);
   }
   return `${rows.map((row) => row.map(escapeCsvCell).join(",")).join("\r\n")}\r\n`;
@@ -2379,7 +2392,7 @@ export function parseOfferCsv(text, defaults = {}) {
     }
     return record;
   });
-  const offerIds = offerCsvIds(records);
+  const offerIds = csvRowIds(records, "offer", "O");
   return records.map((record, index) => {
     const prefix = `CSV offer ${index + 1}`;
     const fulfillmentText = String(record.fulfillment ?? "").trim().toLowerCase();
@@ -2410,19 +2423,14 @@ export function parseOfferCsv(text, defaults = {}) {
   });
 }
 
-/**
- * Offer ids from an optional id column. A non-blank cell is kept (trimmed, as
- * validateOffer stores it) and must be unique in the file. A blank or missing
- * cell takes the first O-number that no explicit id uses, in row order, so a
- * file without an id column still numbers its offers O01 to On.
- */
-function offerCsvIds(records) {
+// Reserve all explicit IDs before numbering blank cells in input order.
+function csvRowIds(records, kind, prefix) {
   const explicit = new Map();
   records.forEach((record, index) => {
     const id = String(record.id ?? "").trim();
     if (id === "") return;
     if (explicit.has(id)) {
-      throw new ScenarioError(`CSV offer ${index + 1}: id ${id} repeats CSV offer ${explicit.get(id) + 1}.`);
+      throw new ScenarioError(`CSV ${kind} ${index + 1}: id ${id} repeats CSV ${kind} ${explicit.get(id) + 1}.`);
     }
     explicit.set(id, index);
   });
@@ -2430,10 +2438,10 @@ function offerCsvIds(records) {
   return records.map((record) => {
     const id = String(record.id ?? "").trim();
     if (id !== "") return record.id;
-    let generated = `O${String(next).padStart(2, "0")}`;
+    let generated = `${prefix}${String(next).padStart(2, "0")}`;
     while (explicit.has(generated)) {
       next += 1;
-      generated = `O${String(next).padStart(2, "0")}`;
+      generated = `${prefix}${String(next).padStart(2, "0")}`;
     }
     next += 1;
     return generated;
