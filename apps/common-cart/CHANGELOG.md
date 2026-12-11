@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.0 - 2026-12-11
+
+- Organizer buyer CSV now carries buyer IDs through spreadsheet edits, sorting and reimport. CSV and TSV imports accept an optional ID and continue numbering buyers in older files.
+
 ## 1.9.0 - 2026-12-11
 
 - Offer CSV exports and imports now preserve stable offer IDs, quantity price tiers, category, minimum order and delivery terms. Existing six-column files still import.
