@@ -152,7 +152,7 @@ node scripts/analyze.mjs import --input scenario.json --kind offers --csv offers
 Uses the app's existing CSV parsers and returns a validated scenario, ready for
 `market` or browser import. This replaces the selected collection; it does not
 append or merge IDs. The other collection, title and currency stay intact.
-Buyer columns: `label,category,quantity,max unit price,latest delivery days,variants,max order total`.
+Buyer files require `label,category,quantity,max unit price,latest delivery days,variants`. The optional columns are `max order total` and `id`. Organizer CSV exports include both. Keep the ID column when editing or sorting a roster to preserve buyer identity. Blank IDs take the first unused B-number in row order. Duplicate IDs fail the import.
 Offer columns: `name,capacity,unit price,shipping,fulfillment,variants`, optionally
 `category,minimum,delivery,tiers,id`. The browser's **Export offer CSV** writes all
 eleven, so its file imports back to the same offers. A `tiers` cell lists
