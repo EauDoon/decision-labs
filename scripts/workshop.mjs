@@ -21,7 +21,7 @@ const HELP = [
   'init DIR QUESTION OWNER | import DIR V1_CASEBOOK | experiment DIR PLAN | sweep DIR SWEEP_PLAN',
   'option DIR ID LABEL | criterion DIR ID WEIGHT LABEL | reweight DIR CRITERION WEIGHT',
   'rate DIR OPTION CRITERION SCORE REASON EVIDENCE_ID...',
-  'compare DIR | sensitivity DIR | status DIR',
+  'compare DIR | ranking-diff DIR FROM_REVISION [TO_REVISION] | sensitivity DIR | status DIR',
   'challenge DIR ID OPTION REASON | resolve DIR ID RESOLUTION',
   'decide DIR OPTION OWNER REASON [OVERRIDE_REASON]',
   'task DIR ID OWNER YYYY-MM-DD DESCRIPTION | complete DIR ID NOTE',
@@ -175,6 +175,33 @@ export async function run(argv) {
   }
   function stateAt(at) {
     return at === revision ? state : replayWorkshop(events.slice(0,at));
+  }
+  if (command === 'ranking-diff') {
+    check(args.length === 1 || args.length === 2);
+    const from = cutoff(args[0]), to = cutoff(args[1]);
+    check(from <= to, 'Ranking revisions must be in chronological order.');
+    const before = compareOptions(stateAt(from)), after = compareOptions(stateAt(to));
+    const earlier = new Map(before.rows.map(row => [row.option,row]));
+    const later = new Map(after.rows.map(row => [row.option,row]));
+    const ids = [...new Set([...earlier.keys(),...later.keys()])].sort();
+    const scoringEdits = [];
+    for (let index = from; index < to; index++) {
+      const event = events[index];
+      if (['option','criterion','reweight','rate'].includes(event.type)) {
+        const edit = {revision:index + 1, type:event.type};
+        for (const key of ['id','option','criterion','weight','score']) {
+          if (Object.hasOwn(event,key)) edit[key] = event[key];
+        }
+        scoringEdits.push(edit);
+      }
+    }
+    return {
+      before:{revision:from, complete:before.complete, leaders:before.leaders},
+      after:{revision:to, complete:after.complete, leaders:after.leaders},
+      leadersChanged:before.complete && after.complete ? JSON.stringify(before.leaders) !== JSON.stringify(after.leaders) : null,
+      rows:ids.map(option => ({option,before:earlier.get(option) ?? null,after:later.get(option) ?? null})),
+      scoringEdits,
+    };
   }
   if (command === 'task-board') {
     check(args.length === 1 || args.length === 2);

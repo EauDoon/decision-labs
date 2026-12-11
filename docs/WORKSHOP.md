@@ -44,6 +44,13 @@ Buyer coverage scores 14 of 16 weighted points and partnership slack scores 7. R
 
 ## Record the decision and revisit it
 
+Run `node scripts/workshop.mjs ranking-diff DIR FROM_REVISION [TO_REVISION]` to
+compare two saved rankings. Omitting the second revision compares against the
+current journal head. Each option carries its points, possible points, missing
+ratings and rank at both revisions. The report lists the scoring edits in journal
+order. A newly added option has a null earlier row. If either comparison lacks
+a complete scorecard, the change in leaders is unknown.
+
 An open challenge blocks a decision. A decision requires complete ratings and an explicit override rationale if the team chooses a lower-ranked alternative. Each successful edit returns the new revision.
 
 ```sh
