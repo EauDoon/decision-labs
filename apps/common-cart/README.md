@@ -613,7 +613,7 @@ Organizer leftover copy, leftover print, school fete catering, overlap Markdown,
 
 Organizer tools for private buyer tables, leftover jumps, pasted intake, and merchant-safe compares, kept on top of 1.4.0 review packets. This remains an offline simulator. Residual coverage is leftover planning, not checkout. Merchant views, JSON, CSV, overlap, briefing, winner markdown, print one-pager, and merchant-facing compares still receive aggregates and counts only. Organizer review packets stay private and unsigned.
 
-- **Organizer buyer CSV export.** Write `label, category, quantity, max unit price, latest delivery days, variants`, with optional max order total. Formula prefixes are escaped. This is private organizer data, not a merchant export. The file round-trips through import.
+- **Organizer buyer CSV export.** Write `label, category, quantity, max unit price, latest delivery days, variants`, with optional max order total and id. Formula prefixes are escaped. This is private organizer data, not a merchant export. Keep the exported ID column to preserve buyer identities when editing or reordering the rows.
 - **Keyboard leftover jump.** `l` focuses residual coverage when you are not typing. Help lists it.
 - **Paste buyers.** Paste TSV or CSV into a textarea. A tab in the first non-blank line is read as TSV. The same checks as buyer CSV import apply. Valid paste replaces buyers, keeps offers, and is undoable.
 - **Offer identity compare.** Compare two room JSON files by offer id. Shared ids report unit and buyer counts. Missing ids are listed and are not filled with zeros. The open room stays in place. Buyer labels stay out.
@@ -675,7 +675,7 @@ Pooled-purchase workbench updates for organizers who need leftover fill, quantit
 
 - **Residual coverage.** After the winning offer is chosen, leftover whole-buyer demand can be tested against the next-best other offer with the same exact allocator. A buyer's quantity is never split. The buyer room shows Unfilled after winner, and merchant JSON keeps only aggregates.
 - **Units to the next cheaper tier.** The inspector reports additional whole units, and which excluded buyers could supply them. Merchant-facing tables show counts only. Unreachable bands name capacity or compatibility limits.
-- **Buyer CSV import.** Import `label, category, quantity, max unit price, latest delivery days, variants`, with optional max order total. Spreadsheet formula prefixes are neutralized like CSV export. Invalid rows name the buyer and field.
+- **Buyer CSV import.** Import `label, category, quantity, max unit price, latest delivery days, variants`, with optional max order total and id. Spreadsheet formula prefixes are neutralized like CSV export. Invalid rows name the buyer and field.
 - **Screenshot mode.** Replace organizer labels with Buyer 1 through N without changing the saved room. Export redacted JSON when you need a shareable copy without private names.
 - **First-run coach and shortcuts.** A dismissible overlay (skipped for share links) explains pooling, comparing, and inspecting exclusions. `?` opens help, `u`/`r` undo and redo, `e` exports JSON, `n` adds a buyer. Keys are ignored while typing.
 - **Capacity leftover bar and delivery heatmap.** SVG plus text equivalents for filled units versus capacity versus the next-tier mark, and aggregate delivery-deadline buckets.
