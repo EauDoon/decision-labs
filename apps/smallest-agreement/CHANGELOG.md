@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.0 - 2026-12-11
+
+- The analyst CLI imports edited support, group and option tables into proposals and saved workspaces. CSV round trips preserve group IDs and leading apostrophes in text.
+
 ## 1.7.0 - 2026-10-09
 
 Release identity, port failures and pencil text contrast in The Smallest Agreement 1.7.0
