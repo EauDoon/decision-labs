@@ -26,7 +26,7 @@ SOFTWARE.
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="generator" content="Common Cart 1.10.0">
+  <meta name="generator" content="Common Cart 1.11.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Pool compatible purchase constraints and compare synthetic merchant offers without exposing individual buyer records.">
@@ -804,7 +804,7 @@ footer {
           <p>This room has no buyers. There is no demand to match, so every offer stays locked. Add a buyer, import a CSV, or restore the neighbourhood example. Restore is undoable.</p>
           <button id="restore-neighbourhood" type="button">Restore neighbourhood example</button>
         </div>
-        <p id="variants-help" class="canvas-note print-chrome">Accepted variants are a comma-separated list. At least one name is required. Buyer CSV columns: label, category, quantity, max unit price, latest delivery days, variants, and optional max order total and id. Keep the id column when editing an exported roster.</p>
+        <p id="variants-help" class="canvas-note print-chrome">Accepted variants are a comma-separated list. At least one name is required. Buyer CSV columns: label, category, quantity, max unit price, latest delivery days, variants, and optional max order total and id. Keep the id column when editing an exported roster. If its header says variants json, keep each cell as a JSON array so names containing commas stay together.</p>
         <div class="snapshot-bar print-chrome" aria-label="Paste buyers from a spreadsheet">
           <label>Paste buyer CSV or TSV
             <textarea id="paste-buyers" rows="6" spellcheck="false" aria-describedby="paste-buyers-help" placeholder="label, category, quantity, max unit price, latest delivery days, variants"></textarea>
@@ -3383,6 +3383,7 @@ const BUYER_CSV_HEADERS = {
   "latest delivery days": "latestDeliveryDays",
   "delivery by": "latestDeliveryDays",
   variants: "allowedVariants",
+  "variants json": "allowedVariants",
   "max order total": "maxOrderTotal"
 };
 
@@ -3514,9 +3515,19 @@ function buyersFromCsvRows(rows) {
     return record;
   });
   const buyerIds = csvRowIds(records, "buyer", "B");
+  const structuredVariants = seenFields.get("allowedVariants") === "variants json";
   return records.map((record, index) => {
     const prefix = `CSV buyer ${index + 1}`;
-    const variants = String(record.allowedVariants ?? "").split(",").map((value) => value.trim()).filter(Boolean);
+    let variants;
+    if (structuredVariants) {
+      try {
+        variants = JSON.parse(record.allowedVariants);
+      } catch {
+        throw new ScenarioError(`${prefix}: variants json must contain a JSON array of names.`);
+      }
+    } else {
+      variants = record.allowedVariants.split(",").map((value) => value.trim()).filter(Boolean);
+    }
     const buyer = {
       id: buyerIds[index],
       label: record.label,
@@ -3570,7 +3581,9 @@ function buyerCsvTemplate() {
 /** Organizer-only buyer rows using the same columns as import. Formula-safe. Private labels and budgets included. */
 function createOrganizerBuyerCsv(rawScenario) {
   const scenario = validateScenario(rawScenario);
-  const rows = [["label", "category", "quantity", "max unit price", "latest delivery days", "variants", "max order total", "id"]];
+  const structuredVariants = scenario.buyers.some(buyer => buyer.allowedVariants.some(name => name.includes(",")));
+  const rows = [["label", "category", "quantity", "max unit price", "latest delivery days",
+    structuredVariants ? "variants json" : "variants", "max order total", "id"]];
   for (const buyer of scenario.buyers) {
     rows.push([
       buyer.label,
@@ -3578,7 +3591,7 @@ function createOrganizerBuyerCsv(rawScenario) {
       buyer.quantity,
       buyer.maxUnitPrice,
       buyer.latestDeliveryDays,
-      buyer.allowedVariants.join(", "),
+      structuredVariants ? JSON.stringify(buyer.allowedVariants) : buyer.allowedVariants.join(", "),
       Object.hasOwn(buyer, "maxOrderTotal") ? buyer.maxOrderTotal : "",
       quotedBuyerId(buyer.id) ? "'" + buyer.id : buyer.id
     ]);
