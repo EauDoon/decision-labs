@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.0 - 2026-12-11
+
+- Offer CSV exports and imports now preserve stable offer IDs, quantity price tiers, category, minimum order and delivery terms. Existing six-column files still import.
+
 ## 1.8.0 - 2026-10-09
 
 Release identity, documented planner commands and port failures in Common Cart 1.8.0
