@@ -10,6 +10,12 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.15.13] - 2026-12-12
+
+### Fixed
+
+- Common Cart 1.11.13 updates the accessible names of row and tier actions when buyers or merchants are renamed.
+
 ## [2.15.12] - 2026-12-12
 
 ### Fixed
