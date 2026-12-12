@@ -172,7 +172,7 @@ CSV imports and pasted TSV reject rows with more cells than the header, includin
 
 `filterOfferIdsByFulfillment` returns offer ids for all, shipping, or pickup without mutating the room.
 
-`filterBuyerIdsByAcceptedVariant` returns buyer ids whose accepted variants include the chosen name, or every buyer id for `all`. It does not mutate the room.
+`filterBuyerIdsByAcceptedVariant` returns buyer ids whose accepted variants include the chosen name, or every buyer id for `all`. Pass `{ literal: true }` to match a variant named `all`. The buyer room reserves the empty selection for All buyers and quotes each variant name. It does not mutate the room.
 
 `filterBuyerIdsHidingExcluded` returns included buyer ids for one offer when hideExcluded is true, or every buyer id when it is false. It is display-only. Matching is unchanged.
 
