@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.18 - 2026-12-12
+
+- Changing an offer between shipping and pickup keeps the fulfillment selector focused. If the filter excludes your new choice, the offer stays visible until you leave its row.
+
 ## 1.11.17 - 2026-12-12
 
 - Correcting an invalid draft now refreshes active buyer and offer sort previews, including edits made in the other table. Rows stay in place while you type.
