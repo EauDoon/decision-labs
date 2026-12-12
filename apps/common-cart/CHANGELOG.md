@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.12 - 2026-12-12
+
+- Changing the buyer or offer sort mode updates an active preview. Saved order still changes only when you apply the sort.
+
 ## 1.11.11 - 2026-12-12
 
 - Loading a snapshot, switching examples or resetting a room clears the previous sort previews. Importing buyer CSV clears only the buyer preview.
