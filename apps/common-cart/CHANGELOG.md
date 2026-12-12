@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.17 - 2026-12-12
+
+- Correcting an invalid draft now refreshes active buyer and offer sort previews, including edits made in the other table. Rows stay in place while you type.
+
 ## 1.11.16 - 2026-12-12
 
 - After editing a buyer label, quantity, offer price or capacity, the preview shows the order Apply will use. Rows stay in place while typing and the saved order changes only on Apply.

@@ -1823,6 +1823,18 @@ function reorderPreview(body, preview) {
   return ids;
 }
 
+function refreshBuyerPreview() {
+  if (!buyerSortPreviewIds) return;
+  const mode = document.querySelector("#buyer-sort-mode").value;
+  buyerSortPreviewIds = reorderPreview(elements.buyerRows, previewBuyerSort(scenario, mode));
+}
+
+function refreshOfferPreview() {
+  if (!offerSortPreviewIds) return;
+  const mode = document.querySelector("#offer-sort-mode").value;
+  offerSortPreviewIds = reorderPreview(elements.offerRows, previewOfferSort(scenario, mode));
+}
+
 function renderBuyerRow(entry) {
   const row = elements.buyerTemplate.content.firstElementChild.cloneNode(true);
   row.dataset.id = entry.id;
@@ -1855,9 +1867,7 @@ function renderBuyerRow(entry) {
     input.addEventListener("change", () => {
       if (invalidDraft) return;
       if (field === "allowedVariants") populateBuyerVariantFilter();
-      if (buyerSortPreviewIds && field === document.querySelector("#buyer-sort-mode").value) {
-        buyerSortPreviewIds = reorderPreview(elements.buyerRows, previewBuyerSort(scenario, field));
-      }
+      refreshBuyerPreview();
       applyBuyerDisplayFilters();
     });
   });
@@ -1878,12 +1888,9 @@ function renderBuyerRow(entry) {
   return row;
 }
 
-function commitOfferFilters(event) {
+function commitOfferFilters() {
   if (invalidDraft) return;
-  const field = event.target.dataset.field;
-  if (offerSortPreviewIds && field === document.querySelector("#offer-sort-mode").value) {
-    offerSortPreviewIds = reorderPreview(elements.offerRows, previewOfferSort(scenario, field));
-  }
+  refreshOfferPreview();
   applyOfferFulfillmentFilter();
 }
 
@@ -2021,7 +2028,12 @@ function refresh() {
     if (window.location.hash.startsWith("#scenario=")) window.history.replaceState(null, "", window.location.pathname + window.location.search);
     // An unfinished name or number can temporarily disqualify the focused buyer.
     const deferBuyerFilters = document.activeElement?.matches?.("#buyer-rows [data-field]");
-    if (invalidDraft && document.activeElement?.dataset?.field !== "allowedVariants") populateBuyerVariantFilter();
+    if (invalidDraft) {
+      if (document.activeElement?.dataset?.field !== "allowedVariants") populateBuyerVariantFilter();
+      // The other table may have missed a committed edit. Keep the focused row still until change.
+      if (!deferBuyerFilters) refreshBuyerPreview();
+      if (!document.activeElement?.matches?.("#offer-rows [data-field]")) refreshOfferPreview();
+    }
     invalidDraft = false;
     history.record(scenario);
     updateHistoryButtons();

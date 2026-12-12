@@ -26,7 +26,7 @@ SOFTWARE.
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="generator" content="Common Cart 1.11.16">
+  <meta name="generator" content="Common Cart 1.11.17">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Pool compatible purchase constraints and compare synthetic merchant offers without exposing individual buyer records.">
@@ -7235,6 +7235,18 @@ function reorderPreview(body, preview) {
   return ids;
 }
 
+function refreshBuyerPreview() {
+  if (!buyerSortPreviewIds) return;
+  const mode = document.querySelector("#buyer-sort-mode").value;
+  buyerSortPreviewIds = reorderPreview(elements.buyerRows, previewBuyerSort(scenario, mode));
+}
+
+function refreshOfferPreview() {
+  if (!offerSortPreviewIds) return;
+  const mode = document.querySelector("#offer-sort-mode").value;
+  offerSortPreviewIds = reorderPreview(elements.offerRows, previewOfferSort(scenario, mode));
+}
+
 function renderBuyerRow(entry) {
   const row = elements.buyerTemplate.content.firstElementChild.cloneNode(true);
   row.dataset.id = entry.id;
@@ -7267,9 +7279,7 @@ function renderBuyerRow(entry) {
     input.addEventListener("change", () => {
       if (invalidDraft) return;
       if (field === "allowedVariants") populateBuyerVariantFilter();
-      if (buyerSortPreviewIds && field === document.querySelector("#buyer-sort-mode").value) {
-        buyerSortPreviewIds = reorderPreview(elements.buyerRows, previewBuyerSort(scenario, field));
-      }
+      refreshBuyerPreview();
       applyBuyerDisplayFilters();
     });
   });
@@ -7290,12 +7300,9 @@ function renderBuyerRow(entry) {
   return row;
 }
 
-function commitOfferFilters(event) {
+function commitOfferFilters() {
   if (invalidDraft) return;
-  const field = event.target.dataset.field;
-  if (offerSortPreviewIds && field === document.querySelector("#offer-sort-mode").value) {
-    offerSortPreviewIds = reorderPreview(elements.offerRows, previewOfferSort(scenario, field));
-  }
+  refreshOfferPreview();
   applyOfferFulfillmentFilter();
 }
 
@@ -7433,7 +7440,12 @@ function refresh() {
     if (window.location.hash.startsWith("#scenario=")) window.history.replaceState(null, "", window.location.pathname + window.location.search);
     // An unfinished name or number can temporarily disqualify the focused buyer.
     const deferBuyerFilters = document.activeElement?.matches?.("#buyer-rows [data-field]");
-    if (invalidDraft && document.activeElement?.dataset?.field !== "allowedVariants") populateBuyerVariantFilter();
+    if (invalidDraft) {
+      if (document.activeElement?.dataset?.field !== "allowedVariants") populateBuyerVariantFilter();
+      // The other table may have missed a committed edit. Keep the focused row still until change.
+      if (!deferBuyerFilters) refreshBuyerPreview();
+      if (!document.activeElement?.matches?.("#offer-rows [data-field]")) refreshOfferPreview();
+    }
     invalidDraft = false;
     history.record(scenario);
     updateHistoryButtons();
