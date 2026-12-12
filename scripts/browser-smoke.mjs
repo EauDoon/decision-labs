@@ -505,6 +505,33 @@ try {
           assert.doesNotMatch(await report.textContent(), /different currencies/);
           assert.deepEqual(await exportJson(page, item.export), openRoom);
           await page.locator('#buyer-tab').click();
+
+          // Reordering an active preview waits for a committed edit and leaves saved order alone.
+          for (const [kind, field, id, value, expectedOrder] of [
+            ['buyer', 'label', 'B01', 'ZZZ', ['B02', 'B03', 'B04', 'B05', 'B01']],
+            ['buyer', 'quantity', 'B01', '7', ['B01', 'B03', 'B02', 'B05', 'B04']],
+            ['offer', 'unitPrice', 'O01', '10', ['O01', 'O03', 'O02']],
+            ['offer', 'capacity', 'O02', '40', ['O02', 'O03', 'O01']],
+          ]) {
+            await page.locator('[data-preset="neighbourhood"]').click();
+            await page.locator(kind === 'buyer' ? '#buyer-tab' : '#merchant-tab').click();
+            await page.locator('#' + kind + '-sort-mode').selectOption(field);
+            await page.locator('#preview-' + kind + '-sort').press('Enter');
+            const initialOrder = await order(kind);
+            const input = page.locator('#' + kind + '-rows [data-id="' + id + '"] [data-field="' + field + '"]');
+            await input.fill(value);
+            assert.equal(await input.evaluate(el => document.activeElement === el), true);
+            assert.deepEqual(await order(kind), initialOrder);
+            await input.press('Tab');
+            assert.deepEqual(await order(kind), expectedOrder);
+            const edited = await exportJson(page, item.export);
+            assert.deepEqual(edited[kind + 's'].map(row => row.id), example[kind + 's'].map(row => row.id));
+            await page.locator('#apply-' + kind + '-sort').press('Enter');
+            assert.deepEqual(await order(kind), expectedOrder);
+            await page.locator('#undo-button').click();
+            assert.deepEqual(await exportJson(page, item.export), edited);
+          }
+          await page.locator('#buyer-tab').click();
         }
       }
       if (mode === 'storage-unavailable') {
