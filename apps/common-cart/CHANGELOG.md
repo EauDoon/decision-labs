@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.5 - 2026-12-12
+
+- Buyer fields keep focus through multi-digit edits even when an intermediate value changes which buyers an offer can serve. The display filters take effect when the field commits.
+
 ## 1.11.4 - 2026-12-12
 
 - Editing a filtered buyer keeps the row in focus through the full variant name. Leaving the field refreshes the menu and clears a choice that no buyer accepts anymore.
