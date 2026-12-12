@@ -10,6 +10,12 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.15.10] - 2026-12-12
+
+### Fixed
+
+- Common Cart 1.11.10 keeps keyboard focus on a visible control when restoring examples to a filtered room.
+
 ## [2.15.9] - 2026-12-12
 
 ### Fixed
