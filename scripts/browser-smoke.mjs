@@ -469,6 +469,42 @@ try {
             assert.deepEqual(await exportJson(page, item.export), previous);
             assert.ok(await page.locator('#cart-review-export').isDisabled());
           }
+
+          // A file selection invalidates both a displayed comparison and a pending read.
+          const openRoom = await exportJson(page, item.export);
+          await page.locator('#merchant-tab').click();
+          const choose = (side, room) => page.locator('#compare-offer-json-' + side).setInputFiles({
+            name: side + '.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(room)),
+          });
+          const compare = page.locator('#compare-offer-identity');
+          const report = page.locator('#offer-identity-compare');
+          await choose('left', example);
+          await choose('right', { ...example, currency: example.currency === 'USD' ? 'EUR' : 'USD' });
+          await compare.press('Enter');
+          await report.waitFor();
+          assert.match(await report.textContent(), /different currencies/);
+          await choose('left', openRoom);
+          assert.ok(await report.isHidden());
+          assert.equal(await report.textContent(), '');
+
+          await page.locator('#compare-offer-json-right').evaluate(input => {
+            const file = input.files[0];
+            const original = file.text();
+            file.text = () => new Promise(resolve => { window.finishPreviousRoom = () => resolve(original); });
+          });
+          await compare.press('Enter');
+          await page.waitForFunction(() => window.finishPreviousRoom);
+          await choose('right', openRoom);
+          await compare.press('Enter');
+          await report.waitFor();
+          await page.evaluate(async () => {
+            window.finishPreviousRoom();
+            delete window.finishPreviousRoom;
+            await new Promise(requestAnimationFrame);
+          });
+          assert.doesNotMatch(await report.textContent(), /different currencies/);
+          assert.deepEqual(await exportJson(page, item.export), openRoom);
+          await page.locator('#buyer-tab').click();
         }
       }
       if (mode === 'storage-unavailable') {
