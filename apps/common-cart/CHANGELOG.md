@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.7 - 2026-12-12
+
+- Removing a buyer or offer moves focus to a visible neighbor in the displayed order, including during a sort preview. When filters hide all remaining rows, focus moves to the filter controls.
+
 ## 1.11.6 - 2026-12-12
 
 - Merchants can finish typing an offer or quantity tier while filters are on. The results update as they type and the editor follows the filters when the field commits.

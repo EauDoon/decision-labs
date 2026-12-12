@@ -1749,6 +1749,21 @@ function parseVariantList(text) {
   return names.map(name => name.trim()).filter(Boolean);
 }
 
+// Capture the displayed neighbors before a removal clears the sort preview.
+function removalFocusOrder(row) {
+  const visible = [...row.parentElement.querySelectorAll("tr[data-id]:not([hidden])")];
+  const index = visible.indexOf(row);
+  return [...visible.slice(index + 1), ...visible.slice(0, index).reverse()].map(item => item.dataset.id);
+}
+
+function focusAfterRemoval(body, order, filter) {
+  // Recalculation can hide a neighbor or reveal an entirely different row.
+  const visible = [...body.querySelectorAll("tr[data-id]:not([hidden])")];
+  const byId = new Map(visible.map(item => [item.dataset.id, item]));
+  const target = byId.get(order.find(id => byId.has(id))) ?? visible[0];
+  (target?.querySelector("input") ?? document.querySelector(filter))?.focus();
+}
+
 function renderBuyerRow(entry) {
   const row = elements.buyerTemplate.content.firstElementChild.cloneNode(true);
   row.dataset.id = entry.id;
@@ -1784,8 +1799,8 @@ function renderBuyerRow(entry) {
     });
   });
   row.querySelector(".remove-row").addEventListener("click", () => {
-    const index = scenario.buyers.findIndex(({ id }) => id === row.dataset.id);
-    const removed = scenario.buyers[index];
+    const order = removalFocusOrder(row);
+    const removed = scenario.buyers.find(({ id }) => id === row.dataset.id);
     if (removed) lastRemovedBuyer = JSON.parse(JSON.stringify(removed));
     scenario.buyers = scenario.buyers.filter(({ id }) => id !== row.dataset.id);
     buyerSortPreviewIds = null;
@@ -1795,7 +1810,7 @@ function renderBuyerRow(entry) {
       document.querySelector("#restore-neighbourhood")?.focus();
       return;
     }
-    elements.buyerRows.children[Math.min(index, scenario.buyers.length - 1)]?.querySelector("input")?.focus();
+    focusAfterRemoval(elements.buyerRows, order, "#buyer-variant-filter");
   });
   return row;
 }
@@ -1822,7 +1837,7 @@ function renderOfferRow(entry) {
     });
   });
   row.querySelector(".remove-row").addEventListener("click", () => {
-    const index = scenario.offers.findIndex(({ id }) => id === row.dataset.id);
+    const order = removalFocusOrder(row);
     scenario.offers = scenario.offers.filter(({ id }) => id !== row.dataset.id);
     offerSortPreviewIds = null;
     renderEditor();
@@ -1831,7 +1846,7 @@ function renderOfferRow(entry) {
       document.querySelector("#restore-example-offers")?.focus();
       return;
     }
-    elements.offerRows.children[Math.min(index, scenario.offers.length - 1)]?.querySelector("input")?.focus();
+    focusAfterRemoval(elements.offerRows, order, "#offer-fulfillment-filter");
   });
   return row;
 }
