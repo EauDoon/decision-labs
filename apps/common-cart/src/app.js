@@ -144,7 +144,7 @@ let cartReviewPacket = null;
 let cartReviewSequence = 0;
 let buyerSortPreviewIds = null;
 let offerSortPreviewIds = null;
-let buyerVariantFilter = "all";
+let buyerVariantFilter = "";
 let hideExcludedBuyers = false;
 let hideUnwinnableOffers = false;
 let hideCoveredLeftoverRows = false;
@@ -778,10 +778,8 @@ function bindStaticEvents() {
     buyerVariantFilter = event.target.value;
     try {
       applyBuyerDisplayFilters();
-      const shown = filterBuyerIdsByAcceptedVariant(scenario, buyerVariantFilter).length;
-      setStatus(buyerVariantFilter === "all"
-        ? "Showing every buyer. Saved buyers and matching are unchanged."
-        : `Showing ${shown} buyer${shown === 1 ? "" : "s"} who accept ${buyerVariantFilter}. Saved buyers are unchanged.`, true);
+      const shown = elements.buyerRows.querySelectorAll("tr[data-id]:not([hidden])").length;
+      setStatus(`Showing ${shown} of ${scenario.buyers.length} buyers. Saved buyers and matching are unchanged.`, true);
     } catch (error) {
       setStatus(messageOf(error));
     }
@@ -1536,18 +1534,16 @@ function populateBuyerVariantFilter() {
   } catch {
     variants = [];
   }
-  if (buyerVariantFilter !== "all" && !variants.some((variant) => variant === buyerVariantFilter)) {
-    buyerVariantFilter = "all";
-  }
+  if (!variants.includes(buyerVariantFilter)) buyerVariantFilter = "";
   select.replaceChildren();
   const all = document.createElement("option");
-  all.value = "all";
-  all.textContent = "All";
+  all.value = "";
+  all.textContent = "All buyers";
   select.append(all);
   for (const variant of variants) {
     const option = document.createElement("option");
     option.value = variant;
-    option.textContent = variant;
+    option.textContent = JSON.stringify(variant);
     select.append(option);
   }
   select.value = buyerVariantFilter;
@@ -1560,7 +1556,9 @@ function applyBuyerVariantFilter() {
 function applyBuyerDisplayFilters() {
   let visibleIds;
   try {
-    visibleIds = new Set(filterBuyerIdsByAcceptedVariant(scenario, buyerVariantFilter));
+    visibleIds = new Set(buyerVariantFilter
+      ? filterBuyerIdsByAcceptedVariant(scenario, buyerVariantFilter, { literal: true })
+      : scenario.buyers.map((buyer) => buyer.id));
   } catch {
     visibleIds = new Set(scenario.buyers.map((buyer) => buyer.id));
   }

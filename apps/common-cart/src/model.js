@@ -1346,7 +1346,7 @@ export function acceptedVariantFilterOptions(rawScenario) {
   return [...seen.values()].sort((left, right) => compareText(normalizeText(left), normalizeText(right)) || compareText(left, right));
 }
 
-export function filterBuyerIdsByAcceptedVariant(rawScenario, variant) {
+export function filterBuyerIdsByAcceptedVariant(rawScenario, variant, { literal = false } = {}) {
   if (typeof variant !== "string") {
     throw new ScenarioError("Buyer variant filter must be all or an accepted variant name.");
   }
@@ -1354,7 +1354,7 @@ export function filterBuyerIdsByAcceptedVariant(rawScenario, variant) {
     throw new ScenarioError("Buyer variant filter must be all or an accepted variant name.");
   }
   const scenario = validateScenario(rawScenario);
-  if (variant === "all") return scenario.buyers.map((buyer) => buyer.id);
+  if (variant === "all" && !literal) return scenario.buyers.map((buyer) => buyer.id);
   const key = normalizeText(variant);
   return scenario.buyers
     .filter((buyer) => buyer.allowedVariants.some((entry) => normalizeText(entry) === key))

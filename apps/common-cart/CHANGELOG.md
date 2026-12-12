@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.3 - 2026-12-12
+
+- Selecting a variant called `all` now shows only buyers who accept it. Clearing the filter restores every row allowed by the other display settings.
+
 ## 1.11.2 - 2026-12-12
 
 - The merchant demand card counts distinct variants and lists each name separately so a comma inside a name cannot imply a second choice.
