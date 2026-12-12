@@ -567,7 +567,7 @@ function bindStaticEvents() {
     renderEditor();
     refresh();
     setStatus("Neighbourhood example restored. Undo returns to the empty buyer room.", true);
-    elements.buyerRows.querySelector("input")?.focus();
+    focusVisibleRow(elements.buyerRows, "#buyer-variant-filter");
   });
 
   document.querySelector("#restore-example-offers").addEventListener("click", () => {
@@ -579,7 +579,7 @@ function bindStaticEvents() {
       renderEditor();
       refresh();
       setStatus("Example offers restored. Buyers were left unchanged. Undo returns to the empty offer list.", true);
-      elements.offerRows.querySelector("input")?.focus();
+      focusVisibleRow(elements.offerRows, "#offer-fulfillment-filter");
     } catch (error) {
       setStatus(messageOf(error));
     }
@@ -1786,8 +1786,8 @@ function removalFocusOrder(row) {
   return [...visible.slice(index + 1), ...visible.slice(0, index).reverse()].map(item => item.dataset.id);
 }
 
-function focusAfterRemoval(body, order, filter) {
-  // Recalculation can hide a neighbor or reveal an entirely different row.
+function focusVisibleRow(body, filter, order = []) {
+  // Prefer displayed neighbors after removal, or the first visible row after restore.
   const visible = [...body.querySelectorAll("tr[data-id]:not([hidden])")];
   const byId = new Map(visible.map(item => [item.dataset.id, item]));
   const target = byId.get(order.find(id => byId.has(id))) ?? visible[0];
@@ -1840,7 +1840,7 @@ function renderBuyerRow(entry) {
       document.querySelector("#restore-neighbourhood")?.focus();
       return;
     }
-    focusAfterRemoval(elements.buyerRows, order, "#buyer-variant-filter");
+    focusVisibleRow(elements.buyerRows, "#buyer-variant-filter", order);
   });
   return row;
 }
@@ -1876,7 +1876,7 @@ function renderOfferRow(entry) {
       document.querySelector("#restore-example-offers")?.focus();
       return;
     }
-    focusAfterRemoval(elements.offerRows, order, "#offer-fulfillment-filter");
+    focusVisibleRow(elements.offerRows, "#offer-fulfillment-filter", order);
   });
   return row;
 }

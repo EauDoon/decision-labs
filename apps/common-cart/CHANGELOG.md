@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.10 - 2026-12-12
+
+- Restoring an empty buyer or offer list focuses the first visible row or the filter when all restored entries are hidden.
+
 ## 1.11.9 - 2026-12-12
 
 - New tiers stay editable when a discount fills the offer. Removing a tier moves focus to a nearby tier, the add button, another visible offer or the filter.
