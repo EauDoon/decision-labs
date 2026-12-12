@@ -506,6 +506,39 @@ try {
           assert.deepEqual(await exportJson(page, item.export), openRoom);
           await page.locator('#buyer-tab').click();
 
+          // Arrow keys can change fulfillment without ending the keyboard visit to a filtered row.
+          await page.locator('[data-preset="neighbourhood"]').click();
+          await page.locator('#merchant-tab').click();
+          await fulfillment.selectOption('shipping');
+          await page.locator('#preview-offer-sort').press('Enter');
+          const offerOrder = await order('offer');
+          const offerRow = page.locator('#offer-rows [data-id="O02"]');
+          const picker = offerRow.locator('[data-field="fulfillment"]');
+          await picker.focus();
+          await page.keyboard.press('ArrowDown');
+          assert.equal(await picker.inputValue(), 'pickup');
+          assert.ok(await picker.evaluate(el => el === document.activeElement));
+          await page.keyboard.press('ArrowUp');
+          assert.equal(await picker.inputValue(), 'shipping');
+          await page.keyboard.press('ArrowDown');
+          await page.keyboard.press('Tab');
+          assert.ok(await offerRow.locator(':focus').count());
+          await fulfillment.focus();
+          assert.ok(await offerRow.isHidden());
+          const changed = structuredClone(example);
+          changed.offers[1].fulfillment = 'pickup';
+          assert.deepEqual(await exportJson(page, item.export), changed);
+          await fulfillment.selectOption('pickup');
+          await picker.press('ArrowUp');
+          assert.ok(await picker.evaluate(el => el === document.activeElement));
+          await fulfillment.focus();
+          assert.ok(await offerRow.isHidden());
+          await fulfillment.selectOption('all');
+          assert.deepEqual(await order('offer'), offerOrder);
+          assert.deepEqual(await exportJson(page, item.export), example);
+          await page.locator('#undo-button').click();
+          assert.deepEqual(await exportJson(page, item.export), changed);
+
           // Reordering an active preview waits for a committed edit and leaves saved order alone.
           for (const [kind, field, id, value, expectedOrder, blockedBy] of [
             ['buyer', 'label', 'B01', 'ZZZ', ['B02', 'B03', 'B04', 'B05', 'B01']],
