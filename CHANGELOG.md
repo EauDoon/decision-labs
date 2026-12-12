@@ -10,6 +10,12 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.15.15] - 2026-12-12
+
+### Fixed
+
+- Common Cart 1.11.15 clears the comparison when you change either room file.
+
 ## [2.15.14] - 2026-12-12
 
 ### Fixed
