@@ -708,11 +708,9 @@ function bindStaticEvents() {
     offerFulfillmentFilter = event.target.value;
     persistFulfillmentFilter();
     try {
-      applyOfferFulfillmentFilter();
-      const shown = filterOfferIdsByFulfillment(scenario, offerFulfillmentFilter).length;
-      setStatus(offerFulfillmentFilter === "all"
-        ? "Showing every offer. Saved order is unchanged. The last fulfillment filter is kept in this browser."
-        : `Showing ${shown} ${offerFulfillmentFilter} offer${shown === 1 ? "" : "s"}. Saved offers are unchanged. The last fulfillment filter is kept in this browser.`, true);
+      const { shown, error } = applyOfferFulfillmentFilter();
+      if (error) return setStatus(messageOf(error));
+      setStatus(`Showing ${shown} of ${scenario.offers.length} offers. Saved offers and matching stay unchanged. The last fulfillment filter is kept in this browser.`, true);
     } catch (error) {
       setStatus(messageOf(error));
     }
@@ -792,8 +790,7 @@ function bindStaticEvents() {
   document.querySelector("#buyer-variant-filter").addEventListener("change", (event) => {
     buyerVariantFilter = event.target.value;
     try {
-      applyBuyerDisplayFilters();
-      const shown = elements.buyerRows.querySelectorAll("tr[data-id]:not([hidden])").length;
+      const shown = applyBuyerDisplayFilters();
       setStatus(`Showing ${shown} of ${scenario.buyers.length} buyers. Saved buyers and matching are unchanged.`, true);
     } catch (error) {
       setStatus(messageOf(error));
@@ -891,12 +888,12 @@ function bindStaticEvents() {
     "edge-winner-allocated": "winner-allocated",
     "edge-uncovered-leftover": "uncovered leftover"
   };
-  function edgeRowStatus(id, value) {
+  function edgeRowStatus(id, value, shown) {
     const group = EDGE_ROW_LABELS[id] ?? "edge";
     if (value === "hide-first") return `Hiding the first ${group} buyer. Display only. Saved buyers and matching stay unchanged. Merchant views still show counts only. The last hide choice is kept in this browser.`;
     if (value === "hide-last") return `Hiding the last ${group} buyer. Display only. Saved buyers and matching stay unchanged. Merchant views still show counts only. The last hide choice is kept in this browser.`;
     if (value === "hide-first-last") return `Hiding the first and last ${group} buyers. Display only. Saved buyers and matching stay unchanged. Merchant views still show counts only. The last hide choice is kept in this browser.`;
-    return "Showing every buyer again. Saved buyers and matching stay unchanged. The last hide choice is kept in this browser.";
+    return `Showing ${shown} of ${scenario.buyers.length} buyers. Saved buyers and matching stay unchanged. The last hide choice is kept in this browser.`;
   }
   function bindEdgeRowSelect(id, assign) {
     document.querySelector(`#${id}`).addEventListener("change", (event) => {
@@ -904,8 +901,8 @@ function bindStaticEvents() {
       assign(value);
       persistWorkspaceDisplaySettings();
       try {
-        applyBuyerDisplayFilters();
-        setStatus(edgeRowStatus(id, value), true);
+        const shown = applyBuyerDisplayFilters();
+        setStatus(edgeRowStatus(id, value, shown), true);
       } catch (error) {
         setStatus(messageOf(error));
       }
@@ -1515,9 +1512,11 @@ function filterEditorRows(body, visibleIds, activeEditor = null) {
 
 function applyOfferFulfillmentFilter(activeEditor = null) {
   let visibleIds;
+  let error;
   try {
     visibleIds = new Set(filterOfferIdsByFulfillment(scenario, offerFulfillmentFilter));
-  } catch {
+  } catch (cause) {
+    error = cause;
     visibleIds = new Set(scenario.offers.map((offer) => offer.id));
   }
   if (hideUnwinnableOffers) {
@@ -1569,11 +1568,12 @@ function applyOfferFulfillmentFilter(activeEditor = null) {
   const restorePositiveRemaining = document.querySelector("#restore-offers-with-remaining-capacity");
   if (restorePositiveRemaining) restorePositiveRemaining.disabled = !hideOffersWithRemainingCapacity;
   const note = document.querySelector("#offer-filter-note");
-  if (!note) return;
+  if (!note) return { shown, error };
   const hiddenCount = scenario.offers.length - shown;
   note.textContent = hiddenCount === 0
     ? "The filter hides rows on screen. Saved offers and matching stay unchanged. Merchant views still show counts only."
     : `Showing ${shown} of ${scenario.offers.length} offers. Hidden rows stay in the room and still match. Merchant views still show counts only.`;
+  return { shown, error };
 }
 
 function populateBuyerVariantFilter() {
@@ -1768,11 +1768,12 @@ function applyBuyerDisplayFilters() {
   }
   const shown = filterEditorRows(elements.buyerRows, visibleIds);
   const note = document.querySelector("#buyer-variant-filter-note");
-  if (!note) return;
+  if (!note) return shown;
   const hiddenCount = scenario.buyers.length - shown;
   note.textContent = hiddenCount === 0
     ? "The filter hides rows on screen. Saved buyers and matching stay unchanged. Merchant views still show counts only."
     : `Showing ${shown} of ${scenario.buyers.length} buyers. Hidden rows stay in the room and still match. Merchant views still show counts only.`;
+  return shown;
 }
 
 function buyerDisplayLabel(buyer) {
