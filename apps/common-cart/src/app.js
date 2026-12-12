@@ -622,7 +622,7 @@ function bindStaticEvents() {
   });
   document.querySelector("#import-buyers-file").addEventListener("change", importBuyersCsv);
   document.querySelector("#paste-buyers-apply").addEventListener("click", pasteBuyersTable);
-  document.querySelector("#preview-buyer-sort").addEventListener("click", () => {
+  const showBuyerSortPreview = () => {
     try {
       const mode = document.querySelector("#buyer-sort-mode").value;
       const preview = previewBuyerSort(scenario, mode);
@@ -634,6 +634,10 @@ function bindStaticEvents() {
     } catch (error) {
       setStatus(messageOf(error));
     }
+  };
+  document.querySelector("#preview-buyer-sort").addEventListener("click", showBuyerSortPreview);
+  document.querySelector("#buyer-sort-mode").addEventListener("change", () => {
+    if (buyerSortPreviewIds) showBuyerSortPreview();
   });
   document.querySelector("#apply-buyer-sort").addEventListener("click", () => {
     try {
@@ -647,7 +651,7 @@ function bindStaticEvents() {
       setStatus(messageOf(error));
     }
   });
-  document.querySelector("#preview-offer-sort").addEventListener("click", () => {
+  const showOfferSortPreview = () => {
     try {
       const mode = document.querySelector("#offer-sort-mode").value;
       const preview = previewOfferSort(scenario, mode);
@@ -659,6 +663,10 @@ function bindStaticEvents() {
     } catch (error) {
       setStatus(messageOf(error));
     }
+  };
+  document.querySelector("#preview-offer-sort").addEventListener("click", showOfferSortPreview);
+  document.querySelector("#offer-sort-mode").addEventListener("change", () => {
+    if (offerSortPreviewIds) showOfferSortPreview();
   });
   document.querySelector("#apply-offer-sort").addEventListener("click", () => {
     try {
