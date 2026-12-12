@@ -199,9 +199,16 @@ try {
       if (item.id === 'common-cart' && mode !== 'storage-unavailable') {
         const compound = structuredClone(saved);
         compound.buyers[0].allowedVariants = ['Large, blue', 'Back\\slash', 'End\\', 'Line\nbreak'];
+        compound.buyers[0].allowedVariants.push('all');
         await page.locator(item.import).setInputFiles({ name: 'compound.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(compound)) });
         const variants = page.locator('[data-field="allowedVariants"]').first();
         await page.waitForFunction(() => document.querySelector('[data-field="allowedVariants"]').value.startsWith('Large'));
+        const filter = page.locator('#buyer-variant-filter');
+        await filter.selectOption('all');
+        assert.deepEqual(await page.locator('#buyer-rows tr[data-id]:visible').evaluateAll(rows => rows.map(row => row.dataset.id)), [compound.buyers[0].id]);
+        assert.deepEqual(await exportJson(page, item.export), compound);
+        await filter.selectOption('');
+        assert.equal(await page.locator('#buyer-rows tr[data-id]:visible').count(), compound.buyers.length);
         await variants.fill((await variants.inputValue()) + ', Green');
         compound.buyers[0].allowedVariants.push('Green');
         assert.deepEqual(await exportJson(page, item.export), compound, 'edit preserves imported variant names');
