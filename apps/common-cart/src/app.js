@@ -135,7 +135,6 @@ const history = createScenarioHistory(scenario);
 let invalidDraft = false;
 let workspaceReadFailed = false;
 let offerFulfillmentFilter = "all";
-let savedRooms = loadWorkspace();
 let baseline = null;
 let savedState = "pending";
 let inspectedOfferId = scenario.offers[0]?.id ?? "";
@@ -164,6 +163,8 @@ let edgeUnserved = "all";
 let edgeLeftoverOnly = "all";
 let edgeWinnerAllocated = "all";
 let edgeUncoveredLeftover = "all";
+// Loading a saved workspace assigns the display settings above.
+let savedRooms = loadWorkspace();
 let lastRemovedBuyer = null;
 let saveTimer;
 let importSequence = 0;
@@ -242,17 +243,22 @@ function renderWorkspace() {
   if (compareThree) compareThree.disabled = savedRooms.length < 2;
 }
 
-function storeWorkspace(rooms) {
+function writeWorkspace(rooms) {
   const clean = validateWorkspace({ version: 1, rooms, fulfillmentFilter: offerFulfillmentFilter, hideExcludedBuyers, hideUnwinnableOffers, hideCoveredLeftoverRows, hideTertiaryLeftoverRow, hideLeftoverFillRow, hideZeroRemainingCapacityOffers, hideOffersWithRemainingCapacity, hideFullyFilledBuyers, hideBuyersWithLeftover, hideUnservedBuyers, hideLeftoverOnlyBuyers, hideWinnerAllocatedBuyers, hideBuyersFilledByLeftoverFill, edgeLeftoverFill, edgeTertiaryFill, edgeUnserved, edgeLeftoverOnly, edgeWinnerAllocated, edgeUncoveredLeftover });
   localStorage.setItem(WORKSPACE_KEY, JSON.stringify(clean));
-  savedRooms = clean.rooms;
+  return clean.rooms;
+}
+
+function replaceSavedRooms(rooms) {
+  savedRooms = writeWorkspace(rooms);
   renderWorkspace();
 }
 
 function persistWorkspaceDisplaySettings() {
   if (workspaceReadFailed) return;
   try {
-    storeWorkspace(savedRooms);
+    // Rebuilding the snapshot selectors would reset the load, delete and comparison targets.
+    writeWorkspace(savedRooms);
   } catch (error) {
     setStatus(`Could not save display settings: ${messageOf(error)}`);
   }
@@ -473,7 +479,7 @@ function bindStaticEvents() {
   });
   document.querySelector("#save-room").addEventListener("click", () => {
     try {
-      storeWorkspace([...savedRooms, validateScenario(scenario)]);
+      replaceSavedRooms([...savedRooms, validateScenario(scenario)]);
       document.querySelector("#saved-rooms").value = String(savedRooms.length - 1);
       setStatus("Named snapshot saved locally. Later edits do not alter it.", true);
     } catch (error) { setStatus(`Could not save snapshot: ${messageOf(error)}`); }
@@ -481,7 +487,7 @@ function bindStaticEvents() {
   document.querySelector("#duplicate-room").addEventListener("click", () => {
     try {
       const copy = duplicateRoom(scenario, savedRooms.map((room) => room.title));
-      storeWorkspace([...savedRooms, copy]);
+      replaceSavedRooms([...savedRooms, copy]);
       document.querySelector("#saved-rooms").value = String(savedRooms.length - 1);
       setStatus(`Duplicated this room as snapshot "${copy.title}". Compare uses the copy, not live edits.`, true);
     } catch (error) { setStatus(`Could not duplicate room: ${messageOf(error)}`); }
@@ -497,7 +503,7 @@ function bindStaticEvents() {
   document.querySelector("#delete-room").addEventListener("click", () => {
     const index = Number(document.querySelector("#saved-rooms").value);
     if (!savedRooms[index] || !window.confirm(`Delete saved snapshot "${savedRooms[index].title}"? The open room stays available.`)) return;
-    try { storeWorkspace(savedRooms.filter((_, i) => i !== index)); setStatus("Saved snapshot deleted.", true); }
+    try { replaceSavedRooms(savedRooms.filter((_, i) => i !== index)); setStatus("Saved snapshot deleted.", true); }
     catch (error) { setStatus(`Could not delete snapshot: ${messageOf(error)}`); }
   });
   document.querySelector("#show-coach").addEventListener("click", () => openCoach());

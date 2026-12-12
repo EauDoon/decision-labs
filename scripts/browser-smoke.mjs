@@ -625,6 +625,39 @@ try {
             assert.deepEqual(await exportJson(page, item.export), edited);
           }
           await page.locator('#buyer-tab').click();
+
+          // Filters must leave the chosen load, delete and comparison targets alone.
+          await page.locator('[data-preset="neighbourhood"]').click();
+          const roomTitle = page.locator('#scenario-title');
+          const snapshots = page.locator('#saved-rooms');
+          for (const name of ['Birch', 'Cedar']) {
+            await roomTitle.fill(name);
+            await page.locator('#save-room').click();
+          }
+          await roomTitle.fill('Working');
+          await snapshots.selectOption('2');
+          await page.locator('#compare-room-a').selectOption('2');
+          await page.locator('#compare-room-b').selectOption('1');
+          await hideFilled.check();
+          await page.locator('#merchant-tab').click();
+          await fulfillment.selectOption('shipping');
+          await page.locator('#buyer-tab').click();
+          await page.locator('#compare-three').click();
+          const names = await page.locator('#three-room-summary tbody tr:first-child td').allTextContents();
+          assert.deepEqual(names.slice(-3), ['Working', 'Cedar', 'Birch']);
+          await page.locator('#load-room').click();
+          assert.equal(await roomTitle.inputValue(), 'Cedar');
+          await page.locator('#delete-room').click();
+          assert.equal(await snapshots.locator('option').count(), 2);
+          await page.reload();
+          assert.ok(await hideFilled.isChecked());
+          assert.equal(await fulfillment.inputValue(), 'shipping');
+          assert.ok(await page.locator('#save-room').isEnabled());
+          assert.deepEqual(await snapshots.locator('option').allTextContents(), ['1. ' + example.title, '2. Birch']);
+          await hideFilled.uncheck();
+          await snapshots.selectOption('1');
+          await page.locator('#load-room').click();
+          assert.deepEqual(await exportJson(page, item.export), { ...example, title: 'Birch' });
         }
       }
       if (mode === 'storage-unavailable') {
