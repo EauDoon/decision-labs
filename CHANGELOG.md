@@ -10,6 +10,12 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.15.9] - 2026-12-12
+
+### Fixed
+
+- Common Cart 1.11.9 keeps keyboard focus in reach when a merchant adds or removes a price tier under active filters.
+
 ## [2.15.8] - 2026-12-12
 
 ### Fixed

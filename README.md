@@ -19,7 +19,7 @@ From a checkout, open `index.html` to browse all four tools. To serve the catalo
 | Workbench | Version | What you can test | Model |
 | --- | --- | --- | --- |
 | [Partnership Breakpoint](apps/partnership-breakpoint/) | 1.9.2 | Which partner drops below its profit floor first if fees, costs or volume change? | [Formulas](apps/partnership-breakpoint/MODEL.md) |
-| [Common Cart](apps/common-cart/) | 1.11.8 | Which merchant offer fits a buyer group's constraints without exposing individual records in the merchant view? | [Formulas](apps/common-cart/MODEL.md) |
+| [Common Cart](apps/common-cart/) | 1.11.9 | Which merchant offer fits a buyer group's constraints without exposing individual records in the merchant view? | [Formulas](apps/common-cart/MODEL.md) |
 | [The Smallest Agreement](apps/smallest-agreement/) | 1.8.0 | Which affordable clause changes can reach the approval threshold without breaking a locked condition? | [Formulas](apps/smallest-agreement/MODEL.md) |
 | [Weekend Gap](apps/weekend-gap/) | 1.9.1 | How much fictional AUD redemption demand stays in the queue while banks are closed? | [Formulas](apps/weekend-gap/MODEL.md) |
 
