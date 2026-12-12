@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.9 - 2026-12-12
+
+- New tiers stay editable when a discount fills the offer. Removing a tier moves focus to a nearby tier, the add button, another visible offer or the filter.
+
 ## 1.11.8 - 2026-12-12
 
 - New, restored and copied entries stay available for editing even when they start outside the filters. Leaving the row reapplies the filters.
