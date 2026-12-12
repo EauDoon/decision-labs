@@ -1534,7 +1534,8 @@ function populateBuyerVariantFilter() {
   } catch {
     variants = [];
   }
-  if (!variants.includes(buyerVariantFilter)) buyerVariantFilter = "";
+  const key = buyerVariantFilter.toLowerCase().normalize("NFC");
+  buyerVariantFilter = variants.find((name) => name.toLowerCase().normalize("NFC") === key) ?? "";
   select.replaceChildren();
   const all = document.createElement("option");
   all.value = "";
@@ -1776,6 +1777,13 @@ function renderBuyerRow(entry) {
         : input.value;
       refresh();
     });
+    if (field === "allowedVariants") {
+      input.addEventListener("change", () => {
+        if (invalidDraft) return;
+        populateBuyerVariantFilter();
+        applyBuyerDisplayFilters();
+      });
+    }
   });
   row.querySelector(".remove-row").addEventListener("click", () => {
     const index = scenario.buyers.findIndex(({ id }) => id === row.dataset.id);
@@ -1898,6 +1906,9 @@ function refresh() {
     const market = evaluateMarket(scenario);
     scenario = market.scenario;
     if (window.location.hash.startsWith("#scenario=")) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    // Filtering mid-name can hide the row and send later keystrokes to shortcuts.
+    const deferBuyerFilters = document.activeElement?.dataset?.field === "allowedVariants";
+    if (invalidDraft && !deferBuyerFilters) populateBuyerVariantFilter();
     invalidDraft = false;
     history.record(scenario);
     updateHistoryButtons();
@@ -1905,7 +1916,7 @@ function refresh() {
     renderSummary(market);
     renderResults(market);
     renderInspector(market);
-    applyBuyerDisplayFilters();
+    if (!deferBuyerFilters) applyBuyerDisplayFilters();
     renderResidualCoverage(market.scenario);
     renderMultiMerchantPlan(market.scenario);
     contingencyRuns = [];

@@ -10,6 +10,12 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.15.4] - 2026-12-12
+
+### Fixed
+
+- Common Cart 1.11.4 keeps filtered rows visible while typing a variant name and updates the filter choices when the edit finishes.
+
 ## [2.15.3] - 2026-12-12
 
 ### Fixed
@@ -313,6 +319,7 @@ Common Cart 1.8.0, The Smallest Agreement 1.7.0 and Weekend Gap 1.9.0.
   contact that CODEOWNERS does not list.
 
 [2.11.0]: docs/RECHECK_AMENDMENTS.md
+[2.15.4]: apps/common-cart/MODEL.md
 [2.15.3]: apps/common-cart/MODEL.md
 [2.15.2]: apps/common-cart/MODEL.md
 [2.15.1]: apps/common-cart/MODEL.md
