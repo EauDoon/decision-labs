@@ -136,6 +136,8 @@ For one offer, the next cheaper quantity band is the band after the selected ind
 
 Demand is grouped by product category. For each category, the merchant view reports buyer count, total units, the range of price ceilings, the range of delivery limits, and the union of accepted variants. It does not report buyer labels or buyer-to-offer matches.
 
+The merchant demand card counts distinct accepted variants and lists each name separately, including names with commas.
+
 The variant overlap matrix counts buyers whose accepted variants include each offered variant. Pairwise cells count buyers who accept both variants. Offered variants that differ only by the same matching normalization share a column. Buyer labels, IDs, budgets, and allocations are omitted.
 
 The delivery heatmap groups buyers into deadline buckets of 0 to 3, 4 to 7, 8 to 14, 15 to 30, and 31 to 365 days. The matching CSV export uses those aggregate buckets only and escapes spreadsheet formula prefixes.

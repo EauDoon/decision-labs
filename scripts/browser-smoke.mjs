@@ -205,6 +205,17 @@ try {
         await variants.fill((await variants.inputValue()) + ', Green');
         compound.buyers[0].allowedVariants.push('Green');
         assert.deepEqual(await exportJson(page, item.export), compound, 'edit preserves imported variant names');
+        const demand = page.locator('#demand-groups .demand-card').first();
+        for (const [text, names] of [['Large\\, blue', ['Large, blue']], ['Large, blue', ['Large', 'blue']]]) {
+          await variants.fill(text);
+          await page.locator('#merchant-tab').click();
+          const labels = await demand.locator('li').allTextContents();
+          assert.ok(names.every(name => labels.includes(name)), 'merchant sees whole variant names');
+          assert.equal(labels.includes('Large, blue'), names.length === 1);
+          assert.equal(await demand.locator('p').innerText(), 'Accepted variants (' + labels.length + ')');
+          assert.ok(!(await demand.innerText()).includes(compound.buyers[0].label));
+          await page.locator('#buyer-tab').click();
+        }
         await variants.fill('');
         assert.match(await page.locator('#save-state').innerText(), /invalid draft/i);
         await variants.fill('Light, Dark');
