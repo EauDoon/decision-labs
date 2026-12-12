@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.2 - 2026-12-12
+
+- The merchant demand card counts distinct variants and lists each name separately so a comma inside a name cannot imply a second choice.
+
 ## 1.11.1 - 2026-12-12
 
 - Editing an imported buyer now keeps commas inside variant names. Use a backslash before a comma to enter one inside a name.
