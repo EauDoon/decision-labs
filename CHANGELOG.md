@@ -10,6 +10,12 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.15.8] - 2026-12-12
+
+### Fixed
+
+- Common Cart 1.11.8 keeps keyboard focus on new, copied and restored entries that would otherwise be hidden by filters.
+
 ## [2.15.7] - 2026-12-12
 
 ### Fixed
