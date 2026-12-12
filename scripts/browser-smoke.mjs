@@ -394,6 +394,24 @@ try {
         await fulfillment.selectOption('all');
         await page.locator('#buyer-tab').click();
         await filter.selectOption('');
+        if (mode === 'file') {
+          // Room IDs repeat. A preview belongs only to the room it came from.
+          await page.locator('[data-preset="neighbourhood"]').click();
+          const example = await exportJson(page, item.export);
+          await page.locator('#save-room').click();
+          const order = kind => page.locator('#' + kind + '-rows tr[data-id]').evaluateAll(rows => rows.map(row => row.dataset.id));
+          await page.locator('#preview-buyer-sort').click();
+          await page.locator('#merchant-tab').click();
+          await page.locator('#preview-offer-sort').click();
+          assert.notDeepEqual(await order('buyer'), example.buyers.map(row => row.id));
+          assert.notDeepEqual(await order('offer'), example.offers.map(row => row.id));
+          assert.deepEqual(await exportJson(page, item.export), example);
+          await page.locator('#load-room').click();
+          assert.deepEqual(await order('offer'), example.offers.map(row => row.id));
+          await page.locator('#buyer-tab').click();
+          assert.deepEqual(await order('buyer'), example.buyers.map(row => row.id));
+          assert.deepEqual(await exportJson(page, item.export), example);
+        }
       }
       if (mode === 'storage-unavailable') {
         await edit(page, item, item.value);
