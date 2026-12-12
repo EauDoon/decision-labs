@@ -487,7 +487,7 @@ function bindStaticEvents() {
     const room = savedRooms[Number(document.querySelector("#saved-rooms").value)];
     if (!room) return;
     scenario = validateScenario(room);
-    renderEditor(); refresh();
+    renderReplacedRoom();
     setStatus("Saved snapshot loaded. Undo returns to the previous valid room.", true);
   });
   document.querySelector("#delete-room").addEventListener("click", () => {
@@ -521,8 +521,7 @@ function bindStaticEvents() {
       inspectedOfferId = scenario.offers[0]?.id ?? "";
       document.querySelectorAll("[data-preset]").forEach((entry) => entry.classList.toggle("active", entry === button));
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
-      renderEditor();
-      refresh();
+      renderReplacedRoom();
       setStatus(`${button.textContent} example loaded.`, true);
     });
   });
@@ -564,8 +563,7 @@ function bindStaticEvents() {
     inspectedOfferId = scenario.offers[0]?.id ?? "";
     document.querySelectorAll("[data-preset]").forEach((entry) => entry.classList.toggle("active", entry.dataset.preset === "neighbourhood"));
     window.history.replaceState(null, "", window.location.pathname + window.location.search);
-    renderEditor();
-    refresh();
+    renderReplacedRoom();
     setStatus("Neighbourhood example restored. Undo returns to the empty buyer room.", true);
     focusVisibleRow(elements.buyerRows, "#buyer-variant-filter");
   });
@@ -979,8 +977,7 @@ function bindStaticEvents() {
     inspectedOfferId = scenario.offers[0]?.id ?? "";
     window.history.replaceState(null, "", window.location.pathname + window.location.search);
     document.querySelectorAll("[data-preset]").forEach((entry) => entry.classList.toggle("active", entry.dataset.preset === "neighbourhood"));
-    renderEditor();
-    refresh();
+    renderReplacedRoom();
     setStatus("The local room was reset.", true);
   });
 
@@ -2188,11 +2185,8 @@ function updateHistoryButtons() {
 }
 
 function restoreHistory(forward) {
-  buyerSortPreviewIds = null;
-  offerSortPreviewIds = null;
   scenario = invalidDraft ? history.current() : forward ? history.redo() : history.undo();
-  renderEditor();
-  refresh();
+  renderReplacedRoom();
   setStatus(forward ? "Change restored." : "Previous valid room restored.", true);
 }
 
@@ -2813,15 +2807,20 @@ async function importScenario(event) {
     if (!allowReplaceDraft()) return;
     scenario = imported;
     inspectedOfferId = scenario.offers[0]?.id ?? "";
-    buyerSortPreviewIds = null;
-    offerSortPreviewIds = null;
-    renderEditor();
-    refresh();
+    renderReplacedRoom();
     setStatus("Scenario imported.", true);
   } catch (error) {
     if (sequence !== importSequence) return;
     setStatus(`Import failed: ${messageOf(error)}`);
   }
+}
+
+function renderReplacedRoom() {
+  // A different room can reuse every ID without sharing either preview.
+  buyerSortPreviewIds = null;
+  offerSortPreviewIds = null;
+  renderEditor();
+  refresh();
 }
 
 async function readRoomJsonFile(file, label) {
@@ -2908,6 +2907,7 @@ async function importBuyersCsv(event) {
     const imported = importBuyersFromCsv(scenario, text);
     if (!allowReplaceDraft()) return;
     scenario = imported;
+    buyerSortPreviewIds = null;
     renderEditor();
     refresh();
     setStatus(`Imported ${imported.buyers.length} buyers from CSV. Offers were left unchanged.`, true);
