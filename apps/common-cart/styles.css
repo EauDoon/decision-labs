@@ -256,6 +256,9 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 .demand-groups { display: grid; gap: 0.75rem; }
 .demand-card { padding: 0.9rem; border-left: 5px solid var(--orange); background: #f3eee4; }
 .demand-card strong { font-family: Georgia, serif; font-size: 1.2rem; }
+.demand-card p { margin: 0.65rem 0 0.25rem; }
+.demand-card ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1.75rem; margin: 0; padding-left: 1.25rem; }
+.demand-card li { overflow-wrap: anywhere; }
 .demand-card dl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.65rem; margin: 0.75rem 0 0; }
 .demand-card dt { color: var(--muted); font-size: 0.68rem; text-transform: uppercase; }
 .demand-card dd { margin: 0.15rem 0 0; font-weight: 800; }

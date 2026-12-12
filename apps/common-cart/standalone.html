@@ -26,7 +26,7 @@ SOFTWARE.
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="generator" content="Common Cart 1.11.1">
+  <meta name="generator" content="Common Cart 1.11.2">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Pool compatible purchase constraints and compare synthetic merchant offers without exposing individual buyer records.">
@@ -290,6 +290,9 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 .demand-groups { display: grid; gap: 0.75rem; }
 .demand-card { padding: 0.9rem; border-left: 5px solid var(--orange); background: #f3eee4; }
 .demand-card strong { font-family: Georgia, serif; font-size: 1.2rem; }
+.demand-card p { margin: 0.65rem 0 0.25rem; }
+.demand-card ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1.75rem; margin: 0; padding-left: 1.25rem; }
+.demand-card li { overflow-wrap: anywhere; }
 .demand-card dl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.65rem; margin: 0.75rem 0 0; }
 .demand-card dt { color: var(--muted); font-size: 0.68rem; text-transform: uppercase; }
 .demand-card dd { margin: 0.15rem 0 0; font-weight: 800; }
@@ -7937,14 +7940,20 @@ function renderDemand(rawScenario) {
     card.className = "demand-card";
     const title = document.createElement("strong");
     title.textContent = group.category;
-    const variants = document.createElement("p");
-    variants.textContent = `Accepted variants: ${group.variants.join(", ")}`;
+    const heading = document.createElement("p");
+    heading.textContent = `Accepted variants (${group.variants.length})`;
+    const variants = document.createElement("ul");
+    for (const name of group.variants) {
+      const item = document.createElement("li");
+      item.textContent = name;
+      variants.append(item);
+    }
     const list = document.createElement("dl");
     appendDetail(list, "Buyers", group.buyerCount);
     appendDetail(list, "Units", group.units);
     appendDetail(list, "Ceiling range", `${formatter.format(group.priceFloor)} to ${formatter.format(group.priceCeiling)}`);
     appendDetail(list, "Delivery range", `${group.earliestDelivery} to ${group.latestDelivery} days`);
-    card.append(title, variants, list);
+    card.append(title, heading, variants, list);
     return card;
   });
   elements.demandGroups.replaceChildren(...cards);
