@@ -26,7 +26,7 @@ SOFTWARE.
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="generator" content="Common Cart 1.11.3">
+  <meta name="generator" content="Common Cart 1.11.4">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Pool compatible purchase constraints and compare synthetic merchant offers without exposing individual buyer records.">
@@ -6946,7 +6946,8 @@ function populateBuyerVariantFilter() {
   } catch {
     variants = [];
   }
-  if (!variants.includes(buyerVariantFilter)) buyerVariantFilter = "";
+  const key = buyerVariantFilter.toLowerCase().normalize("NFC");
+  buyerVariantFilter = variants.find((name) => name.toLowerCase().normalize("NFC") === key) ?? "";
   select.replaceChildren();
   const all = document.createElement("option");
   all.value = "";
@@ -7188,6 +7189,13 @@ function renderBuyerRow(entry) {
         : input.value;
       refresh();
     });
+    if (field === "allowedVariants") {
+      input.addEventListener("change", () => {
+        if (invalidDraft) return;
+        populateBuyerVariantFilter();
+        applyBuyerDisplayFilters();
+      });
+    }
   });
   row.querySelector(".remove-row").addEventListener("click", () => {
     const index = scenario.buyers.findIndex(({ id }) => id === row.dataset.id);
@@ -7310,6 +7318,9 @@ function refresh() {
     const market = evaluateMarket(scenario);
     scenario = market.scenario;
     if (window.location.hash.startsWith("#scenario=")) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    // Filtering mid-name can hide the row and send later keystrokes to shortcuts.
+    const deferBuyerFilters = document.activeElement?.dataset?.field === "allowedVariants";
+    if (invalidDraft && !deferBuyerFilters) populateBuyerVariantFilter();
     invalidDraft = false;
     history.record(scenario);
     updateHistoryButtons();
@@ -7317,7 +7328,7 @@ function refresh() {
     renderSummary(market);
     renderResults(market);
     renderInspector(market);
-    applyBuyerDisplayFilters();
+    if (!deferBuyerFilters) applyBuyerDisplayFilters();
     renderResidualCoverage(market.scenario);
     renderMultiMerchantPlan(market.scenario);
     contingencyRuns = [];
