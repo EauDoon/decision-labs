@@ -434,7 +434,7 @@ export function filterOfferIdsHidingZeroRemainingCapacity(rawScenario: unknown, 
 /** Display-only. Matching is unchanged. Inverse of hide zero remaining capacity. When hideRemaining is false, every offer id is returned. */
 export function filterOfferIdsHidingOffersWithRemainingCapacity(rawScenario: unknown, hideRemaining: boolean): string[];
 export function acceptedVariantFilterOptions(rawScenario: unknown): string[];
-export function filterBuyerIdsByAcceptedVariant(rawScenario: unknown, variant: string): string[];
+export function filterBuyerIdsByAcceptedVariant(rawScenario: unknown, variant: string, options?: { literal?: boolean }): string[];
 export function filterBuyerIdsHidingExcluded(rawScenario: unknown, offerId: string, hideExcluded: boolean): string[];
 /** Display-only. Matching is unchanged. When hideFullyFilled is false, every buyer id is returned. */
 export function filterBuyerIdsHidingFullyFilled(rawScenario: unknown, hideFullyFilled: boolean): string[];

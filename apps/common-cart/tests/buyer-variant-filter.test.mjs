@@ -40,13 +40,23 @@ test("buyer variant filter rejects unknown modes and prototype-like values", () 
   assert.deepEqual(filterBuyerIdsByAcceptedVariant(scenario, "constructor"), []);
 });
 
+test("a literal all matches only accepting buyers without changing the legacy all filter", () => {
+  const room = clonePreset("neighbourhood");
+  room.buyers[0].allowedVariants = ["all"];
+  room.buyers[2].allowedVariants = ["ALL"];
+  const before = structuredClone(room);
+  assert.deepEqual(filterBuyerIdsByAcceptedVariant(room, "all", { literal: true }), ["B01", "B03"]);
+  assert.deepEqual(filterBuyerIdsByAcceptedVariant(room, "all"), room.buyers.map(buyer => buyer.id));
+  assert.deepEqual(room, before);
+});
+
 test("the buyer room has an organizer-only accepted variant filter", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   const app = await readFile(new URL("../src/app.js", import.meta.url), "utf8");
   const buyerPanel = html.slice(html.indexOf('id="buyer-panel"'), html.indexOf('id="merchant-panel"'));
   const merchantPanel = html.slice(html.indexOf('id="merchant-panel"'), html.indexOf('id="method-panel"'));
   assert.match(buyerPanel, /id="buyer-variant-filter"/u);
-  assert.match(buyerPanel, /<option value="all">All<\/option>/u);
+  assert.match(buyerPanel, /<option value="">All buyers<\/option>/u);
   assert.match(buyerPanel, /Merchant views still show counts only/u);
   assert.equal(merchantPanel.includes("buyer-variant-filter"), false);
   assert.match(app, /function applyBuyerVariantFilter\(/u);
