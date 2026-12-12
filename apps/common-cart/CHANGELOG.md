@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.8 - 2026-12-12
+
+- New, restored and copied entries stay available for editing even when they start outside the filters. Leaving the row reapplies the filters.
+
 ## 1.11.7 - 2026-12-12
 
 - Removing a buyer or offer moves focus to a visible neighbor in the displayed order, including during a sort preview. When filters hide all remaining rows, focus moves to the filter controls.
