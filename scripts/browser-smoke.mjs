@@ -421,6 +421,29 @@ try {
           await page.locator('#buyer-tab').click();
           assert.deepEqual(await order('buyer'), example.buyers.map(row => row.id));
           assert.deepEqual(await exportJson(page, item.export), example);
+
+          // Renaming a previewed row must also rename its actions without moving focus.
+          const buyer = page.locator('#buyer-rows [data-id="B01"]');
+          const offer = page.locator('#offer-rows [data-id="O01"]');
+          const card = page.locator('#tier-editors fieldset').first();
+          const checkActions = async (scope, names) => {
+            for (const name of names) {
+              assert.equal(await scope.getByRole('button', { name, exact: true }).count(), 1, name);
+            }
+          };
+          await page.locator('#preview-buyer-sort').click();
+          await buyer.locator('[data-field="label"]').fill('Maple row');
+          await checkActions(buyer, ['Remove Maple row (B01)', 'Duplicate Maple row']);
+          await page.locator('#merchant-tab').click();
+          await page.locator('#preview-offer-sort').click();
+          await card.getByRole('button', { name: /Add price tier/ }).press('Enter');
+          const merchant = offer.locator('[data-field="merchant"]');
+          await merchant.fill('Harbour Mill');
+          assert.equal(await merchant.evaluate(el => document.activeElement === el), true);
+          await checkActions(offer, ['Remove Harbour Mill (O01)', 'Duplicate Harbour Mill',
+            'Copy Harbour Mill as a new price-tier set', 'Copy Harbour Mill as a pickup offer']);
+          await checkActions(card, ['Remove tier 1 for Harbour Mill', 'Add price tier for Harbour Mill']);
+          await page.locator('#buyer-tab').click();
         }
       }
       if (mode === 'storage-unavailable') {
