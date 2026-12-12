@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.14 - 2026-12-12
+
+- Applying a buyer or offer sort that already matches the saved order keeps the current review and experiments available. The status explains that no undo step was added.
+
 ## 1.11.13 - 2026-12-12
 
 - Screen readers announce the new buyer or merchant name on remove, copy and price tier buttons as soon as you edit it.
