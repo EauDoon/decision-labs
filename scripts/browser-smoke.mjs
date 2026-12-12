@@ -321,6 +321,16 @@ try {
         assert.deepEqual(await exportJson(page, item.export), capped);
         await page.locator('#buyer-tab').click();
 
+        // Removing the final buyer exposes the example restore control.
+        const hideFilled = page.locator('#hide-fully-filled-buyers');
+        await hideFilled.check();
+        await page.locator('#buyer-rows .remove-row').press('Enter');
+        assert.ok(await page.locator('#restore-neighbourhood:focus').count());
+        await page.keyboard.press('Enter');
+        assert.ok(await page.locator('#buyer-rows [data-id="B04"] input:focus').count());
+        assert.ok(await hideFilled.isChecked());
+        await hideFilled.uncheck();
+
         const filtered = structuredClone(saved);
         filtered.buyers = filtered.buyers.slice(0, 3);
         filtered.offers = filtered.offers.slice(0, 3);
@@ -367,6 +377,21 @@ try {
         await fulfillment.selectOption('all');
         filtered.offers = [filtered.offers[1]];
         assert.deepEqual(await exportJson(page, item.export), filtered);
+        await fulfillment.selectOption('pickup');
+        await page.locator('#offer-rows .remove-row').press('Enter');
+        assert.ok(await page.locator('#restore-example-offers:focus').count());
+        await page.keyboard.press('Enter');
+        assert.ok(await fulfillment.evaluate(input => input === document.activeElement));
+        assert.equal(await fulfillment.inputValue(), 'pickup');
+        assert.equal(await page.locator('#offer-rows tr[data-id]:visible').count(), 0);
+        const restored = await exportJson(page, item.export);
+        assert.equal(restored.offers.length, 3);
+        assert.deepEqual(restored.buyers, filtered.buyers);
+        await page.locator('#undo-button').click();
+        assert.deepEqual(await exportJson(page, item.export), { ...filtered, offers: [] });
+        await page.locator('#redo-button').click();
+        assert.deepEqual(await exportJson(page, item.export), restored);
+        await fulfillment.selectOption('all');
         await page.locator('#buyer-tab').click();
         await filter.selectOption('');
       }
