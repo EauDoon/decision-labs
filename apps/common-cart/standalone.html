@@ -26,7 +26,7 @@ SOFTWARE.
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="generator" content="Common Cart 1.11.4">
+  <meta name="generator" content="Common Cart 1.11.5">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Pool compatible purchase constraints and compare synthetic merchant offers without exposing individual buyer records.">
@@ -7189,13 +7189,11 @@ function renderBuyerRow(entry) {
         : input.value;
       refresh();
     });
-    if (field === "allowedVariants") {
-      input.addEventListener("change", () => {
-        if (invalidDraft) return;
-        populateBuyerVariantFilter();
-        applyBuyerDisplayFilters();
-      });
-    }
+    input.addEventListener("change", () => {
+      if (invalidDraft) return;
+      if (field === "allowedVariants") populateBuyerVariantFilter();
+      applyBuyerDisplayFilters();
+    });
   });
   row.querySelector(".remove-row").addEventListener("click", () => {
     const index = scenario.buyers.findIndex(({ id }) => id === row.dataset.id);
@@ -7318,9 +7316,9 @@ function refresh() {
     const market = evaluateMarket(scenario);
     scenario = market.scenario;
     if (window.location.hash.startsWith("#scenario=")) window.history.replaceState(null, "", window.location.pathname + window.location.search);
-    // Filtering mid-name can hide the row and send later keystrokes to shortcuts.
-    const deferBuyerFilters = document.activeElement?.dataset?.field === "allowedVariants";
-    if (invalidDraft && !deferBuyerFilters) populateBuyerVariantFilter();
+    // An unfinished name or number can temporarily disqualify the focused buyer.
+    const deferBuyerFilters = document.activeElement?.matches?.("#buyer-rows [data-field]");
+    if (invalidDraft && document.activeElement?.dataset?.field !== "allowedVariants") populateBuyerVariantFilter();
     invalidDraft = false;
     history.record(scenario);
     updateHistoryButtons();
