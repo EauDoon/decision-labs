@@ -10,6 +10,12 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.15.11] - 2026-12-12
+
+### Fixed
+
+- Common Cart 1.11.11 displays the saved order when a replacement room reuses buyer or offer IDs.
+
 ## [2.15.10] - 2026-12-12
 
 ### Fixed

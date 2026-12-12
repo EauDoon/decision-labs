@@ -54,6 +54,13 @@ for (const [handler, encode, rows] of [
   test(`${handler}: current import updates only its intended rows`, async () => {
     const context = harness();
     const original = JSON.stringify(context.scenario[rows === 'buyers' ? 'offers' : 'buyers']);
+    const buyerOrder = context.scenario.buyers.map(buyer => buyer.id).reverse();
+    const offerOrder = context.scenario.offers.map(offer => offer.id).reverse();
+    context.buyerSortPreviewIds = buyerOrder;
+    context.offerSortPreviewIds = offerOrder;
+    await context[handler](event(async () => ''));
+    assert.equal(context.buyerSortPreviewIds, buyerOrder);
+    assert.equal(context.offerSortPreviewIds, offerOrder);
     const imported = model.clonePreset();
     imported.buyers[0].quantity += 1;
     imported.offers[0].unitPrice += 1;
@@ -61,6 +68,8 @@ for (const [handler, encode, rows] of [
     assert.equal(JSON.stringify(context.scenario[rows === 'buyers' ? 'offers' : 'buyers']), original);
     assert.equal(context.scenario[rows][0][rows === 'buyers' ? 'quantity' : 'unitPrice'], imported[rows][0][rows === 'buyers' ? 'quantity' : 'unitPrice']);
     assert.match(context.status, /Imported/);
+    assert.equal(context.buyerSortPreviewIds, rows === 'buyers' ? null : buyerOrder);
+    assert.equal(context.offerSortPreviewIds, rows === 'offers' ? null : offerOrder);
   });
 }
 

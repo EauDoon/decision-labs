@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.11 - 2026-12-12
+
+- Loading a snapshot, switching examples or resetting a room clears the previous sort previews. Importing buyer CSV clears only the buyer preview.
+
 ## 1.11.10 - 2026-12-12
 
 - Restoring an empty buyer or offer list focuses the first visible row or the filter when all restored entries are hidden.
