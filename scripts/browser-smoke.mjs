@@ -506,6 +506,42 @@ try {
           assert.deepEqual(await exportJson(page, item.export), openRoom);
           await page.locator('#buyer-tab').click();
 
+          // Resetting one selector leaves the other filters active.
+          await page.locator('[data-preset="neighbourhood"]').click();
+          const checkCount = async (kind, shown) => {
+            const rows = page.locator('#' + kind + '-rows tr[data-id]:not([hidden])');
+            assert.equal(await rows.count(), shown);
+            const total = example[kind + 's'].length;
+            const message = await page.locator('#status').textContent();
+            assert.ok(message.startsWith(`Showing ${shown} of ${total} ${kind}s.`), message);
+          };
+          await filter.selectOption('Dark roast');
+          const edge = page.locator('#edge-winner-allocated');
+          await edge.selectOption('hide-first');
+          await edge.selectOption('all');
+          await checkCount('buyer', 3);
+          await filter.selectOption('');
+          await checkCount('buyer', 5);
+          await page.locator('#merchant-tab').click();
+          const hideRoom = page.locator('#hide-offers-with-remaining-capacity');
+          await hideRoom.check();
+          await fulfillment.selectOption('shipping');
+          await checkCount('offer', 0);
+          await fulfillment.selectOption('all');
+          await checkCount('offer', 0);
+          await hideRoom.uncheck();
+          await hideLocked.check();
+          await fulfillment.selectOption('shipping');
+          await checkCount('offer', 2);
+          await hideLocked.uncheck();
+          await fulfillment.selectOption('all');
+          await checkCount('offer', 3);
+          assert.deepEqual(await exportJson(page, item.export), example);
+          await page.locator('#offer-rows [data-id="O01"] [data-field="capacity"]').fill('0');
+          await fulfillment.selectOption('shipping');
+          assert.match(await page.locator('#status').textContent(), /capacity must be/);
+          await fulfillment.selectOption('all');
+
           // Arrow keys can change fulfillment without ending the keyboard visit to a filtered row.
           await page.locator('[data-preset="neighbourhood"]').click();
           await page.locator('#merchant-tab').click();
