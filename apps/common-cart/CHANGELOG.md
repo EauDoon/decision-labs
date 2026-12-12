@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.20 - 2026-12-12
+
+- Saved rooms and display settings reopen after a reload. Changing a filter keeps the selected snapshot for loading or deleting and the two chosen comparison snapshots.
+
 ## 1.11.19 - 2026-12-12
 
 - Changing fulfillment or resetting a first or last buyer filter now announces the number of rows still visible under the other filters.
