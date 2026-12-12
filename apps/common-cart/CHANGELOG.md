@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.13 - 2026-12-12
+
+- Screen readers announce the new buyer or merchant name on remove, copy and price tier buttons as soon as you edit it.
+
 ## 1.11.12 - 2026-12-12
 
 - Changing the buyer or offer sort mode updates an active preview. Saved order still changes only when you apply the sort.

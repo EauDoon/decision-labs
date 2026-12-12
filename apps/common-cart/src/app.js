@@ -1802,7 +1802,7 @@ function focusVisibleRow(body, filter, order = []) {
 function renderBuyerRow(entry) {
   const row = elements.buyerTemplate.content.firstElementChild.cloneNode(true);
   row.dataset.id = entry.id;
-  addDuplicateAction(row, "buyers", entry);
+  const updateLabels = addDuplicateAction(row, "buyers", entry);
   row.querySelectorAll("[data-field]").forEach((input) => {
     const field = input.dataset.field;
     input.value = field === "allowedVariants"
@@ -1825,6 +1825,7 @@ function renderBuyerRow(entry) {
       target[field] = field === "allowedVariants"
         ? parseVariantList(input.value)
         : input.value;
+      if (field === "label") updateLabels(buyerDisplayLabel(target));
       refresh();
     });
     input.addEventListener("change", () => {
@@ -1857,7 +1858,7 @@ function commitOfferFilters() {
 function renderOfferRow(entry) {
   const row = elements.offerTemplate.content.firstElementChild.cloneNode(true);
   row.dataset.id = entry.id;
-  addDuplicateAction(row, "offers", entry);
+  const updateLabels = addDuplicateAction(row, "offers", entry);
   row.querySelectorAll("[data-field]").forEach((input) => {
     const field = input.dataset.field;
     input.value = entry[field] ?? (field === "fulfillment" ? "shipping" : "");
@@ -1866,7 +1867,9 @@ function renderOfferRow(entry) {
       const target = scenario.offers.find((offer) => offer.id === row.dataset.id);
       target[field] = input.value;
       if (field === "merchant") {
-        elements.tierEditors.querySelectorAll("legend")[scenario.offers.indexOf(target)].textContent = `${target.merchant} (${target.id})`;
+        updateLabels(target.merchant);
+        const card = elements.tierEditors.querySelectorAll("fieldset")[scenario.offers.indexOf(target)];
+        updateTierLabels(card, target);
       }
       refresh();
     });
@@ -1901,13 +1904,19 @@ function focusAfterTierRemoval(offerIndex, tierIndex) {
   (neighbor?.querySelector("input, button:enabled") ?? document.querySelector("#offer-fulfillment-filter")).focus();
 }
 
+function updateTierLabels(card, offer) {
+  card.querySelector("legend").textContent = `${offer.merchant} (${offer.id})`;
+  card.querySelectorAll(".tier-input-row button").forEach((button, index) => {
+    button.setAttribute("aria-label", `Remove tier ${index + 1} for ${offer.merchant}`);
+  });
+  card.lastElementChild.setAttribute("aria-label", `Add price tier for ${offer.merchant}`);
+}
+
 function renderTierEditors() {
   elements.tierEditors.replaceChildren(...scenario.offers.map((entry, offerIndex) => {
     const card = document.createElement("fieldset");
     card.className = "tier-editor";
-    const legend = document.createElement("legend");
-    legend.textContent = `${entry.merchant} (${entry.id})`;
-    card.append(legend);
+    card.append(document.createElement("legend"));
     for (const [index, tier] of (entry.tiers ?? []).entries()) {
       const row = document.createElement("div");
       row.className = "tier-input-row";
@@ -1931,7 +1940,6 @@ function renderTierEditors() {
       const remove = document.createElement("button");
       remove.type = "button";
       remove.textContent = "Remove tier";
-      remove.setAttribute("aria-label", `Remove tier ${index + 1} for ${entry.merchant}`);
       remove.addEventListener("click", () => {
         scenario.offers.find(({ id }) => id === entry.id).tiers.splice(index, 1);
         renderTierEditors();
@@ -1944,7 +1952,6 @@ function renderTierEditors() {
     const add = document.createElement("button");
     add.type = "button";
     add.textContent = "Add price tier";
-    add.setAttribute("aria-label", `Add price tier for ${entry.merchant}`);
     add.disabled = (entry.tiers?.length ?? 0) >= 8;
     add.addEventListener("click", () => {
       const target = scenario.offers.find(({ id }) => id === entry.id);
@@ -1963,6 +1970,7 @@ function renderTierEditors() {
       editor.querySelector(".tier-input-row:last-of-type input").focus();
     });
     card.append(add);
+    updateTierLabels(card, entry);
     return card;
   }));
 }
@@ -2138,12 +2146,10 @@ function renderThreeRoomComparison(comparison) {
 }
 
 function addDuplicateAction(row, kind, entry) {
-  row.querySelector(".remove-row").setAttribute("aria-label", `Remove ${kind === "buyers" ? buyerDisplayLabel(entry) : entry.merchant} (${entry.id})`);
   row.querySelectorAll("input").forEach(input => input.setAttribute("aria-label", `${input.getAttribute("aria-label")} (${entry.id})`));
   const button = document.createElement("button");
   button.type = "button";
   button.textContent = "Copy";
-  button.setAttribute("aria-label", `Duplicate ${kind === "buyers" ? buyerDisplayLabel(entry) : entry.merchant}`);
   button.disabled = scenario[kind].length >= 40;
   button.addEventListener("click", () => {
     try {
@@ -2154,11 +2160,17 @@ function addDuplicateAction(row, kind, entry) {
     } catch (error) { setStatus(messageOf(error)); }
   });
   row.lastElementChild.append(button);
-  if (kind !== "offers") return;
+  const updateLabels = (name) => {
+    row.querySelector(".remove-row").setAttribute("aria-label", `Remove ${name} (${entry.id})`);
+    button.setAttribute("aria-label", `Duplicate ${name}`);
+  };
+  if (kind === "buyers") {
+    updateLabels(buyerDisplayLabel(entry));
+    return updateLabels;
+  }
   const tierSet = document.createElement("button");
   tierSet.type = "button";
   tierSet.textContent = "As tier set";
-  tierSet.setAttribute("aria-label", `Copy ${entry.merchant} as a new price-tier set`);
   tierSet.disabled = scenario.offers.length >= 40;
   tierSet.addEventListener("click", () => {
     try {
@@ -2173,7 +2185,6 @@ function addDuplicateAction(row, kind, entry) {
   const pickup = document.createElement("button");
   pickup.type = "button";
   pickup.textContent = "As pickup";
-  pickup.setAttribute("aria-label", `Copy ${entry.merchant} as a pickup offer`);
   pickup.disabled = scenario.offers.length >= 40;
   pickup.addEventListener("click", () => {
     try {
@@ -2185,6 +2196,13 @@ function addDuplicateAction(row, kind, entry) {
     } catch (error) { setStatus(messageOf(error)); }
   });
   row.lastElementChild.append(pickup);
+  const updateOfferLabels = (name) => {
+    updateLabels(name);
+    tierSet.setAttribute("aria-label", `Copy ${name} as a new price-tier set`);
+    pickup.setAttribute("aria-label", `Copy ${name} as a pickup offer`);
+  };
+  updateOfferLabels(entry.merchant);
+  return updateOfferLabels;
 }
 
 function updateHistoryButtons() {
