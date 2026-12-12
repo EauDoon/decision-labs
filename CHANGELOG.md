@@ -10,6 +10,12 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.15.20] - 2026-12-12
+
+### Fixed
+
+- Common Cart 1.11.20 reopens saved workspaces and keeps snapshot selections when display filters change.
+
 ## [2.15.19] - 2026-12-12
 
 ### Fixed
@@ -409,6 +415,7 @@ Common Cart 1.8.0, The Smallest Agreement 1.7.0 and Weekend Gap 1.9.0.
   contact that CODEOWNERS does not list.
 
 [2.11.0]: docs/RECHECK_AMENDMENTS.md
+[2.15.20]: apps/common-cart/MODEL.md
 [2.15.19]: apps/common-cart/MODEL.md
 [2.15.18]: apps/common-cart/MODEL.md
 [2.15.17]: apps/common-cart/MODEL.md
