@@ -196,6 +196,21 @@ try {
           }
         } else assert.equal(await page.locator('[data-action="copy-share-url"]').count(), 0);
       }
+      if (item.id === 'common-cart' && mode !== 'storage-unavailable') {
+        const compound = structuredClone(saved);
+        compound.buyers[0].allowedVariants = ['Large, blue', 'Back\\slash', 'End\\', 'Line\nbreak'];
+        await page.locator(item.import).setInputFiles({ name: 'compound.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(compound)) });
+        const variants = page.locator('[data-field="allowedVariants"]').first();
+        await page.waitForFunction(() => document.querySelector('[data-field="allowedVariants"]').value.startsWith('Large'));
+        await variants.fill((await variants.inputValue()) + ', Green');
+        compound.buyers[0].allowedVariants.push('Green');
+        assert.deepEqual(await exportJson(page, item.export), compound, 'edit preserves imported variant names');
+        await variants.fill('');
+        assert.match(await page.locator('#save-state').innerText(), /invalid draft/i);
+        await variants.fill('Light, Dark');
+        compound.buyers[0].allowedVariants = ['Light', 'Dark'];
+        assert.deepEqual(await exportJson(page, item.export), compound, 'ordinary lists remain editable');
+      }
       if (mode === 'storage-unavailable') {
         await edit(page, item, item.value);
         const storageStatus = item.id === 'common-cart' ? '#save-state' : item.id === 'weekend-gap' ? '#storage-status' : item.status;
