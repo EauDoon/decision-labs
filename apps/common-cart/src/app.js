@@ -1809,6 +1809,20 @@ function focusVisibleRow(body, filter, order = []) {
   (target?.querySelector("input") ?? document.querySelector(filter))?.focus();
 }
 
+// Keep the existing inputs and filters when a committed edit changes the preview order.
+function reorderPreview(body, preview) {
+  const rows = new Map([...body.querySelectorAll("tr[data-id]")].map((row) => [row.dataset.id, row]));
+  const ids = preview.map((entry) => entry.id);
+  ids.forEach((id, index) => {
+    const row = rows.get(id);
+    const current = body.children[index];
+    if (row === current) return;
+    if (body.moveBefore) body.moveBefore(row, current);
+    else body.insertBefore(row, current);
+  });
+  return ids;
+}
+
 function renderBuyerRow(entry) {
   const row = elements.buyerTemplate.content.firstElementChild.cloneNode(true);
   row.dataset.id = entry.id;
@@ -1841,6 +1855,9 @@ function renderBuyerRow(entry) {
     input.addEventListener("change", () => {
       if (invalidDraft) return;
       if (field === "allowedVariants") populateBuyerVariantFilter();
+      if (buyerSortPreviewIds && field === document.querySelector("#buyer-sort-mode").value) {
+        buyerSortPreviewIds = reorderPreview(elements.buyerRows, previewBuyerSort(scenario, field));
+      }
       applyBuyerDisplayFilters();
     });
   });
@@ -1861,8 +1878,13 @@ function renderBuyerRow(entry) {
   return row;
 }
 
-function commitOfferFilters() {
-  if (!invalidDraft) applyOfferFulfillmentFilter();
+function commitOfferFilters(event) {
+  if (invalidDraft) return;
+  const field = event.target.dataset.field;
+  if (offerSortPreviewIds && field === document.querySelector("#offer-sort-mode").value) {
+    offerSortPreviewIds = reorderPreview(elements.offerRows, previewOfferSort(scenario, field));
+  }
+  applyOfferFulfillmentFilter();
 }
 
 function renderOfferRow(entry) {

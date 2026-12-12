@@ -10,6 +10,12 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.15.16] - 2026-12-12
+
+### Fixed
+
+- Common Cart 1.11.16 updates a sort preview when you finish editing the field used to sort the table.
+
 ## [2.15.15] - 2026-12-12
 
 ### Fixed
