@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.4 - 2026-12-12
+
+- Editing a filtered buyer keeps the row in focus through the full variant name. Leaving the field refreshes the menu and clears a choice that no buyer accepts anymore.
+
 ## 1.11.3 - 2026-12-12
 
 - Selecting a variant called `all` now shows only buyers who accept it. Clearing the filter restores every row allowed by the other display settings.
