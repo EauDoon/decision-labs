@@ -444,6 +444,31 @@ try {
             'Copy Harbour Mill as a new price-tier set', 'Copy Harbour Mill as a pickup offer']);
           await checkActions(card, ['Remove tier 1 for Harbour Mill', 'Add price tier for Harbour Mill']);
           await page.locator('#buyer-tab').click();
+
+          // A repeated sort keeps the current review. Only a real change creates an undo step.
+          await page.locator('#cart-review summary').click();
+          for (const kind of ['buyer', 'offer']) {
+            const tab = page.locator(kind === 'buyer' ? '#buyer-tab' : '#merchant-tab');
+            const apply = page.locator('#apply-' + kind + '-sort');
+            const previous = await exportJson(page, item.export);
+            await tab.click();
+            await apply.press('Enter');
+            const sorted = await exportJson(page, item.export);
+            assert.notDeepEqual(sorted, previous);
+            await page.locator('#buyer-tab').click();
+            await page.locator('#cart-review-run').click();
+            const packet = await exportJson(page, '#cart-review-export');
+            await tab.click();
+            await page.locator('#preview-' + kind + '-sort').click();
+            await apply.press('Enter');
+            assert.match(await page.locator('#status').textContent(), /already/);
+            await page.locator('#buyer-tab').click();
+            assert.deepEqual(await exportJson(page, '#cart-review-export'), packet);
+            assert.deepEqual(await exportJson(page, item.export), sorted);
+            await page.locator('#undo-button').click();
+            assert.deepEqual(await exportJson(page, item.export), previous);
+            assert.ok(await page.locator('#cart-review-export').isDisabled());
+          }
         }
       }
       if (mode === 'storage-unavailable') {
