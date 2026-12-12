@@ -254,7 +254,7 @@ Compared rooms that use different currencies set `currencyWarning` and omit land
 
 `createWinnerInspectorSummaryMarkdown` copies the winning offer label, leftover buyer and unit counts, and residual coverage. It is organizer-private. Buyer identities stay out.
 
-`filterOfferIdsHidingUnwinnable` returns offer ids that currently qualify when hideUnwinnable is true, or every offer id when it is false. It is display-only. Matching is unchanged.
+`filterOfferIdsHidingUnwinnable` returns offer ids that currently qualify when hideUnwinnable is true, or every offer id when it is false. It is display-only. Matching is unchanged. While editing an offer or quantity tier, results follow the active filters immediately. The focused editor stays visible until the field commits.
 
 `filterOfferIdsHidingZeroRemainingCapacity` returns offer ids whose remaining capacity after the winner is greater than zero when hideZeroRemaining is true, omitting fully filled offers and unwinnable offers already allocated to a winner. When hideZeroRemaining is false, every offer id is returned. It is display-only. Matching is unchanged. Distinct from `filterOfferIdsHidingUnwinnable`.
 

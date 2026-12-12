@@ -1461,7 +1461,7 @@ function renderEntryCapWarning() {
     : "This room is at the local matching cap of 40 offers. That bound keeps the exact allocator responsive. It is not a server quota.";
 }
 
-function applyOfferFulfillmentFilter() {
+function applyOfferFulfillmentFilter(activeEditor = null) {
   let visibleIds;
   try {
     visibleIds = new Set(filterOfferIdsByFulfillment(scenario, offerFulfillmentFilter));
@@ -1493,11 +1493,11 @@ function applyOfferFulfillmentFilter() {
     }
   }
   elements.offerRows.querySelectorAll("tr[data-id]").forEach((row) => {
-    row.hidden = !visibleIds.has(row.dataset.id);
+    row.hidden = !visibleIds.has(row.dataset.id) && !row.contains(activeEditor);
   });
   const editors = [...elements.tierEditors.querySelectorAll("fieldset")];
   scenario.offers.forEach((offer, index) => {
-    if (editors[index]) editors[index].hidden = !visibleIds.has(offer.id);
+    if (editors[index]) editors[index].hidden = !visibleIds.has(offer.id) && !editors[index].contains(activeEditor);
   });
   elements.merchantResults?.querySelectorAll("tr[data-id]").forEach((row) => {
     row.hidden = !visibleIds.has(row.dataset.id);
@@ -1800,6 +1800,10 @@ function renderBuyerRow(entry) {
   return row;
 }
 
+function commitOfferFilters() {
+  if (!invalidDraft) applyOfferFulfillmentFilter();
+}
+
 function renderOfferRow(entry) {
   const row = elements.offerTemplate.content.firstElementChild.cloneNode(true);
   row.dataset.id = entry.id;
@@ -1807,6 +1811,7 @@ function renderOfferRow(entry) {
   row.querySelectorAll("[data-field]").forEach((input) => {
     const field = input.dataset.field;
     input.value = entry[field] ?? (field === "fulfillment" ? "shipping" : "");
+    input.addEventListener("change", commitOfferFilters);
     input.addEventListener("input", () => {
       const target = scenario.offers.find((offer) => offer.id === row.dataset.id);
       target[field] = input.value;
@@ -1850,6 +1855,7 @@ function renderTierEditors() {
         input.max = field === "minimumUnits" ? "5000" : "1000000";
         input.step = field === "minimumUnits" ? "1" : "0.01";
         input.value = tier[field];
+        input.addEventListener("change", commitOfferFilters);
         input.addEventListener("input", () => {
           scenario.offers.find(({ id }) => id === entry.id).tiers[index][field] = input.value;
           refresh();
@@ -2175,7 +2181,9 @@ function renderResults(market) {
     addCell(row, gap.unitsNeeded === null ? gap.reason : `${gap.unitsNeeded} units (${gap.supplierBuyerCount} excluded buyers, ${gap.supplierUnits} units they hold)`);
     return row;
   }));
-  applyOfferFulfillmentFilter();
+  // A partial variant or tier can lock the offer. Filter results immediately,
+  // but let the merchant finish the active field before hiding its editor.
+  applyOfferFulfillmentFilter(document.activeElement);
 }
 
 function renderResidualCoverage(rawScenario) {

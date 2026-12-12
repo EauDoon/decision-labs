@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.6 - 2026-12-12
+
+- Merchants can finish typing an offer or quantity tier while filters are on. The results update as they type and the editor follows the filters when the field commits.
+
 ## 1.11.5 - 2026-12-12
 
 - Buyer fields keep focus through multi-digit edits even when an intermediate value changes which buyers an offer can serve. The display filters take effect when the field commits.
