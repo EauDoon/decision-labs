@@ -167,6 +167,7 @@ let edgeUncoveredLeftover = "all";
 let lastRemovedBuyer = null;
 let saveTimer;
 let importSequence = 0;
+let offerComparisonSequence = 0;
 let scenarioRevision = 0;
 let contingencyRuns = [];
 renderEditor();
@@ -368,6 +369,9 @@ function bindStaticEvents() {
       setStatus("Merchant contingency summary exported. Aggregate deltas only; buyer records are omitted.", true);
     } catch (error) { setStatus(`Contingency export failed: ${messageOf(error)}`); }
   });
+  for (const side of ["left", "right"]) {
+    document.querySelector("#compare-offer-json-" + side).addEventListener("change", clearOfferComparison);
+  }
   document.querySelector("#compare-offer-identity").addEventListener("click", compareOfferIdentityFiles);
   document.querySelector("#heatmap-csv").addEventListener("click", () => {
     try {
@@ -2869,7 +2873,16 @@ async function readRoomJsonFile(file, label) {
   return validateScenario(parsed);
 }
 
+function clearOfferComparison() {
+  offerComparisonSequence++;
+  const output = document.querySelector("#offer-identity-compare");
+  output.hidden = true;
+  output.textContent = "";
+  setStatus("Choose both room files, then compare by offer id.", true);
+}
+
 async function compareOfferIdentityFiles() {
+  const sequence = ++offerComparisonSequence;
   const leftFile = document.querySelector("#compare-offer-json-left")?.files?.[0];
   const rightFile = document.querySelector("#compare-offer-json-right")?.files?.[0];
   const output = document.querySelector("#offer-identity-compare");
@@ -2882,7 +2895,9 @@ async function compareOfferIdentityFiles() {
   }
   try {
     const left = await readRoomJsonFile(leftFile, "Left room JSON");
+    if (sequence !== offerComparisonSequence) return;
     const right = await readRoomJsonFile(rightFile, "Right room JSON");
+    if (sequence !== offerComparisonSequence) return;
     const markdown = createOfferIdentityCompareMarkdown(left, right);
     if (output) {
       output.hidden = false;
@@ -2890,6 +2905,7 @@ async function compareOfferIdentityFiles() {
     }
     setStatus("Compared rooms by offer id. Aggregates and counts only. Missing ids are listed, not zero-filled. The open room was not replaced.", true);
   } catch (error) {
+    if (sequence !== offerComparisonSequence) return;
     if (output) {
       output.hidden = true;
       output.textContent = "";
