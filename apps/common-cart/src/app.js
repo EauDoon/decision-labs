@@ -642,9 +642,12 @@ function bindStaticEvents() {
   document.querySelector("#apply-buyer-sort").addEventListener("click", () => {
     try {
       const mode = document.querySelector("#buyer-sort-mode").value;
-      scenario = applyBuyerSort(scenario, mode);
+      const sorted = applyBuyerSort(scenario, mode);
+      const unchanged = sorted.buyers.every((row, index) => row.id === scenario.buyers[index].id);
       buyerSortPreviewIds = null;
+      scenario = sorted;
       renderEditor();
+      if (unchanged) return setStatus("Buyer list is already in this order. No undo step added.", true);
       refresh();
       setStatus("Buyer list order applied. Undo restores the previous saved order. IDs are unchanged.", true);
     } catch (error) {
@@ -671,9 +674,12 @@ function bindStaticEvents() {
   document.querySelector("#apply-offer-sort").addEventListener("click", () => {
     try {
       const mode = document.querySelector("#offer-sort-mode").value;
-      scenario = applyOfferSort(scenario, mode);
+      const sorted = applyOfferSort(scenario, mode);
+      const unchanged = sorted.offers.every((row, index) => row.id === scenario.offers[index].id);
       offerSortPreviewIds = null;
+      scenario = sorted;
       renderEditor();
+      if (unchanged) return setStatus("Offer list is already in this order. No undo step added.", true);
       refresh();
       setStatus("Offer list order applied. Undo restores the previous saved order. IDs are unchanged.", true);
     } catch (error) {
