@@ -2528,14 +2528,20 @@ function renderDemand(rawScenario) {
     card.className = "demand-card";
     const title = document.createElement("strong");
     title.textContent = group.category;
-    const variants = document.createElement("p");
-    variants.textContent = `Accepted variants: ${group.variants.join(", ")}`;
+    const heading = document.createElement("p");
+    heading.textContent = `Accepted variants (${group.variants.length})`;
+    const variants = document.createElement("ul");
+    for (const name of group.variants) {
+      const item = document.createElement("li");
+      item.textContent = name;
+      variants.append(item);
+    }
     const list = document.createElement("dl");
     appendDetail(list, "Buyers", group.buyerCount);
     appendDetail(list, "Units", group.units);
     appendDetail(list, "Ceiling range", `${formatter.format(group.priceFloor)} to ${formatter.format(group.priceCeiling)}`);
     appendDetail(list, "Delivery range", `${group.earliestDelivery} to ${group.latestDelivery} days`);
-    card.append(title, variants, list);
+    card.append(title, heading, variants, list);
     return card;
   });
   elements.demandGroups.replaceChildren(...cards);
