@@ -10,6 +10,12 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.15.17] - 2026-12-12
+
+### Fixed
+
+- Common Cart 1.11.17 restores the correct sort preview when you finish fixing an invalid room.
+
 ## [2.15.16] - 2026-12-12
 
 ### Fixed
@@ -391,6 +397,7 @@ Common Cart 1.8.0, The Smallest Agreement 1.7.0 and Weekend Gap 1.9.0.
   contact that CODEOWNERS does not list.
 
 [2.11.0]: docs/RECHECK_AMENDMENTS.md
+[2.15.17]: apps/common-cart/MODEL.md
 [2.15.7]: apps/common-cart/MODEL.md
 [2.15.6]: apps/common-cart/MODEL.md
 [2.15.5]: apps/common-cart/MODEL.md
