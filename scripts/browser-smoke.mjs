@@ -507,22 +507,46 @@ try {
           await page.locator('#buyer-tab').click();
 
           // Reordering an active preview waits for a committed edit and leaves saved order alone.
-          for (const [kind, field, id, value, expectedOrder] of [
+          for (const [kind, field, id, value, expectedOrder, blockedBy] of [
             ['buyer', 'label', 'B01', 'ZZZ', ['B02', 'B03', 'B04', 'B05', 'B01']],
             ['buyer', 'quantity', 'B01', '7', ['B01', 'B03', 'B02', 'B05', 'B04']],
             ['offer', 'unitPrice', 'O01', '10', ['O01', 'O03', 'O02']],
             ['offer', 'capacity', 'O02', '40', ['O02', 'O03', 'O01']],
+            ['buyer', 'label', 'B01', 'ZZZ', ['B02', 'B03', 'B04', 'B05', 'B01'], 'buyer'],
+            ['offer', 'unitPrice', 'O01', '10', ['O01', 'O03', 'O02'], 'buyer'],
+            ['buyer', 'quantity', 'B01', '7', ['B01', 'B03', 'B02', 'B05', 'B04'], 'offer'],
+            ['offer', 'capacity', 'O02', '40', ['O02', 'O03', 'O01'], 'offer'],
           ]) {
             await page.locator('[data-preset="neighbourhood"]').click();
             await page.locator(kind === 'buyer' ? '#buyer-tab' : '#merchant-tab').click();
             await page.locator('#' + kind + '-sort-mode').selectOption(field);
             await page.locator('#preview-' + kind + '-sort').press('Enter');
             const initialOrder = await order(kind);
+            const tab = table => page.locator(table === 'buyer' ? '#buyer-tab' : '#merchant-tab').click();
+            let category;
+            let previousCategory;
+            if (blockedBy) {
+              await tab(blockedBy);
+              category = page.locator('#' + blockedBy + '-rows [data-field="category"]').first();
+              previousCategory = await category.inputValue();
+              await category.fill('');
+              await category.press('Tab');
+              await tab(kind);
+            }
             const input = page.locator('#' + kind + '-rows [data-id="' + id + '"] [data-field="' + field + '"]');
             await input.fill(value);
             assert.equal(await input.evaluate(el => document.activeElement === el), true);
             assert.deepEqual(await order(kind), initialOrder);
             await input.press('Tab');
+            if (blockedBy) {
+              assert.match(await page.locator('#save-state').textContent(), /Invalid/);
+              assert.deepEqual(await order(kind), initialOrder);
+              await tab(blockedBy);
+              await category.fill(previousCategory);
+              if (blockedBy === kind) assert.deepEqual(await order(kind), initialOrder);
+              await category.press('Tab');
+              await tab(kind);
+            }
             assert.deepEqual(await order(kind), expectedOrder);
             const edited = await exportJson(page, item.export);
             assert.deepEqual(edited[kind + 's'].map(row => row.id), example[kind + 's'].map(row => row.id));
