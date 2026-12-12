@@ -534,8 +534,7 @@ function bindStaticEvents() {
       buyerSortPreviewIds = null;
       renderEditor();
       refresh();
-      setStatus("Last removed buyer restored. Undo returns to the list without that buyer.", true);
-      elements.buyerRows.querySelector(`[data-id="${lastRemovedBuyer.id}"] input`)?.focus();
+      focusNewEntry(elements.buyerRows, "Last removed buyer restored. Undo returns to the list without that buyer.");
     } catch (error) {
       setStatus(messageOf(error));
     }
@@ -556,7 +555,7 @@ function bindStaticEvents() {
     buyerSortPreviewIds = null;
     renderEditor();
     refresh();
-    elements.buyerRows.lastElementChild?.querySelector("input")?.focus();
+    focusNewEntry(elements.buyerRows);
   });
 
   document.querySelector("#restore-neighbourhood").addEventListener("click", () => {
@@ -605,7 +604,7 @@ function bindStaticEvents() {
     offerSortPreviewIds = null;
     renderEditor();
     refresh();
-    elements.offerRows.lastElementChild?.querySelector("input")?.focus();
+    focusNewEntry(elements.offerRows);
   });
 
   document.querySelector("#import-button").addEventListener("click", () => elements.importFile.click());
@@ -1461,6 +1460,35 @@ function renderEntryCapWarning() {
     : "This room is at the local matching cap of 40 offers. That bound keeps the exact allocator responsive. It is not a server quota.";
 }
 
+// An appended row can start outside the current filters. Keep its editor
+// reachable through the first visit without changing the saved filters.
+function focusNewEntry(body, message = "") {
+  const row = body.lastElementChild;
+  if (row.hidden) {
+    const applyFilters = body === elements.buyerRows ? applyBuyerDisplayFilters : applyOfferFulfillmentFilter;
+    row.dataset.editingNew = "true";
+    applyFilters();
+    row.addEventListener("focusout", function finish(event) {
+      if (row.contains(event.relatedTarget)) return;
+      row.removeEventListener("focusout", finish);
+      delete row.dataset.editingNew;
+      if (!invalidDraft) applyFilters();
+    });
+    message = [message, "This row is outside your filters. It stays visible until you leave it."].filter(Boolean).join(" ");
+  }
+  row.querySelector("input").focus();
+  if (message && !invalidDraft) setStatus(message, true);
+}
+
+function filterEditorRows(body, visibleIds, activeEditor = null) {
+  let shown = 0;
+  body.querySelectorAll("tr[data-id]").forEach((row) => {
+    row.hidden = !visibleIds.has(row.dataset.id) && !row.dataset.editingNew && !row.contains(activeEditor);
+    if (!row.hidden) shown++;
+  });
+  return shown;
+}
+
 function applyOfferFulfillmentFilter(activeEditor = null) {
   let visibleIds;
   try {
@@ -1492,9 +1520,7 @@ function applyOfferFulfillmentFilter(activeEditor = null) {
       visibleIds = new Set();
     }
   }
-  elements.offerRows.querySelectorAll("tr[data-id]").forEach((row) => {
-    row.hidden = !visibleIds.has(row.dataset.id) && !row.contains(activeEditor);
-  });
+  const shown = filterEditorRows(elements.offerRows, visibleIds, activeEditor);
   const editors = [...elements.tierEditors.querySelectorAll("fieldset")];
   scenario.offers.forEach((offer, index) => {
     if (editors[index]) editors[index].hidden = !visibleIds.has(offer.id) && !editors[index].contains(activeEditor);
@@ -1519,10 +1545,10 @@ function applyOfferFulfillmentFilter(activeEditor = null) {
   if (restorePositiveRemaining) restorePositiveRemaining.disabled = !hideOffersWithRemainingCapacity;
   const note = document.querySelector("#offer-filter-note");
   if (!note) return;
-  const hiddenCount = scenario.offers.length - visibleIds.size;
+  const hiddenCount = scenario.offers.length - shown;
   note.textContent = hiddenCount === 0
     ? "The filter hides rows on screen. Saved offers and matching stay unchanged. Merchant views still show counts only."
-    : `Showing ${visibleIds.size} of ${scenario.offers.length} offers. Hidden rows stay in the room and still match. Merchant views still show counts only.`;
+    : `Showing ${shown} of ${scenario.offers.length} offers. Hidden rows stay in the room and still match. Merchant views still show counts only.`;
 }
 
 function populateBuyerVariantFilter() {
@@ -1715,15 +1741,13 @@ function applyBuyerDisplayFilters() {
       visibleIds = new Set();
     }
   }
-  elements.buyerRows.querySelectorAll("tr[data-id]").forEach((row) => {
-    row.hidden = !visibleIds.has(row.dataset.id);
-  });
+  const shown = filterEditorRows(elements.buyerRows, visibleIds);
   const note = document.querySelector("#buyer-variant-filter-note");
   if (!note) return;
-  const hiddenCount = scenario.buyers.length - visibleIds.size;
+  const hiddenCount = scenario.buyers.length - shown;
   note.textContent = hiddenCount === 0
     ? "The filter hides rows on screen. Saved buyers and matching stay unchanged. Merchant views still show counts only."
-    : `Showing ${visibleIds.size} of ${scenario.buyers.length} buyers. Hidden rows stay in the room and still match. Merchant views still show counts only.`;
+    : `Showing ${shown} of ${scenario.buyers.length} buyers. Hidden rows stay in the room and still match. Merchant views still show counts only.`;
 }
 
 function buyerDisplayLabel(buyer) {
@@ -2096,8 +2120,7 @@ function addDuplicateAction(row, kind, entry) {
       scenario = duplicateEntry(scenario, kind, entry.id);
       renderEditor(); refresh();
       const body = kind === "buyers" ? elements.buyerRows : elements.offerRows;
-      body.lastElementChild.querySelector("input").focus();
-      setStatus("Independent copy added. Edit its constraints to test an alternative.", true);
+      focusNewEntry(body, "Independent copy added. Edit its constraints to test an alternative.");
     } catch (error) { setStatus(messageOf(error)); }
   });
   row.lastElementChild.append(button);
@@ -2113,8 +2136,7 @@ function addDuplicateAction(row, kind, entry) {
       inspectedOfferId = scenario.offers.at(-1).id;
       renderEditor();
       refresh();
-      elements.offerRows.lastElementChild.querySelector("input").focus();
-      setStatus("Copied this offer as a new tier set. The extra band is a planning draft, not a merchant quote.", true);
+      focusNewEntry(elements.offerRows, "Copied this offer as a new tier set. The extra band is a planning draft, not a merchant quote.");
     } catch (error) { setStatus(messageOf(error)); }
   });
   row.lastElementChild.append(tierSet);
@@ -2129,8 +2151,7 @@ function addDuplicateAction(row, kind, entry) {
       inspectedOfferId = scenario.offers.at(-1).id;
       renderEditor();
       refresh();
-      elements.offerRows.lastElementChild.querySelector("input").focus();
-      setStatus("Copied this offer as a pickup clone. Shipping is 0. This is a planning draft, not a merchant quote.", true);
+      focusNewEntry(elements.offerRows, "Copied this offer as a pickup clone. Shipping is 0. This is a planning draft, not a merchant quote.");
     } catch (error) { setStatus(messageOf(error)); }
   });
   row.lastElementChild.append(pickup);
