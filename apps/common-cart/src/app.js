@@ -1777,13 +1777,11 @@ function renderBuyerRow(entry) {
         : input.value;
       refresh();
     });
-    if (field === "allowedVariants") {
-      input.addEventListener("change", () => {
-        if (invalidDraft) return;
-        populateBuyerVariantFilter();
-        applyBuyerDisplayFilters();
-      });
-    }
+    input.addEventListener("change", () => {
+      if (invalidDraft) return;
+      if (field === "allowedVariants") populateBuyerVariantFilter();
+      applyBuyerDisplayFilters();
+    });
   });
   row.querySelector(".remove-row").addEventListener("click", () => {
     const index = scenario.buyers.findIndex(({ id }) => id === row.dataset.id);
@@ -1906,9 +1904,9 @@ function refresh() {
     const market = evaluateMarket(scenario);
     scenario = market.scenario;
     if (window.location.hash.startsWith("#scenario=")) window.history.replaceState(null, "", window.location.pathname + window.location.search);
-    // Filtering mid-name can hide the row and send later keystrokes to shortcuts.
-    const deferBuyerFilters = document.activeElement?.dataset?.field === "allowedVariants";
-    if (invalidDraft && !deferBuyerFilters) populateBuyerVariantFilter();
+    // An unfinished name or number can temporarily disqualify the focused buyer.
+    const deferBuyerFilters = document.activeElement?.matches?.("#buyer-rows [data-field]");
+    if (invalidDraft && document.activeElement?.dataset?.field !== "allowedVariants") populateBuyerVariantFilter();
     invalidDraft = false;
     history.record(scenario);
     updateHistoryButtons();

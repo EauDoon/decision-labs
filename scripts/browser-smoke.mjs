@@ -241,6 +241,30 @@ try {
         await variants.fill('Light, Dark');
         compound.buyers[0].allowedVariants = ['Light', 'Dark'];
         assert.deepEqual(await exportJson(page, item.export), compound, 'ordinary lists remain editable');
+
+        const single = structuredClone(saved);
+        single.buyers = single.buyers.slice(0, 1);
+        single.offers = single.offers.slice(0, 1);
+        single.offers[0].minimumUnits = 2;
+        await page.locator(item.import).setInputFiles({ name: 'single.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(single)) });
+        await page.waitForFunction(() => document.querySelectorAll('#buyer-rows tr[data-id]').length === 1);
+        const hideUnserved = page.locator('#hide-unserved-buyers');
+        await hideUnserved.check();
+        const quantity = page.locator('#buyer-rows [data-field="quantity"]');
+        await quantity.focus();
+        await quantity.selectText();
+        await page.keyboard.type('12');
+        assert.equal(await quantity.inputValue(), '12');
+        assert.ok(await quantity.evaluate(input => document.activeElement === input));
+        await quantity.press('Tab');
+        single.buyers[0].quantity = 12;
+        assert.deepEqual(await exportJson(page, item.export), single);
+        await quantity.fill('1');
+        assert.ok(await quantity.isVisible());
+        await quantity.press('Tab');
+        assert.ok(await quantity.isHidden());
+        await hideUnserved.uncheck();
+        assert.equal(await quantity.inputValue(), '1');
       }
       if (mode === 'storage-unavailable') {
         await edit(page, item, item.value);
