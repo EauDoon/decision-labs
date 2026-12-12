@@ -1733,6 +1733,23 @@ function buyerDisplayLabel(buyer) {
   return `Buyer ${index + 1}`;
 }
 
+// Keep compound names editable without changing the scenario or CSV formats.
+function formatVariantList(names) {
+  return names.map(name => name.replaceAll("\\", "\\\\").replaceAll(",", "\\,")
+    .replaceAll("\n", "\\n").replaceAll("\r", "\\r")).join(", ");
+}
+
+function parseVariantList(text) {
+  const names = [""];
+  const escapes = new Map([["\\", "\\"], [",", ","], ["n", "\n"], ["r", "\r"]]);
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === ",") names.push("");
+    else if (text[i] === "\\" && escapes.has(text[i + 1])) names[names.length - 1] += escapes.get(text[++i]);
+    else names[names.length - 1] += text[i];
+  }
+  return names.map(name => name.trim()).filter(Boolean);
+}
+
 function renderBuyerRow(entry) {
   const row = elements.buyerTemplate.content.firstElementChild.cloneNode(true);
   row.dataset.id = entry.id;
@@ -1740,7 +1757,7 @@ function renderBuyerRow(entry) {
   row.querySelectorAll("[data-field]").forEach((input) => {
     const field = input.dataset.field;
     input.value = field === "allowedVariants"
-      ? entry[field].join(", ")
+      ? formatVariantList(entry[field])
       : field === "label" && screenshotMode
         ? buyerDisplayLabel(entry)
         : entry[field] ?? "";
@@ -1757,7 +1774,7 @@ function renderBuyerRow(entry) {
         return;
       }
       target[field] = field === "allowedVariants"
-        ? input.value.split(",").map((value) => value.trim()).filter(Boolean)
+        ? parseVariantList(input.value)
         : input.value;
       refresh();
     });

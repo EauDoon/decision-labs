@@ -398,7 +398,7 @@ SOFTWARE.
           <p>This room has no buyers. There is no demand to match, so every offer stays locked. Add a buyer, import a CSV, or restore the neighbourhood example. Restore is undoable.</p>
           <button id="restore-neighbourhood" type="button">Restore neighbourhood example</button>
         </div>
-        <p id="variants-help" class="canvas-note print-chrome">Accepted variants are a comma-separated list. At least one name is required. Buyer CSV columns: label, category, quantity, max unit price, latest delivery days, variants, and optional max order total and id. Keep the id column when editing an exported roster. If its header says variants json, keep each cell as a JSON array so names containing commas stay together.</p>
+        <p id="variants-help" class="canvas-note print-chrome">Accepted variants are a comma-separated list. Type <code>Large\, blue, Green</code> for two names, “Large, blue” and “Green”. Use <code>\\</code> for a literal backslash. At least one name is required. Buyer CSV columns: label, category, quantity, max unit price, latest delivery days, variants, and optional max order total and id. Keep the id column when editing an exported roster. If its header says variants json, keep each cell as a JSON array so names containing commas stay together.</p>
         <div class="snapshot-bar print-chrome" aria-label="Paste buyers from a spreadsheet">
           <label>Paste buyer CSV or TSV
             <textarea id="paste-buyers" rows="6" spellcheck="false" aria-describedby="paste-buyers-help" placeholder="label, category, quantity, max unit price, latest delivery days, variants"></textarea>
@@ -831,7 +831,7 @@ SOFTWARE.
       <td data-label="Max item price"><input data-field="maxUnitPrice" type="number" min="0" max="1000000" step="0.01" aria-label="Buyer maximum unit price"></td>
       <td data-label="Max order total"><input data-field="maxOrderTotal" type="number" min="0" max="5001000000" step="0.01" aria-label="Buyer maximum order total including shipping" placeholder="No limit"></td>
       <td data-label="Delivery by"><span class="unit-input"><input data-field="latestDeliveryDays" type="number" min="0" max="365" step="1" aria-label="Latest delivery in days"><span>days</span></span></td>
-      <td data-label="Variants"><input data-field="allowedVariants" maxlength="300" placeholder="Medium roast, Dark roast" aria-label="Allowed variants, comma separated" aria-describedby="variants-help"></td>
+      <td data-label="Variants"><input data-field="allowedVariants" maxlength="1462" placeholder="Medium roast, Dark roast" aria-label="Allowed variants, comma separated" aria-describedby="variants-help"></td>
       <td><button class="icon-button remove-row" type="button" aria-label="Remove buyer">×</button></td>
     </tr>
   </template>

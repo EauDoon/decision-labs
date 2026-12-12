@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.1 - 2026-12-12
+
+- Editing an imported buyer now keeps commas inside variant names. Use a backslash before a comma to enter one inside a name.
+
 ## 1.11.0 - 2026-12-11
 
 - Organizer roster exports preserve variant names containing commas. Spreadsheet reimport now keeps their exact offer matches.

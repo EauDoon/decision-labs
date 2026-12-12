@@ -12,6 +12,8 @@ Each buyer supplies:
 - a latest delivery time in days; and
 - one or more accepted variants.
 
+In the buyer editor, commas separate names. Use `\,` inside a name, `\\` for a backslash, and `\n` or `\r` for line breaks. These escapes apply only to the single-line editor. JSON stores the original names and CSV keeps its own column format.
+
 Each merchant offer supplies:
 
 - one product category and variant;
