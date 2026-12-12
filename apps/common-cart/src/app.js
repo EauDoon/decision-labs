@@ -1460,20 +1460,25 @@ function renderEntryCapWarning() {
     : "This room is at the local matching cap of 40 offers. That bound keeps the exact allocator responsive. It is not a server quota.";
 }
 
-// An appended row can start outside the current filters. Keep its editor
-// reachable through the first visit without changing the saved filters.
+// A new entry or tier can fall outside the filters as soon as it is added.
+// Keep just that editor available through the first keyboard visit.
+function keepNewEditorVisible(editor, applyFilters) {
+  if (!editor.hidden) return false;
+  editor.dataset.editingNew = "true";
+  applyFilters();
+  editor.addEventListener("focusout", function finish(event) {
+    if (editor.contains(event.relatedTarget)) return;
+    editor.removeEventListener("focusout", finish);
+    delete editor.dataset.editingNew;
+    if (!invalidDraft) applyFilters();
+  });
+  return true;
+}
+
 function focusNewEntry(body, message = "") {
   const row = body.lastElementChild;
-  if (row.hidden) {
-    const applyFilters = body === elements.buyerRows ? applyBuyerDisplayFilters : applyOfferFulfillmentFilter;
-    row.dataset.editingNew = "true";
-    applyFilters();
-    row.addEventListener("focusout", function finish(event) {
-      if (row.contains(event.relatedTarget)) return;
-      row.removeEventListener("focusout", finish);
-      delete row.dataset.editingNew;
-      if (!invalidDraft) applyFilters();
-    });
+  const applyFilters = body === elements.buyerRows ? applyBuyerDisplayFilters : applyOfferFulfillmentFilter;
+  if (keepNewEditorVisible(row, applyFilters)) {
     message = [message, "This row is outside your filters. It stays visible until you leave it."].filter(Boolean).join(" ");
   }
   row.querySelector("input").focus();
@@ -1523,7 +1528,8 @@ function applyOfferFulfillmentFilter(activeEditor = null) {
   const shown = filterEditorRows(elements.offerRows, visibleIds, activeEditor);
   const editors = [...elements.tierEditors.querySelectorAll("fieldset")];
   scenario.offers.forEach((offer, index) => {
-    if (editors[index]) editors[index].hidden = !visibleIds.has(offer.id) && !editors[index].contains(activeEditor);
+    const editor = editors[index];
+    if (editor) editor.hidden = !visibleIds.has(offer.id) && !editor.dataset.editingNew && !editor.contains(activeEditor);
   });
   elements.merchantResults?.querySelectorAll("tr[data-id]").forEach((row) => {
     row.hidden = !visibleIds.has(row.dataset.id);
@@ -1875,8 +1881,23 @@ function renderOfferRow(entry) {
   return row;
 }
 
+function focusAfterTierRemoval(offerIndex, tierIndex) {
+  const cards = [...elements.tierEditors.querySelectorAll("fieldset")];
+  const card = cards[offerIndex];
+  if (!card.hidden) {
+    const tiers = card.querySelectorAll(".tier-input-row");
+    const target = tiers[tierIndex] ?? tiers[tierIndex - 1];
+    (target?.querySelector("input") ?? card.lastElementChild).focus();
+    return;
+  }
+  // Removing a discount can make the entire offer disappear under a filter.
+  const neighbor = cards.slice(offerIndex + 1).find(item => !item.hidden)
+    ?? cards.slice(0, offerIndex).reverse().find(item => !item.hidden);
+  (neighbor?.querySelector("input, button:enabled") ?? document.querySelector("#offer-fulfillment-filter")).focus();
+}
+
 function renderTierEditors() {
-  elements.tierEditors.replaceChildren(...scenario.offers.map((entry) => {
+  elements.tierEditors.replaceChildren(...scenario.offers.map((entry, offerIndex) => {
     const card = document.createElement("fieldset");
     card.className = "tier-editor";
     const legend = document.createElement("legend");
@@ -1910,6 +1931,7 @@ function renderTierEditors() {
         scenario.offers.find(({ id }) => id === entry.id).tiers.splice(index, 1);
         renderTierEditors();
         refresh();
+        focusAfterTierRemoval(offerIndex, index);
       });
       row.append(remove);
       card.append(row);
@@ -1927,10 +1949,13 @@ function renderTierEditors() {
       }
       target.tiers ??= [];
       target.tiers.push({ minimumUnits: Number(previous.minimumUnits) + 1, unitPrice: Math.floor(Number(previous.unitPrice) * 50) / 100 });
-      const offerIndex = scenario.offers.indexOf(target);
       renderTierEditors();
       refresh();
-      elements.tierEditors.querySelectorAll("fieldset")[offerIndex]?.querySelector(".tier-input-row:last-of-type input")?.focus();
+      const editor = elements.tierEditors.querySelectorAll("fieldset")[offerIndex];
+      if (keepNewEditorVisible(editor, applyOfferFulfillmentFilter)) {
+        setStatus("This offer is outside your filters. Its tiers stay visible until you leave the editor.", true);
+      }
+      editor.querySelector(".tier-input-row:last-of-type input").focus();
     });
     card.append(add);
     return card;

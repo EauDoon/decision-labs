@@ -280,12 +280,45 @@ try {
         await variant.press('Tab');
         single.offers[0].variant = 'Dark roast';
         assert.deepEqual(await exportJson(page, item.export), single);
+        const tiers = page.locator('#tier-editors .tier-input-row');
+        const addTier = page.locator('#tier-editors').getByRole('button', { name: /Add price tier/ });
+        for (let i = 0; i < 3; i++) await addTier.press('Enter');
+        await tiers.nth(1).getByRole('button').press('Enter');
+        assert.equal(await tiers.locator('input:focus').inputValue(), '5');
+        await tiers.last().getByRole('button').press('Enter');
+        assert.equal(await tiers.locator('input:focus').inputValue(), '3');
+        await tiers.first().getByRole('button').press('Enter');
+        assert.ok(await addTier.evaluate(button => button === document.activeElement));
+        single.offers[0].tiers = [];
+        assert.deepEqual(await exportJson(page, item.export), single);
         await variant.fill('Mint');
         assert.ok(await variant.isVisible());
         await variant.press('Tab');
         assert.ok(await variant.isHidden());
         await hideLocked.uncheck();
         assert.equal(await variant.inputValue(), 'Mint');
+
+        // The discount fills capacity, then removing it makes the offer ineligible.
+        const capped = structuredClone(single);
+        capped.buyers[0].maxUnitPrice = 20;
+        Object.assign(capped.offers[0], { minimumUnits: 1, capacity: 2, unitPrice: 26, shippingPerBuyer: 0 });
+        await page.locator(item.import).setInputFiles({ name: 'tiers.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(capped)) });
+        await page.waitForFunction(() => document.querySelector('#offer-rows [data-field="capacity"]').value === '2');
+        await page.locator('#merchant-tab').click();
+        const hideFull = page.locator('#hide-zero-remaining-capacity-offers');
+        await hideFull.check();
+        await addTier.press('Enter');
+        assert.equal(await tiers.locator('input:focus').inputValue(), '2');
+        await page.keyboard.press('Tab');
+        assert.equal(await tiers.locator('input:focus').inputValue(), '13');
+        await hideFull.focus();
+        assert.ok(await tiers.isHidden());
+        await hideFull.uncheck();
+        await hideLocked.check();
+        await tiers.getByRole('button').press('Enter');
+        assert.ok(await page.locator('#offer-fulfillment-filter:focus').count());
+        await hideLocked.uncheck();
+        assert.deepEqual(await exportJson(page, item.export), capped);
         await page.locator('#buyer-tab').click();
 
         const filtered = structuredClone(saved);
