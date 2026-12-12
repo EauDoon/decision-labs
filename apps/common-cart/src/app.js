@@ -1475,18 +1475,22 @@ function renderEntryCapWarning() {
     : "This room is at the local matching cap of 40 offers. That bound keeps the exact allocator responsive. It is not a server quota.";
 }
 
-// A new entry or tier can fall outside the filters as soon as it is added.
-// Keep just that editor available through the first keyboard visit.
-function keepNewEditorVisible(editor, applyFilters) {
-  if (!editor.hidden) return false;
-  editor.dataset.editingNew = "true";
-  applyFilters();
+// Keep a filtered editor available until focus leaves the entire row or tier.
+function keepEditorUntilExit(editor, applyFilters) {
+  if (editor.dataset.keepVisible) return;
+  editor.dataset.keepVisible = "true";
   editor.addEventListener("focusout", function finish(event) {
     if (editor.contains(event.relatedTarget)) return;
     editor.removeEventListener("focusout", finish);
-    delete editor.dataset.editingNew;
+    delete editor.dataset.keepVisible;
     if (!invalidDraft) applyFilters();
   });
+}
+
+function keepNewEditorVisible(editor, applyFilters) {
+  if (!editor.hidden) return false;
+  keepEditorUntilExit(editor, applyFilters);
+  applyFilters();
   return true;
 }
 
@@ -1503,7 +1507,7 @@ function focusNewEntry(body, message = "") {
 function filterEditorRows(body, visibleIds, activeEditor = null) {
   let shown = 0;
   body.querySelectorAll("tr[data-id]").forEach((row) => {
-    row.hidden = !visibleIds.has(row.dataset.id) && !row.dataset.editingNew && !row.contains(activeEditor);
+    row.hidden = !visibleIds.has(row.dataset.id) && !row.dataset.keepVisible && !row.contains(activeEditor);
     if (!row.hidden) shown++;
   });
   return shown;
@@ -1544,7 +1548,7 @@ function applyOfferFulfillmentFilter(activeEditor = null) {
   const editors = [...elements.tierEditors.querySelectorAll("fieldset")];
   scenario.offers.forEach((offer, index) => {
     const editor = editors[index];
-    if (editor) editor.hidden = !visibleIds.has(offer.id) && !editor.dataset.editingNew && !editor.contains(activeEditor);
+    if (editor) editor.hidden = !visibleIds.has(offer.id) && !editor.dataset.keepVisible && !editor.contains(activeEditor);
   });
   elements.merchantResults?.querySelectorAll("tr[data-id]").forEach((row) => {
     row.hidden = !visibleIds.has(row.dataset.id);
@@ -1888,8 +1892,12 @@ function renderBuyerRow(entry) {
   return row;
 }
 
-function commitOfferFilters() {
+function commitOfferFilters(event) {
   if (invalidDraft) return;
+  // A select commits on each arrow key. Let the merchant reverse the choice in place.
+  if (event.target.dataset.field === "fulfillment" && document.activeElement === event.target) {
+    keepEditorUntilExit(event.target.closest("tr"), applyOfferFulfillmentFilter);
+  }
   refreshOfferPreview();
   applyOfferFulfillmentFilter();
 }
