@@ -287,6 +287,31 @@ try {
         await hideLocked.uncheck();
         assert.equal(await variant.inputValue(), 'Mint');
         await page.locator('#buyer-tab').click();
+
+        const filtered = structuredClone(saved);
+        filtered.buyers = filtered.buyers.slice(0, 3);
+        filtered.offers = filtered.offers.slice(0, 3);
+        filtered.offers[1].fulfillment = 'pickup';
+        await page.locator(item.import).setInputFiles({ name: 'filtered.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(filtered)) });
+        await page.waitForFunction(() => document.querySelectorAll('#buyer-rows tr[data-id]').length === 3);
+        await filter.selectOption('Dark roast');
+        await page.locator('#preview-buyer-sort').click();
+        await page.locator('#buyer-rows [data-id="B01"] .remove-row').press('Enter');
+        assert.ok(await page.locator('#buyer-rows [data-id="B03"] input:focus').count());
+        filtered.buyers.shift();
+        await page.locator('#merchant-tab').click();
+        const fulfillment = page.locator('#offer-fulfillment-filter');
+        await fulfillment.selectOption('shipping');
+        await page.locator('#preview-offer-sort').click();
+        await page.locator('#offer-rows [data-id="O01"] .remove-row').press('Enter');
+        assert.ok(await page.locator('#offer-rows [data-id="O03"] input:focus').count());
+        await page.locator('#offer-rows [data-id="O03"] .remove-row').press('Enter');
+        assert.ok(await fulfillment.evaluate(input => input === document.activeElement));
+        await fulfillment.selectOption('all');
+        filtered.offers = [filtered.offers[1]];
+        assert.deepEqual(await exportJson(page, item.export), filtered);
+        await page.locator('#buyer-tab').click();
+        await filter.selectOption('');
       }
       if (mode === 'storage-unavailable') {
         await edit(page, item, item.value);
