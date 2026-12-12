@@ -265,6 +265,28 @@ try {
         assert.ok(await quantity.isHidden());
         await hideUnserved.uncheck();
         assert.equal(await quantity.inputValue(), '1');
+
+        await quantity.fill('2');
+        single.buyers[0].quantity = 2;
+        await page.locator('#merchant-tab').click();
+        const hideLocked = page.locator('#hide-unwinnable-offers');
+        await hideLocked.check();
+        const variant = page.locator('#offer-rows [data-field="variant"]');
+        await variant.focus();
+        await variant.selectText();
+        await page.keyboard.type('Dark roast');
+        assert.equal(await variant.inputValue(), 'Dark roast');
+        assert.ok(await variant.evaluate(input => document.activeElement === input));
+        await variant.press('Tab');
+        single.offers[0].variant = 'Dark roast';
+        assert.deepEqual(await exportJson(page, item.export), single);
+        await variant.fill('Mint');
+        assert.ok(await variant.isVisible());
+        await variant.press('Tab');
+        assert.ok(await variant.isHidden());
+        await hideLocked.uncheck();
+        assert.equal(await variant.inputValue(), 'Mint');
+        await page.locator('#buyer-tab').click();
       }
       if (mode === 'storage-unavailable') {
         await edit(page, item, item.value);
