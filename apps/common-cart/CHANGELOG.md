@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.15 - 2026-12-12
+
+- Replacing either room file clears the previous offer comparison. A slower read of an earlier selection can no longer replace the latest report or its status.
+
 ## 1.11.14 - 2026-12-12
 
 - Applying a buyer or offer sort that already matches the saved order keeps the current review and experiments available. The status explains that no undo step was added.
