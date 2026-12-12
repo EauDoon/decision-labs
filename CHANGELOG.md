@@ -10,6 +10,12 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.15.14] - 2026-12-12
+
+### Fixed
+
+- Common Cart 1.11.14 keeps reviews available when applying an unchanged sort order.
+
 ## [2.15.13] - 2026-12-12
 
 ### Fixed

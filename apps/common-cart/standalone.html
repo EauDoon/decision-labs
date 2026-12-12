@@ -26,7 +26,7 @@ SOFTWARE.
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="generator" content="Common Cart 1.11.13">
+  <meta name="generator" content="Common Cart 1.11.14">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Pool compatible purchase constraints and compare synthetic merchant offers without exposing individual buyer records.">
@@ -6054,9 +6054,12 @@ function bindStaticEvents() {
   document.querySelector("#apply-buyer-sort").addEventListener("click", () => {
     try {
       const mode = document.querySelector("#buyer-sort-mode").value;
-      scenario = applyBuyerSort(scenario, mode);
+      const sorted = applyBuyerSort(scenario, mode);
+      const unchanged = sorted.buyers.every((row, index) => row.id === scenario.buyers[index].id);
       buyerSortPreviewIds = null;
+      scenario = sorted;
       renderEditor();
+      if (unchanged) return setStatus("Buyer list is already in this order. No undo step added.", true);
       refresh();
       setStatus("Buyer list order applied. Undo restores the previous saved order. IDs are unchanged.", true);
     } catch (error) {
@@ -6083,9 +6086,12 @@ function bindStaticEvents() {
   document.querySelector("#apply-offer-sort").addEventListener("click", () => {
     try {
       const mode = document.querySelector("#offer-sort-mode").value;
-      scenario = applyOfferSort(scenario, mode);
+      const sorted = applyOfferSort(scenario, mode);
+      const unchanged = sorted.offers.every((row, index) => row.id === scenario.offers[index].id);
       offerSortPreviewIds = null;
+      scenario = sorted;
       renderEditor();
+      if (unchanged) return setStatus("Offer list is already in this order. No undo step added.", true);
       refresh();
       setStatus("Offer list order applied. Undo restores the previous saved order. IDs are unchanged.", true);
     } catch (error) {
