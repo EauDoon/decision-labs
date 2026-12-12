@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.19 - 2026-12-12
+
+- Changing fulfillment or resetting a first or last buyer filter now announces the number of rows still visible under the other filters.
+
 ## 1.11.18 - 2026-12-12
 
 - Changing an offer between shipping and pickup keeps the fulfillment selector focused. If the filter excludes your new choice, the offer stays visible until you leave its row.
