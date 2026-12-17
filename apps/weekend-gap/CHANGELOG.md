@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.2 - 2026-12-17
+
+### Changed
+
+- Reserve edits and comparisons now reuse the scenario during payout searches. When cash runs out, the search skips to the next scheduled deposit or stops if there is none. Settlement rules are unchanged.
+
 ## 1.9.1 - 2026-11-27
 
 ### Fixed
