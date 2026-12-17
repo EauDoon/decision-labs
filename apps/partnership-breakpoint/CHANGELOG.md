@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.3 - 2026-12-17
+
+### Fixed
+
+- The volume solver no longer discards a feasible result when the search endpoint rounds above capacity or just below an exact demand commitment. A shock just below 100% now preserves the remaining volume within the input limit.
+- Fractional hold proposals show the exact monthly volume used by Apply so a copied value can reproduce the result.
+
 ## 1.9.2 - 2026-11-27
 
 ### Fixed

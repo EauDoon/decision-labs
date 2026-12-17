@@ -182,7 +182,7 @@ Applying a compound case copies its realized volume, shocked fee and participant
 
 ## Volume-to-hold solver
 
-`solveMinimumVolumeToHold(config, participantId)` binary-searches the minimum monthly volume at which that participant holds, with fee, shares, addressable demand, and volume shock held fixed. The search high bound is the monthly volume that reaches `min(addressableVolume, capacity)` after shock, so a capacity breach at a larger volume cannot hide a lower holding volume. If the participant holds at volume 0, the result is 0. If they still fail at that high bound, the result is `impossible` with the failing tests named. This is a solvability result, not a probability. Applying a proposal is an explicit GUI action and changes only `monthlyVolume`.
+`solveMinimumVolumeToHold(config, participantId)` binary-searches the minimum monthly volume at which that participant holds, with fee, shares, addressable demand, and volume shock held fixed. The search targets the smaller of addressable demand and capacity after the shock, subject to the monthly input limit. If conversion back to effective volume rounds above the allowed capacity or just short of the demand cap, the solver checks the adjacent representable monthly volume on the appropriate side. A 100% shock leaves zero effective volume. Smaller shocks retain their remaining volume. If the participant holds at volume 0, the result is 0. If they still fail at that high bound, the result is `impossible` with the failing tests named. This is a solvability result, not a probability. Applying a proposal is an explicit GUI action and changes only `monthlyVolume`.
 
 ## Roster edits
 

@@ -1178,6 +1178,24 @@ test('volume-to-hold previews a floor and requires an explicit apply', async () 
   assert.match(app.notice(), /Resolve invalid inputs before solving a hold volume/);
 });
 
+test('volume preview gives the exact input when a rounded volume would miss the floor', async () => {
+  const app = await workbench();
+  const config = clonePreset('balanced');
+  config.deal.volumeShockPct = 45;
+  config.deal.addressableVolume = 38_800_000;
+  const partner = config.participants[0];
+  Object.assign(partner, { capacity: 19_400_000, fixedMonthlyCost: 500, riskCost: 0,
+    minimumAcceptableProfit: 500, variableCostPerTransaction: 0.6 });
+  config.deal.feePerTransaction = 4;
+  app.import(config);
+  app.click('solve-volume-hold', { participantId: partner.id });
+  const exact = app.markup().match(/Apply uses <code>([^<]+)<\/code> monthly transactions/);
+  assert.ok(exact);
+  assert.ok(Math.abs(Number(exact[1]) - 1000 / 0.55) < 1e-6);
+  app.click('apply-volume-hold');
+  assert.equal(Number(exact[1]), app.saved().deal.monthlyVolume);
+});
+
 test('participant ledger shows capacity utilization as a meter plus text, or unbounded', async () => {
   const app = await workbench();
   assert.match(app.markup(), /<th>Capacity use<\/th>/);
