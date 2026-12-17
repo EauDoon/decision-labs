@@ -10,9 +10,56 @@ import {
   clonePreset,
   effectiveVolume,
   exitVolume,
+  maxMonthlyVolumeForHoldSearch,
   participantShocks,
+  solveMinimumVolumeToHold,
   validateConfiguration,
 } from '../src/model.js';
+
+test('volume search finds a lower hold when the shocked endpoint rounds above capacity', () => {
+  const config = clonePreset('balanced');
+  Object.assign(config.deal, { feePerTransaction: 4, addressableVolume: 38_800_000, volumeShockPct: 45 });
+  const partner = config.participants[0];
+  Object.assign(partner, { capacity: 19_400_000, variableCostPerTransaction: 4 * partner.revenueShare - 1,
+    fixedMonthlyCost: 500, riskCost: 0, minimumAcceptableProfit: 500, minimumCommitment: 0 });
+  const result = solveMinimumVolumeToHold(config, partner.id);
+  assert.equal(result.status, 'possible');
+  // One unit of contribution funds 1,000 units of costs and required profit.
+  assert.ok(Math.abs(result.monthlyVolume - 1000 / 0.55) < 1e-6);
+  const high = maxMonthlyVolumeForHoldSearch(config, partner);
+  assert.ok(effectiveVolume({ ...config.deal, monthlyVolume: high }) <= partner.capacity);
+  config.deal.monthlyVolume = result.monthlyVolume;
+  assert.equal(calculatePartnership(config).participants[0].viable, true);
+  partner.capacity = 999;
+  assert.equal(solveMinimumVolumeToHold(config, partner.id).status, 'impossible');
+});
+
+test('volume search reaches an exact demand commitment even when division rounds down', () => {
+  const config = clonePreset('balanced');
+  Object.assign(config.deal, { addressableVolume: 21_600_000, volumeShockPct: 45 });
+  const partner = config.participants[0];
+  Object.assign(partner, { minimumCommitment: 21_600_000, capacity: 22_000_000 });
+  const result = solveMinimumVolumeToHold(config, partner.id);
+  assert.equal(result.status, 'possible');
+  assert.equal(result.effectiveVolume, 21_600_000);
+  config.deal.monthlyVolume = result.monthlyVolume;
+  assert.equal(calculatePartnership(config).participants[0].viable, true);
+  partner.minimumCommitment += 1;
+  assert.equal(solveMinimumVolumeToHold(config, partner.id).status, 'impossible');
+});
+
+test('volume search distinguishes a small remaining volume from a complete shock', () => {
+  const config = clonePreset('balanced');
+  const partner = config.participants[0];
+  config.deal.volumeShockPct = 99.99999995;
+  const result = solveMinimumVolumeToHold(config, partner.id);
+  assert.equal(result.status, 'possible');
+  assert.ok(result.monthlyVolume <= MAX_NUMERIC_INPUT);
+  config.deal.monthlyVolume = result.monthlyVolume;
+  assert.equal(calculatePartnership(config).participants[0].viable, true);
+  config.deal.volumeShockPct = 100;
+  assert.equal(solveMinimumVolumeToHold(config, partner.id).status, 'impossible');
+});
 
 test('balanced preset is viable and has a named weakest participant', () => {
   const result = calculatePartnership(clonePreset('balanced'));
