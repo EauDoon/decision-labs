@@ -2761,6 +2761,15 @@ function targetHoldsAtMonthlyVolume(config, participantId, monthlyVolume) {
   return evaluateParticipant(participant, deal).viable;
 }
 
+// Positive finite doubles have consecutive bit patterns. Moving one step
+// avoids skipping a narrow holding interval with a fixed rounding offset.
+function adjacentPositiveVolume(volume, direction) {
+  const value = new Float64Array([volume]);
+  const bits = new BigUint64Array(value.buffer);
+  bits[0] += direction;
+  return value[0];
+}
+
 /**
  * Highest monthly volume searched for a hold. Effective volume stays inside
  * addressable demand and, when supplied, that participant's capacity, so a
@@ -2774,10 +2783,18 @@ export function maxMonthlyVolumeForHoldSearch(config, participant) {
   const demand = config.deal.addressableVolume;
   const capacity = participant.capacity;
   const maxEffective = capacity == null ? demand : Math.min(demand, capacity);
-  if (factor <= EPSILON) return 0;
-  const needed = maxEffective / factor;
-  if (!Number.isFinite(needed) || needed < 0) return 0;
-  return needed > MAX_NUMERIC_INPUT ? MAX_NUMERIC_INPUT : needed;
+  if (factor <= 0 || maxEffective === 0) return 0;
+  const bound = Math.min(maxEffective / factor, MAX_NUMERIC_INPUT);
+  const shocked = bound * factor;
+  // Division followed by multiplication can land on the wrong side of
+  // the limit. Demand caps the result automatically, but capacity does not.
+  if (maxEffective < demand && shocked > maxEffective + EPSILON) {
+    return adjacentPositiveVolume(bound, -1n);
+  }
+  if (maxEffective === demand && shocked < demand && bound < MAX_NUMERIC_INPUT) {
+    return adjacentPositiveVolume(bound, 1n);
+  }
+  return bound;
 }
 
 /**

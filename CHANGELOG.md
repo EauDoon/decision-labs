@@ -10,6 +10,12 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.15.22] - 2026-12-17
+
+### Fixed
+
+- Partnership Breakpoint 1.9.3 finds viable monthly volumes when rounding a post-shock limit previously led the solver to report no solution.
+
 ## [2.15.21] - 2026-12-17
 
 ### Changed
@@ -421,6 +427,7 @@ Common Cart 1.8.0, The Smallest Agreement 1.7.0 and Weekend Gap 1.9.0.
   contact that CODEOWNERS does not list.
 
 [2.11.0]: docs/RECHECK_AMENDMENTS.md
+[2.15.22]: apps/partnership-breakpoint/MODEL.md
 [2.15.21]: apps/weekend-gap/MODEL.md
 [2.15.20]: apps/common-cart/MODEL.md
 [2.15.19]: apps/common-cart/MODEL.md
