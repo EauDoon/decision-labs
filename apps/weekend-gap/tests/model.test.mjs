@@ -152,6 +152,28 @@ test("next payout searches through the weekend to Monday business hours", () => 
   assert.equal(nextPayoutTime({ ...DEFAULT_SCENARIO, payoutThroughputAudPerHour: 0 }, 0), null);
 });
 
+test("payout search skips spent funding and respects overlapping calendar changes", () => {
+  const input = { ...DEFAULT_SCENARIO, reserveCashAud: 0,
+    fundingTranches: [{ hour: 65, amountAud: 20 }, { hour: 10, amountAud: 80 }],
+    calendarOverrides: [
+      { startHour: 10, endHour: 14, gates: { issuer: "open", bank: "open", payout: "open" } },
+      { startHour: 10, endHour: 12, throughput: { payout: 0 } },
+    ] };
+  const before = structuredClone(input);
+  assert.equal(nextPayoutTime(input, 0), 12);
+  assert.equal(nextPayoutTime(input, 10, 0), 12);
+  assert.equal(nextPayoutTime(input, 11, 0), 65);
+  assert.equal(nextPayoutTime(input, 11, 80), 12);
+  assert.equal(nextPayoutTime(input, 66, 0), null);
+  const { summary, timeline, errors } = runSimulation(input);
+  assert.deepEqual(errors, []);
+  assert.equal(timeline[13].settledThisHour, 80);
+  assert.equal(timeline[13].nextPayoutHour, 65);
+  assert.equal(timeline[66].settledThisHour, 20);
+  assert.equal(summary.totalSettledAud, 100);
+  assert.deepEqual(input, before);
+});
+
 test("payout diagnostics count pending funding without reusing spent tranches", () => {
   for (const [fundingHour, payoutHour] of [[0, 0], [10, 65], [65, 65]]) {
     const input = { ...DEFAULT_SCENARIO, reserveCashAud: 0,
