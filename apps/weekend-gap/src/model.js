@@ -712,7 +712,10 @@ export function sanitizeCalendarOverrides(raw, horizon) {
  * so a dated closure can carry a narrower reopening inside it.
  */
 export function overrideAtHour(scenarioInput, hourOffset) {
-  const { scenario } = sanitizeScenario(scenarioInput);
+  return mergedOverride(sanitizeScenario(scenarioInput).scenario, hourOffset);
+}
+
+function mergedOverride(scenario, hourOffset) {
   const overrides = Array.isArray(scenario.calendarOverrides) ? scenario.calendarOverrides : [];
   const hour = Math.floor(hourOffset);
   const merged = { gates: {}, fx: null, throughput: {} };
@@ -799,7 +802,11 @@ export function fundingAtHour(scenarioInput, hourOffset) {
 /** Hourly throughput inputs with any scheduled capacity change applied. */
 export function throughputAtHour(scenarioInput, hourOffset) {
   const { scenario } = sanitizeScenario(scenarioInput);
-  const override = overrideAtHour(scenario, hourOffset)?.throughput ?? {};
+  return hourlyThroughput(scenario, mergedOverride(scenario, hourOffset));
+}
+
+function hourlyThroughput(scenario, schedule) {
+  const override = schedule?.throughput ?? {};
   return {
     issuer: override.issuer ?? scenario.issuerThroughputAudPerHour,
     fx: override.fx ?? scenario.fxDepthAudPerHour,
@@ -1182,12 +1189,16 @@ function isSundayLunchFxOpenHour(hourOffset, scenario) {
 
 export function getOperationalStatus(scenarioInput, hourOffset) {
   const { scenario } = sanitizeScenario(scenarioInput);
+  return operationalStatus(scenario, hourOffset, mergedOverride(scenario, hourOffset));
+}
+
+function operationalStatus(scenario, hourOffset, schedule) {
   const weekend = !isBusinessDay(hourOffset, scenario.mondayHoliday, scenario.saturdayHoliday);
-  const scheduledFx = overrideAtHour(scenario, hourOffset)?.fx;
+  const scheduledFx = schedule?.fx;
   const fxWeekday = scheduledFx !== null && scheduledFx !== undefined
     ? scheduledFx === "weekday"
     : !weekend || isFridayLateFxHour(hourOffset, scenario) || isSaturdayEarlyFxHour(hourOffset, scenario) || isFridayLateFxOpenHour(hourOffset, scenario) || isSaturdayLateFxOpenHour(hourOffset, scenario) || isSundayLateFxOpenHour(hourOffset, scenario) || isSundayEarlyFxOpenHour(hourOffset, scenario) || isMondayEarlyFxOpenHour(hourOffset, scenario) || isMondayLateFxOpenHour(hourOffset, scenario) || isTuesdayEarlyFxOpenHour(hourOffset, scenario) || isTuesdayLateFxOpenHour(hourOffset, scenario) || isWednesdayEarlyFxOpenHour(hourOffset, scenario) || isWednesdayLateFxOpenHour(hourOffset, scenario) || isThursdayEarlyFxOpenHour(hourOffset, scenario) || isThursdayLateFxOpenHour(hourOffset, scenario) || isFridayEarlyFxOpenHour(hourOffset, scenario) || isSaturdayMiddayFxOpenHour(hourOffset, scenario) || isSundayMiddayFxOpenHour(hourOffset, scenario) || isSaturdayAfternoonFxOpenHour(hourOffset, scenario) || isSundayAfternoonFxOpenHour(hourOffset, scenario) || isSundayMorningFxOpenHour(hourOffset, scenario) || isSaturdayEveningFxOpenHour(hourOffset, scenario) || isSundayEveningFxOpenHour(hourOffset, scenario) || isSundayNightFxOpenHour(hourOffset, scenario) || isSundayLateNightFxOpenHour(hourOffset, scenario) || isSaturdayNightFxOpenHour(hourOffset, scenario) || isSaturdayLateNightFxOpenHour(hourOffset, scenario) || isSundayPredawnFxOpenHour(hourOffset, scenario) || isSundayDawnFxOpenHour(hourOffset, scenario) || isSundayDaybreakFxOpenHour(hourOffset, scenario) || isSundaySunriseFxOpenHour(hourOffset, scenario) || isSundayBreakfastFxOpenHour(hourOffset, scenario) || isSundayBrunchFxOpenHour(hourOffset, scenario) || isSundayLunchFxOpenHour(hourOffset, scenario);
-  const scheduledGates = overrideAtHour(scenario, hourOffset)?.gates ?? {};
+  const scheduledGates = schedule?.gates ?? {};
   const issuerOpen = scheduledGates.issuer !== undefined
     ? scheduledGates.issuer === "open"
     : isOperational(hourOffset, scenario.issuerOpenStartHour, scenario.issuerOpenEndHour, scenario.mondayHoliday, scenario.saturdayHoliday) || isSundayLateIssuerHour(hourOffset, scenario) || isSundayEarlyIssuerHour(hourOffset, scenario) || isSaturdayEarlyIssuerHour(hourOffset, scenario) || isFridayEarlyIssuerHour(hourOffset, scenario);
@@ -1198,7 +1209,7 @@ export function getOperationalStatus(scenarioInput, hourOffset) {
     ? scheduledGates.payout === "open"
     : isOperational(hourOffset, scenario.payoutOpenStartHour, scenario.payoutOpenEndHour, scenario.mondayHoliday, scenario.saturdayHoliday) || isSundayLatePayoutHour(hourOffset, scenario) || isSaturdayEarlyPayoutHour(hourOffset, scenario) || isFridayEarlyPayoutHour(hourOffset, scenario) || isSaturdayLatePayoutHour(hourOffset, scenario) || isSundayEarlyPayoutHour(hourOffset, scenario);
   const fxMultiplier = fxWeekday ? 1 : scenario.weekendFxMultiplier;
-  const scheduledThroughput = overrideAtHour(scenario, hourOffset)?.throughput ?? {};
+  const scheduledThroughput = schedule?.throughput ?? {};
   return {
     issuerOpen,
     bankOpen,
@@ -1227,8 +1238,15 @@ export function buildDemandSchedule(totalDemandAud, hours = SIMULATION_HOURS, pr
 
 export function capacityForHour(scenarioInput, hourOffset, reserveRemainingAud) {
   const { scenario } = sanitizeScenario(scenarioInput);
-  const status = getOperationalStatus(scenario, hourOffset);
-  const throughput = throughputAtHour(scenario, hourOffset);
+  return hourlyCapacity(scenario, hourOffset, reserveRemainingAud);
+}
+
+// The public entry points normalize inputs. A search can reuse that scenario
+// and merge overlapping calendar overrides just once for each hour it visits.
+function hourlyCapacity(scenario, hourOffset, reserveRemainingAud) {
+  const schedule = mergedOverride(scenario, hourOffset);
+  const status = operationalStatus(scenario, hourOffset, schedule);
+  const throughput = hourlyThroughput(scenario, schedule);
   const gatesOpen = status.issuerOpen && status.bankOpen && status.payoutOpen;
   if (!gatesOpen || reserveRemainingAud <= 0) {
     return { capacityAud: 0, status, limitingGate: !status.issuerOpen ? "issuer" : !status.bankOpen ? "bank" : !status.payoutOpen ? "payout" : "reserve" };
@@ -1261,9 +1279,20 @@ export function estimateDiscountBps({ immediateAud, nominalLiquidityAud, queuedA
 export function nextPayoutTime(scenarioInput, fromHour, reserveRemainingAud) {
   const { scenario } = sanitizeScenario(scenarioInput);
   let reserve = reserveRemainingAud === undefined ? scenario.reserveCashAud : Math.max(0, finiteNumber(reserveRemainingAud, 0));
-  for (let offset = Math.max(0, Math.floor(fromHour)); offset <= fromHour + 7 * 24; offset += 1) {
-    if (scenario.fundingTranches?.length) reserve += fundingAtHour(scenario, offset).amountAud;
-    if (capacityForHour(scenario, offset, reserve).capacityAud > 0) return offset;
+  let start = Math.max(0, Math.floor(fromHour));
+  if (reserve === 0) {
+    // Tranches can arrive out of order. Only the first pending deposit is
+    // needed because this search stops before any cash is spent.
+    let first;
+    for (const entry of scenario.fundingTranches ?? []) {
+      if (entry.hour >= start && (!first || entry.hour < first.hour)) first = entry;
+    }
+    if (!first) return null;
+    start = first.hour;
+    reserve = first.amountAud;
+  }
+  for (let offset = start; offset <= fromHour + 7 * 24; offset += 1) {
+    if (hourlyCapacity(scenario, offset, reserve).capacityAud > 0) return offset;
   }
   return null;
 }
