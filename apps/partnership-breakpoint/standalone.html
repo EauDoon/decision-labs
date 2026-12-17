@@ -29,7 +29,7 @@ SOFTWARE.
     <meta name="description" content="A transparent negotiation workbench for participant-level partnership exit thresholds, share-to-hold floors, and compound stress evidence." />
     <title>Partnership Breakpoint</title>
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; connect-src 'none'; form-action 'none'; img-src 'none'; media-src 'none'; object-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'" />
-    <meta name="generator" content="Partnership Breakpoint 1.9.2" />
+    <meta name="generator" content="Partnership Breakpoint 1.9.3" />
     <style>
 :root {
   --paper: #f5f3ed;
@@ -3144,6 +3144,15 @@ function targetHoldsAtMonthlyVolume(config, participantId, monthlyVolume) {
   return evaluateParticipant(participant, deal).viable;
 }
 
+// Positive finite doubles have consecutive bit patterns. Moving one step
+// avoids skipping a narrow holding interval with a fixed rounding offset.
+function adjacentPositiveVolume(volume, direction) {
+  const value = new Float64Array([volume]);
+  const bits = new BigUint64Array(value.buffer);
+  bits[0] += direction;
+  return value[0];
+}
+
 /**
  * Highest monthly volume searched for a hold. Effective volume stays inside
  * addressable demand and, when supplied, that participant's capacity, so a
@@ -3157,10 +3166,18 @@ function maxMonthlyVolumeForHoldSearch(config, participant) {
   const demand = config.deal.addressableVolume;
   const capacity = participant.capacity;
   const maxEffective = capacity == null ? demand : Math.min(demand, capacity);
-  if (factor <= EPSILON) return 0;
-  const needed = maxEffective / factor;
-  if (!Number.isFinite(needed) || needed < 0) return 0;
-  return needed > MAX_NUMERIC_INPUT ? MAX_NUMERIC_INPUT : needed;
+  if (factor <= 0 || maxEffective === 0) return 0;
+  const bound = Math.min(maxEffective / factor, MAX_NUMERIC_INPUT);
+  const shocked = bound * factor;
+  // Division followed by multiplication can land on the wrong side of
+  // the limit. Demand caps the result automatically, but capacity does not.
+  if (maxEffective < demand && shocked > maxEffective + EPSILON) {
+    return adjacentPositiveVolume(bound, -1n);
+  }
+  if (maxEffective === demand && shocked < demand && bound < MAX_NUMERIC_INPUT) {
+    return adjacentPositiveVolume(bound, 1n);
+  }
+  return bound;
 }
 
 /**
@@ -5232,7 +5249,7 @@ function sensitivitySection() {
 }
 
 function methodAndLimits() {
-  return `<section class="disclosure-grid"><section class="panel"><div class="panel-heading"><h2>Method</h2></div><div class="panel-body"><p>Revenue equals effective monthly volume times fee per transaction times revenue share. Monthly profit equals revenue less variable cost, fixed monthly cost, and risk cost. Effective volume is post-shock monthly volume capped by addressable volume.</p><p>A participant holds only when monthly profit meets its minimum acceptable profit, volume meets any minimum commitment, and volume does not exceed capacity. If every transaction loses money, a positive commitment can make the required profit and volume incompatible. Multi-period setup payback starts only once all scheduled setup costs have been incurred and cumulative net stays non-negative through the rest of the plan.</p><p>The viability card names the participant with the least volume headroom. First breakpoint ranks bounded shocks by percentage movement and can name a different participant. Share-to-hold, volume-to-hold, and fee-to-hold are deterministic floors with preview-then-apply. They do not assign probability.</p></div></section><section class="panel"><div class="panel-heading"><h2>Limits</h2></div><div class="panel-body"><p>This is a deterministic monthly contribution model, not a forecast or valuation. It does not prove legal enforceability, participant behavior, credit performance, demand response, tax treatment, timing of cash flows, or the completeness of cost inputs.</p><p>Shock thresholds show the boundary under unchanged inputs. Compound case counts describe only the selected discrete combinations. Neither assigns probability or cause. Currency codes are display prefixes only and are not converted.</p></div></section></section>`;
+  return `<section class="disclosure-grid"><section class="panel"><div class="panel-heading"><h2>Method</h2></div><div class="panel-body"><p>Revenue equals effective monthly volume times fee per transaction times revenue share. Monthly profit equals revenue less variable cost, fixed monthly cost, and risk cost. Effective volume is post-shock monthly volume capped by addressable volume.</p><p>A participant holds only when monthly profit meets its minimum acceptable profit, volume meets any minimum commitment, and volume does not exceed capacity. If every transaction loses money, a positive commitment can make the required profit and volume incompatible. Multi-period setup payback starts only once all scheduled setup costs have been incurred and cumulative net stays non-negative through the rest of the plan.</p><p>The viability card names the participant with the least volume headroom. First breakpoint ranks bounded shocks by percentage movement and can name a different participant. Share-to-hold, volume-to-hold, and fee-to-hold are deterministic floors with preview-then-apply. The volume solver checks the post-shock limit against demand and capacity before searching for the lowest volume that works. They do not assign probability.</p></div></section><section class="panel"><div class="panel-heading"><h2>Limits</h2></div><div class="panel-body"><p>This is a deterministic monthly contribution model, not a forecast or valuation. It does not prove legal enforceability, participant behavior, credit performance, demand response, tax treatment, timing of cash flows, or the completeness of cost inputs.</p><p>Shock thresholds show the boundary under unchanged inputs. Compound case counts describe only the selected discrete combinations. Neither assigns probability or cause. Currency codes are display prefixes only and are not converted.</p></div></section></section>`;
 }
 
 function render() {
@@ -9423,7 +9440,7 @@ function applyVolumeHold() {
   state.deal.monthlyVolume = monthlyVolume;
   volumeHoldPreview = null;
   activePreset = '';
-  refresh(`Applied hold volume of ${formatVolume(monthlyVolume)}. Fee and shares are unchanged. Undo restores the previous volume.`);
+  refresh(`Applied hold volume of ${monthlyVolume} txn. Fee and shares are unchanged. Undo restores the previous volume.`);
 }
 
 function volumeHoldPreviewSection() {
@@ -9434,7 +9451,11 @@ function volumeHoldPreviewSection() {
   if (solved.status === 'impossible') {
     return `<section class="panel" aria-labelledby="volume-hold-title"><div class="panel-heading"><h2 id="volume-hold-title" tabindex="-1">Volume-to-hold preview</h2><button type="button" data-action="close-volume-hold">Close preview</button></div><div class="panel-body"><p>${escapeAttribute(solved.reason)}</p><p class="output-note">This is a deterministic solvability result, not a forecast of demand or of who will stay.</p></div></section>`;
   }
-  return `<section class="panel" aria-labelledby="volume-hold-title"><div class="panel-heading"><h2 id="volume-hold-title" tabindex="-1">Volume-to-hold preview</h2><button type="button" data-action="close-volume-hold">Close preview</button></div><div class="panel-body"><p><strong>${name}</strong> holds at a minimum monthly volume of <strong>${formatVolume(solved.monthlyVolume)}</strong> (effective ${formatVolume(solved.effectiveVolume)}). Current monthly volume: ${formatVolume(state.deal.monthlyVolume)}. Apply is required; fee, shares, addressable demand, and volume shock stay unchanged until then.</p><p>${escapeAttribute(solved.reason)}</p><div class="button-row"><button type="button" class="primary" data-action="apply-volume-hold">Apply hold volume</button><button type="button" data-action="close-volume-hold">Keep current volume</button></div></div></section>`;
+  const fractional = !Number.isInteger(solved.monthlyVolume);
+  const exactInput = fractional
+    ? `<p>Apply uses <code>${solved.monthlyVolume}</code> monthly transactions. Rounding can change whether the participant holds.</p>`
+    : '';
+  return `<section class="panel" aria-labelledby="volume-hold-title"><div class="panel-heading"><h2 id="volume-hold-title" tabindex="-1">Volume-to-hold preview</h2><button type="button" data-action="close-volume-hold">Close preview</button></div><div class="panel-body"><p><strong>${name}</strong> holds at a minimum monthly volume of ${fractional ? 'about ' : ''}<strong>${formatVolume(solved.monthlyVolume)}</strong> (effective ${formatVolume(solved.effectiveVolume)}). Current monthly volume: ${formatVolume(state.deal.monthlyVolume)}. Apply is required; fee, shares, addressable demand, and volume shock stay unchanged until then.</p>${exactInput}<p>${escapeAttribute(solved.reason)}</p><div class="button-row"><button type="button" class="primary" data-action="apply-volume-hold">Apply hold volume</button><button type="button" data-action="close-volume-hold">Keep current volume</button></div></div></section>`;
 }
 
 function shareHoldPreviewSection() {
