@@ -164,3 +164,22 @@ test('recipient inbox orders by proposed deadlines and keeps accepted work separ
   assert.deepEqual((await ws('task-inbox',day,recipient)).owned.map(row=>row.id),['owned']);
   assert.deepEqual(await ws('task-inbox',day,recipient,offer.revision),result);
 });
+
+test('a withdrawn basis stays visible to both sides of a pending handoff', async t => {
+  const {ws,observation,creation} = await fixture(t);
+  const day = '2028-03-02';
+  const offer = await ws('offer-task','audit',creation,'2028-02-28','Analyst','Billing','2028-03-04','Review.');
+  await ws('task','ordinary','Billing',day,'Separate work.');
+  const withdrawal = await ws('withdraw','capacity',observation,'2028-03-01','Reading withdrawn.');
+  const before = await ws('backup');
+  const warning = {forecastId:'capacity',observationRevision:observation,
+    currentOutcomeRevision:withdrawal.revision,status:'withdrawn'};
+  const recipient = await ws('task-inbox',day,'Billing');
+  assert.deepEqual(recipient.incoming[0].supersededEvidence,warning);
+  assert.deepEqual((await ws('task-inbox',day,'Analyst')).owned[0].supersededEvidence,warning);
+  assert.equal(recipient.owned[0].supersededEvidence,undefined);
+  assert.equal((await ws('task-inbox',day,'Billing',offer.revision)).incoming[0].supersededEvidence,undefined);
+  assert.deepEqual(await ws('backup'),before);
+  await ws('answer-task','audit',offer.revision,day,'Billing','accept','Review the withdrawal.');
+  assert.deepEqual((await ws('task-inbox',day,'Billing')).owned.find(t=>t.id==='audit').supersededEvidence,warning);
+});
