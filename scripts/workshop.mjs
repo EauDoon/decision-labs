@@ -2,6 +2,7 @@ import { taskRecheckReport } from './task-rechecks.mjs';
 import { taskBoard, taskInbox } from './task-board.mjs';
 import { exceptionReport } from './forecast-exceptions.mjs';
 import { createHash } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { reconcileForecasts } from './forecast-reconciliation.mjs';
 import { bindReviewFiles, inspectReviewResponses, intakeReceipt, journalFingerprint, makeReviewHandoff, responseFingerprint } from './review-intake.mjs';
@@ -11,7 +12,7 @@ import { packetFromSnapshot } from './experiment-model.mjs';
 import { readReviewFile } from './review-input.mjs';
 import { replayWorkshop, forecastReferencePacket, validateEvent } from './workshop-model.mjs';
 import { compareOptions, sensitivity, renderReport, weightRanges } from './workshop-report.mjs';
-import { createWorkshop, readWorkshop, appendWorkshop, checkWorkshopAppend, WORKSHOP_MAX_BYTES } from './workshop-store.mjs';
+import { prepareWorkshopBase, createWorkshop, readWorkshop, appendWorkshop, checkWorkshopAppend, WORKSHOP_MAX_BYTES } from './workshop-store.mjs';
 
 const LEGACY_BACKUP = 'decision-labs-workshop/v2';
 const BACKUP = 'decision-labs-workshop-backup/v2.1';
@@ -46,7 +47,8 @@ const HELP = [
   'exceptions DIR [REVISION] | accept-miss DIR FORECAST_ID OBS_REV DATE REVIEWER REASON',
   'assign-miss DIR FORECAST_ID OBS_REV DATE REVIEWER TASK_ID OWNER DUE DESCRIPTION REASON',
   'outcome DIR NOTE | reopen DIR REASON',
-  'scorecard DIR [REVISION] | report DIR [REVISION] | backup DIR | restore NEW_DIR BACKUP_JSON',
+  'scorecard DIR [REVISION] | report DIR [REVISION]',
+  'backup DIR | compare-backup DIR BACKUP_JSON | restore NEW_DIR BACKUP_JSON',
   'Scores run from 0 to 4, weights from 1 to 100. Backup JSON includes all private evidence.',
 ].join('\n');
 function check(ok, reason = HELP) {
@@ -124,6 +126,36 @@ function receipt(workshop) {
   return {revision:workshop.revision, round:workshop.state.round};
 }
 
+async function readBackup(path) {
+  const backup = await readReviewFile(path, WORKSHOP_MAX_BYTES);
+  check(backup && Array.isArray(backup.events), 'Expected a workshop backup.');
+  if (backup.format === LEGACY_BACKUP) {
+    check(Object.keys(backup).length === 2, 'Unexpected legacy backup fields.');
+  } else {
+    check(backup.format === BACKUP && Object.keys(backup).length === 4 &&
+      backup.revision === backup.events.length && backup.sha256 === digest(backup.events),
+      'Backup integrity check failed.');
+  }
+  return backup.events;
+}
+
+function compareBackup(current, saved) {
+  const limit = Math.min(current.length,saved.length);
+  let shared = 0;
+  while (shared < limit && isDeepStrictEqual(current[shared],saved[shared])) shared++;
+  const relation = shared < limit ? 'diverged'
+    : current.length === saved.length ? 'identical'
+    : current.length > saved.length ? 'workshop-ahead' : 'backup-ahead';
+  const side = events => ({
+    revision:events.length, remaining:events.length - shared, nextType:events[shared]?.type ?? null,
+  });
+  return {
+    format:'decision-labs-backup-comparison/v1', relation, sharedRevisions:shared,
+    firstDifference:relation === 'identical' ? null : shared + 1,
+    workshop:side(current), backup:side(saved),
+  };
+}
+
 export async function run(argv) {
   let expected;
   if (argv[0] === '--expect') {
@@ -139,21 +171,17 @@ export async function run(argv) {
     if (command === 'init') events = [await makeEvent(command, args)];
     else {
       check(args.length === 1);
-      const backup = await readReviewFile(args[0], WORKSHOP_MAX_BYTES);
-      check(backup && Array.isArray(backup.events), 'Expected a workshop backup.');
-      if (backup.format === LEGACY_BACKUP) {
-        check(Object.keys(backup).length === 2, 'Unexpected legacy backup fields.');
-      } else {
-        check(backup.format === BACKUP && Object.keys(backup).length === 4 &&
-          backup.revision === backup.events.length && backup.sha256 === digest(backup.events),
-          'Backup integrity check failed.');
-      }
-      events = backup.events;
+      events = await readBackup(args[0]);
     }
     return receipt(await createWorkshop(dir, events, replayWorkshop));
   }
   const {state, revision, events} = await readWorkshop(dir, replayWorkshop);
   check(expected === undefined || expected === revision, 'Workshop revision conflict. Review the latest state.');
+  if (command === 'compare-backup') {
+    check(args.length === 1);
+    const {workshop} = prepareWorkshopBase(await readBackup(args[0]), replayWorkshop);
+    return compareBackup(events, workshop.events);
+  }
   if (command === 'recheck-packet') {
     check(args.length === 2);
     const event = events[integer(args[1])-1];
