@@ -137,3 +137,30 @@ test('owner cancellation unlocks the task and opposing replies cannot both claim
   const accepted=row.history.at(-1).kind==='accepted';
   assert.deepEqual([row.owner,row.due],accepted?['Billing','2028-03-05']:['Analyst','2028-02-29']);
 });
+
+test('recipient inbox orders by proposed deadlines and keeps accepted work separate', async t => {
+  const {ws,creation,dir} = await fixture(t);
+  const day = '2028-03-02';
+  const recipient = 'Night shift';
+  const late = await ws('task','late','Lead','2028-03-31','Proposed earlier.');
+  await ws('task','owned',recipient,'2028-03-01','Current responsibility.');
+  await ws('task','other','Lead','2028-03-01','Separate.');
+  await ws('offer-task','audit',creation,'2028-02-28','Analyst',recipient,'2028-03-04','Extend.');
+  const offer = await ws('offer-task','late',late.revision,'2028-02-28','Lead',recipient,'2028-02-29','Expedite.');
+  const before = await ws('backup');
+  const result = JSON.parse((await execute(process.execPath,[cli,'task-inbox',dir,day,recipient])).stdout);
+  assert.deepEqual(result.owned.map(task=>task.id),['owned']);
+  assert.deepEqual(result.incoming.map(task=>[task.id,task.status,task.daysOverdue]),
+    [['late','overdue',2],['audit','upcoming',0]]);
+  assert.equal(result.incoming[0].currentDue,'2028-03-31');
+  assert.equal(result.incoming[0].offerRevision,offer.revision);
+  assert.equal((await ws('task-inbox',day,'Lead')).owned[1].offeredTo,recipient);
+  assert.deepEqual(await ws('backup'),before);
+  await assert.rejects(ws('task-inbox',day,' '), /owner or recipient/);
+  await assert.rejects(ws('task-inbox','2027-02-29',recipient), /calendar/);
+  await ws('answer-task','late',offer.revision,day,recipient,'accept','Confirmed.');
+  assert.deepEqual((await ws('task-inbox',day,recipient)).owned.map(row=>row.id),['late','owned']);
+  await ws('complete','late','Done.');
+  assert.deepEqual((await ws('task-inbox',day,recipient)).owned.map(row=>row.id),['owned']);
+  assert.deepEqual(await ws('task-inbox',day,recipient,offer.revision),result);
+});

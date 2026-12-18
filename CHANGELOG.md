@@ -10,6 +10,12 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.17.0] - 2026-12-18
+
+### Added
+
+- Use `task-inbox` to review open commitments and incoming offers separately, ordered by the deadlines that apply to each list.
+
 ## [2.16.0] - 2026-12-18
 
 ### Added
@@ -433,6 +439,7 @@ Common Cart 1.8.0, The Smallest Agreement 1.7.0 and Weekend Gap 1.9.0.
   contact that CODEOWNERS does not list.
 
 [2.11.0]: docs/RECHECK_AMENDMENTS.md
+[2.17.0]: docs/TASK_TRANSFERS.md
 [2.16.0]: docs/WORKSHOP.md
 [2.15.22]: apps/partnership-breakpoint/MODEL.md
 [2.15.21]: apps/weekend-gap/MODEL.md
