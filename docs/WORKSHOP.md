@@ -85,12 +85,24 @@ The new weights put partnership slack first, 23 to 22 out of 32. The report for 
 
 ```sh
 ws backup "$journal" > "$work/backup.json"
+ws compare-backup "$journal" "$work/backup.json"
 ws restore "$work/restored" "$work/backup.json"
 ws report "$work/restored" > "$work/restored.txt"
 cmp "$work/current.txt" "$work/restored.txt"
 ```
 
 The current backup includes a revision count and event-stream checksum. Earlier V2.0 backups are accepted with full event replay.
+
+Before restoring, run `compare-backup` against the journal you have. Both histories must replay successfully. The comparison reads the events in order and ignores the order of fields within each object. It prints revision counts and event types without the contents of the events.
+
+| Relation | What to check |
+| --- | --- |
+| `identical` | Every event matches. |
+| `workshop-ahead` | The live journal extends the backup. Save a new backup to a fresh file to keep the extra events. |
+| `backup-ahead` | The backup extends the live journal. Restore to a new directory to inspect the extra events. |
+| `diverged` | The histories disagree. Keep both copies and inspect the first difference before deciding which work to retain. |
+
+For example, two copies might show revision 18 and the same ranking even though one accepted a task and the other declined it. Look for `sharedRevisions` of 17, `firstDifference` of 18 and `answer-task` under both `nextType` fields. Each `remaining` count includes all events after the common prefix. The command never combines the histories or chooses a winner.
 
 A silent `cmp` confirms the restored report is byte-for-byte identical. Use a new output filename for each backup. Redirection overwrites existing files before the command runs. Both initialization and restoration require a new journal directory. After a restart, point `status`, `compare` or `report` at the same directory. If creation was interrupted before the first record committed, initialize or restore at a fresh path. After an interrupted edit, read `status` to see the last committed revision before retrying.
 

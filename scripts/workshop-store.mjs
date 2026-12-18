@@ -154,17 +154,22 @@ function result(events, validate) {
   return { events, state: validate(events), revision: events.length };
 }
 
+// Check the exact base record a restore would publish, without reserving a directory.
+export function prepareWorkshopBase(events, validate) {
+  checkCount(events);
+  const base = encode(events, events.length, null);
+  return {workshop:result(base.events, validate), bytes:base.bytes};
+}
+
 // Create and restore publish one complete base record. We exclusively reserve
 // the final directory before publishing, including when restoring many events.
 // If killed between mkdir and link, the directory contains no committed state.
 // A new path can be used immediately; creation never reuses an existing path.
 export async function createWorkshop(dir, events, validate) {
   const path = workshopPath(dir);
-  checkCount(events);
-  const base = encode(events, events.length, null);
-  const workshop = result(base.events, validate);
+  const {workshop, bytes} = prepareWorkshopBase(events, validate);
   await mkdir(path, { mode: 0o700 });
-  await publish(path, BASE, base.bytes);
+  await publish(path, BASE, bytes);
   await syncDirectory(dirname(path));
   return workshop;
 }
