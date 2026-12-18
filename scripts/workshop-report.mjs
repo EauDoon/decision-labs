@@ -44,6 +44,36 @@ export function sensitivity(state) {
   });
 }
 
+// Change one weight at a time. Reuse the fixed part of each score instead
+// of rebuilding a full comparison and sorting it for every possible weight.
+export function weightRanges(state, revision) {
+  const {complete, leaders, rows} = compareOptions(state);
+  const missing = rows.filter(row => row.missing.length)
+    .map(row => ({option:row.option, criteria:row.missing}));
+  const report = {revision, complete, leaders, missing, criteria:[]};
+  if (!complete) return report;
+
+  const points = new Map(rows.map(row => [row.option, row.points]));
+  for (const {id,weight} of sortedById(state.criteria)) {
+    const ratings = state.ratings.filter(r => r.criterion === id)
+      .sort((a,b) => byId(a.option,b.option));
+    const ranges = [];
+    for (let w = 1; w <= 100; w++) {
+      const scores = ratings.map(r => points.get(r.option) + (w - weight) * r.score);
+      const best = Math.max(...scores);
+      const winners = ratings.filter((_,i) => scores[i] === best).map(r => r.option);
+      const last = ranges.at(-1);
+      if (last && winners.length === last.leaders.length && winners.every((id,i) => id === last.leaders[i])) {
+        last.to = w;
+      } else {
+        ranges.push({from:w, to:w, leaders:winners});
+      }
+    }
+    report.criteria.push({criterion:id, weight, ranges});
+  }
+  return report;
+}
+
 // User-entered text stays on one logical line even when a report is printed
 // to a terminal or copied into a review. Preserve Unicode prose and escape
 // terminal and bidirectional formatting controls as visible code points.
