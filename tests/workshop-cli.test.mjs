@@ -105,6 +105,46 @@ test('a fresh CLI process at every step carries a four-workbench decision from p
   assert.equal(readFileSync(book,'utf8'), JSON.stringify(example));
 });
 
+test('compare-backup finds the shared history before a restore without disclosing event content', t => {
+  const {base,dir} = sandbox(t);
+  json('init',dir,'Which trial?','Reviewer');
+  const original = json('backup',dir);
+  const copy = join(base,'copy');
+  const path = save(join(base,'backup.json'),original);
+  json('restore',copy,path);
+  json('option',dir,'one','Small pilot');
+  json('option',copy,'one','Full rollout');
+  const left = json('backup',dir);
+  const right = json('backup',copy);
+  const compare = (source,backup) => json('compare-backup',source,save(path,backup));
+  assert.deepEqual(compare(dir,right), {
+    format:'decision-labs-backup-comparison/v1', relation:'diverged', sharedRevisions:1, firstDifference:2,
+    workshop:{revision:2,remaining:1,nextType:'option'}, backup:{revision:2,remaining:1,nextType:'option'},
+  });
+  assert.equal(compare(dir,original).relation,'workshop-ahead');
+  json('criterion',dir,'time','3','Time required');
+  const longer = json('backup',dir);
+  assert.equal(compare(copy,longer).relation,'diverged');
+  const older = join(base,'older');
+  json('restore',older,save(path,left));
+  const ahead = compare(older,longer);
+  assert.equal(ahead.relation,'backup-ahead');
+  assert.deepEqual(ahead.workshop,{revision:2,remaining:0,nextType:null});
+  assert.deepEqual(ahead.backup,{revision:3,remaining:1,nextType:'criterion'});
+  const legacy = {format:'decision-labs-workshop/v2',events:left.events.map(event =>
+    Object.fromEntries(Object.entries(event).reverse()))};
+  const same = compare(older,left);
+  assert.deepEqual(compare(older,legacy),same);
+  assert.equal(same.relation,'identical');
+  assert.equal(same.firstDifference,null);
+  assert.match(fail('--expect','2','compare-backup',dir,path),/revision conflict/);
+  assert.match(fail('compare-backup',dir,save(path,{...right,events:left.events})),/integrity/);
+  assert.match(fail('compare-backup',dir,save(path,{...legacy,events:[...legacy.events,left.events[1]]})),/Duplicate ID/);
+  assert.match(fail('compare-backup',dir,save(path,{...legacy,events:Array(513).fill(left.events[0])})),/512/);
+  assert.deepEqual(json('backup',dir),longer);
+  assert.deepEqual(json('backup',copy),right);
+});
+
 test('invalid imports, ambiguous JSON, missing links, invalid dates and malformed restores cannot partially advance a workshop', t => {
   const {base,dir} = sandbox(t);
   json('init',dir,'Question','Owner');
