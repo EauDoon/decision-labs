@@ -30,6 +30,12 @@ revision.
   against that proposed date. The current owner's due date remains in
   `currentDue`. Use `offerRevision` when replying with `answer-task`.
 
+If the observation behind an open assignment was corrected or withdrawn,
+both inboxes include `supersededEvidence`. Check the original
+`observationRevision` and `currentOutcomeRevision` with `reviews` before
+acting. The warning follows the assignment after a transfer. Earlier
+revisions still show what was known then.
+
 Accepting moves the task into the recipient's commitments. Declining or
 cancelling removes the offer. Completion removes the task from both lists.
 Reading an inbox changes no ownership and sends no messages.

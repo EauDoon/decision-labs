@@ -82,16 +82,21 @@ export function taskInbox(state, revision, day, owner) {
   insist(owner.trim(), 'Name an owner or recipient.');
   const {tasks} = taskBoard(state, revision, day);
   const owned = [], incoming = [];
+  const forecasts = new Map(state.forecasts.map(f => [f.id,f]));
   for (const task of tasks) {
     if (task.status === 'completed') continue;
     const {id, text, due, status, daysOverdue, taskRevision, pendingOffer} = task;
+    const forecast = forecasts.get(task.source?.forecastId);
+    const warning = forecast && forecast.currentOutcomeRevision !== task.source.observationRevision
+      ? {supersededEvidence:{forecastId:forecast.id, observationRevision:task.source.observationRevision,
+          currentOutcomeRevision:forecast.currentOutcomeRevision, status:forecast.status}} : {};
     if (task.owner === owner) {
-      owned.push({id, text, due, status, daysOverdue, taskRevision, offeredTo:pendingOffer?.to ?? null});
+      owned.push({id, text, due, status, daysOverdue, taskRevision, offeredTo:pendingOffer?.to ?? null, ...warning});
     }
     if (pendingOffer?.to === owner) {
       incoming.push({id, text, from:task.owner, currentDue:due, offeredOn:pendingOffer.date,
         proposedDue:pendingOffer.due, ...deadline(day, pendingOffer.due),
-        offerRevision:pendingOffer.revision, reason:pendingOffer.reason});
+        offerRevision:pendingOffer.revision, reason:pendingOffer.reason, ...warning});
     }
   }
   incoming.sort((a,b) => cmp(a.proposedDue,b.proposedDue) || cmp(a.id,b.id));
