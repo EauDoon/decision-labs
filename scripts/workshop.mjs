@@ -1,5 +1,5 @@
 import { taskRecheckReport } from './task-rechecks.mjs';
-import { taskBoard } from './task-board.mjs';
+import { taskBoard, taskInbox } from './task-board.mjs';
 import { exceptionReport } from './forecast-exceptions.mjs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -26,7 +26,7 @@ const HELP = [
   'challenge DIR ID OPTION REASON | resolve DIR ID RESOLUTION',
   'decide DIR OPTION OWNER REASON [OVERRIDE_REASON]',
   'task DIR ID OWNER YYYY-MM-DD DESCRIPTION | complete DIR ID NOTE',
-  'task-board DIR YYYY-MM-DD [REVISION]',
+  'task-board DIR YYYY-MM-DD [REVISION] | task-inbox DIR YYYY-MM-DD OWNER [REVISION]',
   'offer-task DIR TASK_ID TASK_REV DATE FROM TO NEW_DUE REASON',
   'answer-task DIR TASK_ID OFFER_REV DATE TO accept|decline REASON',
   'cancel-offer DIR TASK_ID OFFER_REV DATE FROM REASON',
@@ -203,6 +203,11 @@ export async function run(argv) {
       rows:ids.map(option => ({option,before:earlier.get(option) ?? null,after:later.get(option) ?? null})),
       scoringEdits,
     };
+  }
+  if (command === 'task-inbox') {
+    check(args.length === 2 || args.length === 3);
+    const at = cutoff(args[2]);
+    return taskInbox(stateAt(at),at,args[0],args[1]);
   }
   if (command === 'task-board') {
     check(args.length === 1 || args.length === 2);

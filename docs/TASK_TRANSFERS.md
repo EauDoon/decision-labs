@@ -17,6 +17,23 @@ cmp "$t/transfer-baseline.json" "$t/dispositions-at-27.json"
 ws task-board "$w" 2027-03-08 > "$t/transfer-at-27.json"
 ```
 
+## Check one person's commitments and incoming offers
+
+Run `ws task-inbox "$w" 2027-03-08 Billing` after the offer below. Use the
+exact owner or recipient label and quote names with spaces. Append a saved
+revision to inspect an earlier state. The date measures lateness at that
+revision.
+
+- `owned` lists open commitments by binding due date. An offer awaiting a
+  reply still belongs to its current owner, with the recipient in `offeredTo`.
+- `incoming` sorts offers by proposed due date and calculates lateness
+  against that proposed date. The current owner's due date remains in
+  `currentDue`. Use `offerRevision` when replying with `answer-task`.
+
+Accepting moves the task into the recipient's commitments. Declining or
+cancelling removes the offer. Completion removes the task from both lists.
+Reading an inbox changes no ownership and sends no messages.
+
 ## Keep the current owner while an offer is pending
 
 ```sh

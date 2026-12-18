@@ -51,6 +51,11 @@ export function finishTaskHistory(state, task, revision) {
 const order = ['overdue','due-today','upcoming','completed'];
 const cmp = (a,b) => a < b ? -1 : a > b ? 1 : 0;
 
+function deadline(day, due) {
+  const days = (Date.parse(day + 'T00:00:00Z') - Date.parse(due + 'T00:00:00Z')) / 86400000;
+  return {status:days > 0 ? 'overdue' : days === 0 ? 'due-today' : 'upcoming', daysOverdue:Math.max(0,days)};
+}
+
 export function taskBoard(state, revision, day) {
   insist(validReviewDay(day), 'Invalid task board calendar date.');
   const tasks = state.tasks.map(task => {
@@ -59,10 +64,9 @@ export function taskBoard(state, revision, day) {
     const linked = state.dispositions.find(d => d.taskId === task.id);
     const source = linked ? {forecastId:linked.id, observationRevision:linked.observationRevision,
       dispositionRevision:linked.revision} : null;
-    const days = (Date.parse(day + 'T00:00:00Z') - Date.parse(task.due + 'T00:00:00Z')) / 86400000;
-    const status = task.completion !== null ? 'completed' : days > 0 ? 'overdue' : days === 0 ? 'due-today' : 'upcoming';
+    const timing = task.completion === null ? deadline(day, task.due) : {status:'completed',daysOverdue:null};
     return {...task, taskRevision:last.revision, original:{owner:created.owner,due:created.due}, source,
-      status, daysOverdue:status === 'completed' ? null : Math.max(0,days),
+      ...timing,
       pendingOffer:last.kind === 'offered' ? last : null, history};
   }).sort((a,b) => order.indexOf(a.status) - order.indexOf(b.status) || cmp(a.due,b.due) || cmp(a.id,b.id));
   const summary = {overdue:0,dueToday:0,upcoming:0,completed:0,pendingOffers:0};
@@ -71,4 +75,25 @@ export function taskBoard(state, revision, day) {
     if (task.pendingOffer) summary.pendingOffers++;
   }
   return {format:'decision-labs-task-board/v1', revision, day, summary, tasks};
+}
+
+// An offer has its own proposed due date, but only acceptance changes ownership.
+export function taskInbox(state, revision, day, owner) {
+  insist(owner.trim(), 'Name an owner or recipient.');
+  const {tasks} = taskBoard(state, revision, day);
+  const owned = [], incoming = [];
+  for (const task of tasks) {
+    if (task.status === 'completed') continue;
+    const {id, text, due, status, daysOverdue, taskRevision, pendingOffer} = task;
+    if (task.owner === owner) {
+      owned.push({id, text, due, status, daysOverdue, taskRevision, offeredTo:pendingOffer?.to ?? null});
+    }
+    if (pendingOffer?.to === owner) {
+      incoming.push({id, text, from:task.owner, currentDue:due, offeredOn:pendingOffer.date,
+        proposedDue:pendingOffer.due, ...deadline(day, pendingOffer.due),
+        offerRevision:pendingOffer.revision, reason:pendingOffer.reason});
+    }
+  }
+  incoming.sort((a,b) => cmp(a.proposedDue,b.proposedDue) || cmp(a.id,b.id));
+  return {format:'decision-labs-task-inbox/v1', revision, day, owner, owned, incoming};
 }
