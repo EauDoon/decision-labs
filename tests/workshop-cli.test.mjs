@@ -48,6 +48,16 @@ test('a fresh CLI process at every step carries a four-workbench decision from p
   json('rate',dir,'small','timing','4','Pilot can be deferred','timing');
   assert.deepEqual(json('compare',dir).rows.map(r=>[r.option,r.points,r.rank]),[['fast',8,1],['small',6,2]]);
   assert.deepEqual(json('sensitivity',dir).map(s=>[s.omitted,s.changed]),[['delivery',true],['timing',false]]);
+  const weights = json('weight-ranges',dir);
+  assert.deepEqual(weights.criteria.find(c=>c.criterion === 'timing').ranges, [
+    {from:1,to:1,leaders:['fast']}, {from:2,to:100,leaders:['small']},
+  ]);
+  assert.deepEqual(json('weight-ranges',dir,'9'), {
+    revision:9, complete:false, leaders:[], criteria:[],
+    missing:[{option:'small',criteria:['timing']}],
+  });
+  assert.match(fail('--expect','9','weight-ranges',dir),/revision conflict/);
+  assert.equal(json('status',dir).revision,10);
   json('challenge',dir,'queue','fast','Test weekend demand sensitivity.');
   assert.match(fail('decide',dir,'fast','A','Full launch'),/Resolve open/);
   json('resolve',dir,'queue','Documented the timing assumption.');
@@ -90,6 +100,7 @@ test('a fresh CLI process at every step carries a four-workbench decision from p
   assert.equal(json('restore',recovered,backup).revision,state.revision);
   assert.equal(invoke(workshop,['report',recovered]),currentReport);
   assert.deepEqual(json('status',recovered),state);
+  assert.deepEqual(json('weight-ranges',recovered,'10'),weights);
   assert.match(fail('restore',dir,backup), /EEXIST/);
   assert.equal(readFileSync(book,'utf8'), JSON.stringify(example));
 });

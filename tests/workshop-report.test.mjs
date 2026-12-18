@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {compareOptions, sensitivity, renderReport} from '../scripts/workshop-report.mjs';
+import {compareOptions, sensitivity, renderReport, weightRanges} from '../scripts/workshop-report.mjs';
 
 function fixture() {
   const state = {
@@ -28,6 +28,23 @@ test('compare weighted judgments with zero scores, shared first place and compet
     ['east', 12, 16, 1, []], ['west', 12, 16, 1, []], ['north', 4, 16, 3, []],
   ]);
   assert.deepEqual(state, before);
+});
+
+test('integer weight ranges retain single-weight ties, two changes and both endpoints', () => {
+  const state = fixture();
+  const before = structuredClone(state);
+  const result = weightRanges(state, 12);
+  assert.deepEqual(result.leaders, ['east','west']);
+  assert.deepEqual(result.criteria[0], {criterion:'access', weight:1, ranges:[
+    {from:1, to:1, leaders:['east','west']},
+    {from:2, to:8, leaders:['east']},
+    {from:9, to:9, leaders:['east','north']},
+    {from:10, to:100, leaders:['north']},
+  ]});
+  assert.deepEqual(state, before);
+  state.criteria = state.criteria.slice(0,1);
+  state.ratings = state.ratings.filter(r => r.criterion === 'speed');
+  assert.deepEqual(weightRanges(state,13).criteria[0].ranges, [{from:1,to:100,leaders:['west']}]);
 });
 
 test('coverage gaps suppress all ranks, even on complete alternatives', () => {

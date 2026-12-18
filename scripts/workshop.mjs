@@ -10,7 +10,7 @@ import { forecastNumber } from './outcome-review.mjs';
 import { packetFromSnapshot } from './experiment-model.mjs';
 import { readReviewFile } from './review-input.mjs';
 import { replayWorkshop, forecastReferencePacket, validateEvent } from './workshop-model.mjs';
-import { compareOptions, sensitivity, renderReport } from './workshop-report.mjs';
+import { compareOptions, sensitivity, renderReport, weightRanges } from './workshop-report.mjs';
 import { createWorkshop, readWorkshop, appendWorkshop, checkWorkshopAppend, WORKSHOP_MAX_BYTES } from './workshop-store.mjs';
 
 const LEGACY_BACKUP = 'decision-labs-workshop/v2';
@@ -22,6 +22,7 @@ const HELP = [
   'option DIR ID LABEL | criterion DIR ID WEIGHT LABEL | reweight DIR CRITERION WEIGHT',
   'rate DIR OPTION CRITERION SCORE REASON EVIDENCE_ID...',
   'compare DIR | ranking-diff DIR FROM_REVISION [TO_REVISION] | sensitivity DIR | status DIR',
+  'weight-ranges DIR [REVISION]',
   'challenge DIR ID OPTION REASON | resolve DIR ID RESOLUTION',
   'decide DIR OPTION OWNER REASON [OVERRIDE_REASON]',
   'task DIR ID OWNER YYYY-MM-DD DESCRIPTION | complete DIR ID NOTE',
@@ -248,10 +249,11 @@ export async function run(argv) {
     check(found,'Unknown forecast ID.');
     return found;
   }
-  if (command === 'report' || command === 'scorecard' || command === 'exceptions' || command === 'rechecks') {
+  if (command === 'report' || command === 'scorecard' || command === 'exceptions' || command === 'rechecks' || command === 'weight-ranges') {
     check(args.length <= 1);
     const at = cutoff(args[0]);
     const snapshot = stateAt(at);
+    if (command === 'weight-ranges') return weightRanges(snapshot,at);
     if (command === 'rechecks') return taskRecheckReport(snapshot,at);
     if (command === 'exceptions') return exceptionReport(snapshot,at);
     return command === 'scorecard' ? forecastScorecard(snapshot,at) : renderReport(snapshot,at);

@@ -38,9 +38,21 @@ ws rate "$journal" partner urgency 1 "All three participants currently hold" spl
 ws rate "$journal" partner readiness 4 "Three slack rows identify specific constraints to inspect" split
 ws compare "$journal"
 ws sensitivity "$journal"
+ws weight-ranges "$journal"
 ```
 
 Buyer coverage scores 14 of 16 weighted points and partnership slack scores 7. Removing urgency makes partnership slack the leader. Incomplete scorecards show the missing criteria and withhold ranks. Tied leaders share first place.
+
+Use `weight-ranges DIR [REVISION]` to see how far one criterion's weight
+could change before a different option takes first place. In this example,
+buyer coverage stays ahead for readiness weights 1 through 4. Partnership
+slack takes the lead at 5 and keeps it through 100. Each range includes
+both endpoints. A tie lists every leader, even when it lasts just one weight.
+
+The command holds other weights and scores fixed and leaves the journal
+unchanged. An incomplete comparison lists missing ratings and withholds
+ranges. Omit the revision for the current round, or supply a saved revision
+to revisit a choice after the scoring changes.
 
 ## Record the decision and revisit it
 
