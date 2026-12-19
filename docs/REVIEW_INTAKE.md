@@ -4,6 +4,20 @@ Two reviewers have answered the [March reconciliation](FORECAST_RECONCILIATION.m
 
 Complete the reconciliation walkthrough and its prerequisites from the repository root in one POSIX shell. Use its synthetic revision-24 backup, before the individual March 3 correction. Keep `t` and `ws`. Each new directory below starts from the same backup.
 
+## Plan larger collections
+
+After restoring the workshop below, run `ws handoff-plan "$batch" 2027-03-02`.
+The read-only report groups due forecast IDs by the original decision owner,
+keeping deadline order within each owner's list. Each batch has at most 16
+IDs. A request with a newer filing than the selected day appears separately
+in `laterFilings`. Inspect its `latestRevision` with `reviews` or choose a
+more recent day. Upcoming requests stay off the plan.
+
+Use one batch's IDs with `ws --expect REVISION handoff DIR YYYY-MM-DD ID...`,
+substituting the plan's revision. Each intake changes the journal revision.
+Run the plan again after each commit before preparing the next handoff.
+Planning sends nothing and leaves the journal unchanged.
+
 ## Freeze the requests and collect the answers
 
 ```sh
