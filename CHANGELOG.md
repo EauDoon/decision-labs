@@ -10,6 +10,12 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.19.0] - 2026-12-19
+
+### Added
+
+- Use `score-bounds` to see which choices can still lead before every rating is in.
+
 ## [2.18.1] - 2026-12-18
 
 ### Fixed
@@ -451,6 +457,7 @@ Common Cart 1.8.0, The Smallest Agreement 1.7.0 and Weekend Gap 1.9.0.
   contact that CODEOWNERS does not list.
 
 [2.11.0]: docs/RECHECK_AMENDMENTS.md
+[2.19.0]: docs/WORKSHOP.md
 [2.18.1]: docs/TASK_TRANSFERS.md
 [2.18.0]: docs/WORKSHOP.md
 [2.17.0]: docs/TASK_TRANSFERS.md
