@@ -120,3 +120,48 @@ test('concurrent reviewers create one disposition and at most its linked task', 
   assert.equal(projection.cases.find(c=>c.id==='cost').dispositionRevision,null);
   assert.equal(projection.cases.find(c=>c.id==='cap').dispositionRevision,obs+1);
 });
+
+test('handoff plan isolates later filings and splits requests by owner and batch limit',async t=>{
+  const {dir,ws,save,tmp}=await fixture(t);
+  const day='2027-03-01';
+  // All three first-round results were filed on March 2.
+  await ws('reopen','Review another forecast set.');
+  const ids=Array.from({length:17},(_,i)=>'check-'+String(i+1).padStart(2,'0'));
+  for (const id of [...ids].reverse()) {
+    await ws('forecast',id,'low','quote','platform','capacity-slack',4,1,day);
+  }
+  await ws('forecast','upcoming','low','quote','platform','capacity-slack',4,1,'2027-03-05');
+  await ws('decide','low','Second owner','Review capacity.');
+  await ws('outcome','The next review has been recorded.');
+  await ws('reopen','Review the final shift.');
+  await ws('forecast','last','low','quote','platform','capacity-slack',4,1,day);
+  await ws('decide','low','Third owner','Review the last shift separately.');
+  const before=await ws('backup');
+  const plan=JSON.parse((await execute(process.execPath,[cli,'handoff-plan',dir,day])).stdout);
+  assert.equal(plan.revision,before.revision);
+  assert.deepEqual(plan.batches,[
+    {owner:'Second owner',ids:ids.slice(0,16)},
+    {owner:'Second owner',ids:ids.slice(16)},
+    {owner:'Third owner',ids:['last']},
+  ]);
+  assert.deepEqual(plan.laterFilings.map(row=>row.id),['cap','cost','zero']);
+  assert.deepEqual((await ws('handoff-plan','2027-03-02')).laterFilings,[]);
+  await assert.rejects(ws('handoff',day,...ids),/1 to 16/);
+  await assert.rejects(ws('handoff',day,'cost'),/Later filings/);
+  await assert.rejects(ws('handoff-plan','2027-02-29'),/date/);
+  for (const batch of plan.batches) {
+    const h=await ws('handoff',day,...batch.ids);
+    assert.deepEqual(h.items.map(row=>row.id),batch.ids);
+    assert.ok(h.items.every(row=>row.owner===batch.owner));
+  }
+  assert.deepEqual(await ws('backup'),before);
+  const copy=join(tmp,'planned');
+  await run(['restore',copy,await save('before',before)]);
+  assert.deepEqual(await run(['handoff-plan',copy,day]),plan);
+  const h=await ws('handoff',day,'last');
+  const sheet={format:'decision-labs-review-responses/v1',handoffSha256:h.sha256,
+    responses:[{id:'last',kind:'observe',date:day,source:'Shift record',packet:packet(2000)}]};
+  await ws('intake-apply',await save('last',h),await save('sheet',sheet));
+  assert.deepEqual((await ws('handoff-plan',day)).batches,plan.batches.slice(0,2));
+  await assert.rejects(run(['--expect',String(before.revision),'handoff-plan',dir,day]),/conflict/);
+});
