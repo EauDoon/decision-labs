@@ -221,13 +221,14 @@ function applyEvent(state, event, revision, packets) {
   }
 }
 
-function replayWithEvidence(events) {
+function replayWithEvidence(events, onRevision) {
   requireValue(Array.isArray(events) && events.length >= 1 && events[0]?.type === 'init', 'Missing workshop initialization.');
   validateEvent(events[0]);
   const state = {question:events[0].question, owner:events[0].owner, round:1,
     forecasts:[], dispositions:[], sweeps:[], experiments:[], evidence:[], options:[], criteria:[], ratings:[], challenges:[], decisions:[], tasks:[], taskHistory:[], rechecks:[], outcomes:[], reopenings:[]};
   const packets = new Map();
   const fingerprint = journalFingerprint(events);
+  onRevision?.(state,1);
   for (let i = 1; i < events.length; i++) {
     validateEvent(events[i]);
     const event = events[i];
@@ -241,8 +242,36 @@ function replayWithEvidence(events) {
         state.forecasts[state.forecasts.findIndex(f => f.id === updated.id)] = updated;
       }
     } else applyEvent(state,event,i + 1,packets);
+    onRevision?.(state,i + 1);
   }
   return {state, packets};
+}
+
+// Capture scoring changes during one replay, without reloading the journal
+// and its native evidence for every intermediate comparison.
+export function replayRankings(events, from) {
+  let before, after;
+  const leaderTransitions = [], scoringEdits = [];
+  replayWithEvidence(events,(state,revision) => {
+    if (revision < from) return;
+    if (revision === from) {
+      before = after = compareOptions(state);
+      return;
+    }
+    const event = events[revision - 1];
+    if (!['option','criterion','reweight','rate'].includes(event.type)) return;
+    const edit = {revision, type:event.type};
+    for (const key of ['id','option','criterion','weight','score']) {
+      if (Object.hasOwn(event,key)) edit[key] = event[key];
+    }
+    scoringEdits.push(edit);
+    const previous = after;
+    after = compareOptions(state);
+    if (previous.complete !== after.complete || JSON.stringify(previous.leaders) !== JSON.stringify(after.leaders)) {
+      leaderTransitions.push({revision, complete:after.complete, leaders:after.leaders});
+    }
+  });
+  return {before,after,leaderTransitions,scoringEdits};
 }
 
 export function replayWorkshop(events) {

@@ -10,7 +10,7 @@ import { forecastScorecard } from './forecast-scorecard.mjs';
 import { forecastNumber } from './outcome-review.mjs';
 import { packetFromSnapshot } from './experiment-model.mjs';
 import { readReviewFile } from './review-input.mjs';
-import { replayWorkshop, forecastReferencePacket, validateEvent } from './workshop-model.mjs';
+import { replayWorkshop, replayRankings, forecastReferencePacket, validateEvent } from './workshop-model.mjs';
 import { compareOptions, sensitivity, renderReport, weightRanges, scoreBounds } from './workshop-report.mjs';
 import { prepareWorkshopBase, createWorkshop, readWorkshop, appendWorkshop, checkWorkshopAppend, WORKSHOP_MAX_BYTES } from './workshop-store.mjs';
 
@@ -209,27 +209,16 @@ export async function run(argv) {
     check(args.length === 1 || args.length === 2);
     const from = cutoff(args[0]), to = cutoff(args[1]);
     check(from <= to, 'Ranking revisions must be in chronological order.');
-    const before = compareOptions(stateAt(from)), after = compareOptions(stateAt(to));
+    const {before,after,scoringEdits,leaderTransitions} = replayRankings(events.slice(0,to),from);
     const earlier = new Map(before.rows.map(row => [row.option,row]));
     const later = new Map(after.rows.map(row => [row.option,row]));
     const ids = [...new Set([...earlier.keys(),...later.keys()])].sort();
-    const scoringEdits = [];
-    for (let index = from; index < to; index++) {
-      const event = events[index];
-      if (['option','criterion','reweight','rate'].includes(event.type)) {
-        const edit = {revision:index + 1, type:event.type};
-        for (const key of ['id','option','criterion','weight','score']) {
-          if (Object.hasOwn(event,key)) edit[key] = event[key];
-        }
-        scoringEdits.push(edit);
-      }
-    }
     return {
       before:{revision:from, complete:before.complete, leaders:before.leaders},
       after:{revision:to, complete:after.complete, leaders:after.leaders},
       leadersChanged:before.complete && after.complete ? JSON.stringify(before.leaders) !== JSON.stringify(after.leaders) : null,
       rows:ids.map(option => ({option,before:earlier.get(option) ?? null,after:later.get(option) ?? null})),
-      scoringEdits,
+      scoringEdits, leaderTransitions,
     };
   }
   if (command === 'task-inbox') {
