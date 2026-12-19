@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { reconcileForecasts } from './forecast-reconciliation.mjs';
-import { bindReviewFiles, inspectReviewResponses, intakeReceipt, journalFingerprint, makeReviewHandoff, responseFingerprint } from './review-intake.mjs';
+import { bindReviewFiles, inspectReviewResponses, intakeReceipt, journalFingerprint, makeReviewHandoff, planReviewHandoffs, responseFingerprint } from './review-intake.mjs';
 import { forecastScorecard } from './forecast-scorecard.mjs';
 import { forecastNumber } from './outcome-review.mjs';
 import { packetFromSnapshot } from './experiment-model.mjs';
@@ -42,6 +42,7 @@ const HELP = [
   'withdraw DIR ID PRIOR_REVISION CORRECTION_DATE REASON',
   'reviews DIR [ID [CUTOFF_REVISION]] | review-packet DIR FORECAST_ID OBSERVATION_REVISION',
   'reconcile DIR YYYY-MM-DD [REVISION] | reference-packet DIR FORECAST_ID [REVISION]',
+  'handoff-plan DIR YYYY-MM-DD',
   'handoff DIR YYYY-MM-DD FORECAST_ID... | intake-check DIR HANDOFF RESPONSES',
   'intake-apply DIR HANDOFF RESPONSES | intake-receipt DIR REVISION',
   'exceptions DIR [REVISION] | accept-miss DIR FORECAST_ID OBS_REV DATE REVIEWER REASON',
@@ -230,6 +231,10 @@ export async function run(argv) {
     check(args.length === 1 || args.length === 2);
     const at = cutoff(args[1]);
     return taskBoard(stateAt(at),at,args[0]);
+  }
+  if (command === 'handoff-plan') {
+    check(args.length === 1);
+    return planReviewHandoffs(state,revision,args[0]);
   }
   if (command === 'handoff') {
     const [asOf,...ids] = args;

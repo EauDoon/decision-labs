@@ -25,6 +25,32 @@ export function journalFingerprint(events) {
   };
 }
 
+// A historical queue may show a request that already has a later filing.
+// Keep the day cut-off and batch size consistent with handoff creation.
+function latestFiling(state,id) {
+  return state.forecasts.find(forecast => forecast.id === id).history.at(-1)?.revision ?? null;
+}
+
+export function planReviewHandoffs(state,revision,asOf) {
+  const {queue} = reconcileForecasts(state,revision,asOf);
+  const batches = [], laterFilings = [], active = new Map();
+  for (const {id,owner,reviewRevision} of queue) {
+    const latestRevision = latestFiling(state,id);
+    if (latestRevision !== reviewRevision) {
+      laterFilings.push({id,reviewRevision,latestRevision});
+      continue;
+    }
+    let batch = active.get(owner);
+    if (!batch || batch.ids.length === MAX_ITEMS) {
+      batch = {owner,ids:[]};
+      active.set(owner,batch);
+      batches.push(batch);
+    }
+    batch.ids.push(id);
+  }
+  return {format:'decision-labs-handoff-plan/v1',revision,asOf,batches,laterFilings};
+}
+
 export function makeReviewHandoff(state, baseRevision, journalSha256, asOf, ids) {
   check(Array.isArray(ids) && ids.length >= 1 && ids.length <= MAX_ITEMS &&
     ids.every(validId) && new Set(ids).size === ids.length, 'Select 1 to 16 distinct forecast IDs.');
@@ -32,8 +58,7 @@ export function makeReviewHandoff(state, baseRevision, journalSha256, asOf, ids)
   const items = ids.map(id => {
     const row = queue.find(item => item.id === id);
     check(row, 'Forecast is not due for evidence on this day: ' + id);
-    const forecast = state.forecasts.find(item => item.id === id);
-    check((forecast.history.at(-1)?.revision ?? null) === row.reviewRevision,
+    check(latestFiling(state,id) === row.reviewRevision,
       'Later filings already exist for ' + id + '. Choose a current handoff day.');
     return row;
   });
