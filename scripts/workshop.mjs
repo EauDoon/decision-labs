@@ -1,5 +1,5 @@
 import { taskRecheckReport } from './task-rechecks.mjs';
-import { taskBoard, taskInbox } from './task-board.mjs';
+import { taskBoard, taskInbox, taskLoad } from './task-board.mjs';
 import { exceptionReport } from './forecast-exceptions.mjs';
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
@@ -27,6 +27,7 @@ const HELP = [
   'challenge DIR ID OPTION REASON | resolve DIR ID RESOLUTION',
   'decide DIR OPTION OWNER REASON [OVERRIDE_REASON]',
   'task DIR ID OWNER YYYY-MM-DD DESCRIPTION | complete DIR ID NOTE',
+  'task-load DIR YYYY-MM-DD [REVISION]',
   'task-board DIR YYYY-MM-DD [REVISION] | task-inbox DIR YYYY-MM-DD OWNER [REVISION]',
   'offer-task DIR TASK_ID TASK_REV DATE FROM TO NEW_DUE REASON',
   'answer-task DIR TASK_ID OFFER_REV DATE TO accept|decline REASON',
@@ -227,10 +228,11 @@ export async function run(argv) {
     const at = cutoff(args[2]);
     return taskInbox(stateAt(at),at,args[0],args[1]);
   }
-  if (command === 'task-board') {
+  if (command === 'task-board' || command === 'task-load') {
     check(args.length === 1 || args.length === 2);
     const at = cutoff(args[1]);
-    return taskBoard(stateAt(at),at,args[0]);
+    const report = command === 'task-board' ? taskBoard : taskLoad;
+    return report(stateAt(at),at,args[0]);
   }
   if (command === 'handoff-plan') {
     check(args.length === 1);
