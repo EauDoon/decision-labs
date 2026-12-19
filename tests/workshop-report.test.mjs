@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {compareOptions, sensitivity, renderReport, weightRanges} from '../scripts/workshop-report.mjs';
+import {compareOptions, sensitivity, renderReport, weightRanges, scoreBounds} from '../scripts/workshop-report.mjs';
 
 function fixture() {
   const state = {
@@ -99,4 +99,31 @@ test('one-line fields keep embedded headers and terminal controls visible as dat
   const report = renderReport(state, 1);
   assert.ok(report.includes('Meeting\\nRecorded decisions\\u001b[31m\\u202e\\u2028'));
   assert.ok(!report.includes('\u001b') && !report.includes('\u202e') && !report.includes('\u2028'));
+});
+
+test('score bounds agree with all 25 completions, including a tie for first', () => {
+  const state = fixture();
+  const blanks = state.ratings.filter(r => r.criterion === 'access' && r.option !== 'north');
+  state.ratings = state.ratings.filter(r => !blanks.includes(r));
+  const before = structuredClone(state);
+  const results = [];
+  for (let west = 0; west <= 4; west++) {
+    for (let east = 0; east <= 4; east++) {
+      const points = {west:12 + west, east:9 + east, north:4};
+      const best = Math.max(...Object.values(points));
+      results.push(Object.keys(points).filter(id => points[id] === best));
+    }
+  }
+  const report = scoreBounds(state, 9);
+  for (const row of report.rows) {
+    assert.equal(row.canLead, results.some(ids => ids.includes(row.option)));
+    assert.equal(row.alwaysLeads, results.every(ids => ids.includes(row.option)));
+    assert.equal(row.canLeadAlone, results.some(ids => ids.length === 1 && ids[0] === row.option));
+  }
+  assert.deepEqual(state, before);
+  state.ratings.push({...blanks[0], score:1});
+  const tied = scoreBounds(state,10).rows;
+  assert.equal(tied.find(r=>r.option==='west').alwaysLeads,true);
+  assert.equal(tied.find(r=>r.option==='east').canLead,true);
+  assert.equal(tied.find(r=>r.option==='east').canLeadAlone,false);
 });

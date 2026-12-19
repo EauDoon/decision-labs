@@ -32,6 +32,25 @@ export function compareOptions(state, omitCriterion = null) {
   return {rows, leaders: rows.filter(row => row.rank === 1).map(row => row.option), complete};
 }
 
+// Every missing rating can independently take any integer from 0 to 4.
+// The extreme scores for an option and its rivals are jointly attainable.
+export function scoreBounds(state, revision) {
+  const {rows, complete} = compareOptions(state);
+  const weights = new Map(state.criteria.map(c => [c.id,c.weight]));
+  if (rows.length < 2 || !weights.size) return {revision,complete,rows:[]};
+  const ranges = rows.map(({option,points,missing}) => ({
+    option, minimum:points, maximum:points + missing.reduce((sum,id) => sum + 4 * weights.get(id),0), missing,
+  })).sort((a,b) => byId(a.option,b.option));
+  const bounds = ranges.map(row => {
+    const rivals = ranges.filter(other => other !== row);
+    const bestFloor = Math.max(...rivals.map(other => other.minimum));
+    const bestCeiling = Math.max(...rivals.map(other => other.maximum));
+    return {...row, canLead:row.maximum >= bestFloor, canLeadAlone:row.maximum > bestFloor,
+      alwaysLeads:row.minimum >= bestCeiling};
+  });
+  return {revision,complete,rows:bounds};
+}
+
 export function sensitivity(state) {
   const baseline = compareOptions(state);
   return sortedById(state.criteria).map(({id}) => {

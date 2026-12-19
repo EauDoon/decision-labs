@@ -44,10 +44,20 @@ test('a fresh CLI process at every step carries a four-workbench decision from p
   json('rate',dir,'small','delivery','1','Pilot volume is low','support');
   json('rate',dir,'fast','timing','0','Thin reserve buffer','timing');
   assert.equal(json('compare',dir).complete,false);
+  const partial = json('score-bounds',dir);
+  assert.deepEqual(partial.rows, [
+    {option:'fast',minimum:8,maximum:8,missing:[],canLead:true,canLeadAlone:true,alwaysLeads:true},
+    {option:'small',minimum:2,maximum:6,missing:['timing'],canLead:false,canLeadAlone:false,alwaysLeads:false},
+  ]);
+  assert.equal(partial.complete,false);
+  assert.deepEqual(json('score-bounds',dir,'3').rows,[]);
+  assert.match(fail('score-bounds',dir,'0'),/outside journal/);
   assert.match(fail('decide',dir,'fast','A','Full launch'), /Complete every/);
   json('rate',dir,'small','timing','4','Pilot can be deferred','timing');
   assert.deepEqual(json('compare',dir).rows.map(r=>[r.option,r.points,r.rank]),[['fast',8,1],['small',6,2]]);
   assert.deepEqual(json('sensitivity',dir).map(s=>[s.omitted,s.changed]),[['delivery',true],['timing',false]]);
+  assert.deepEqual(json('score-bounds',dir,'9'),partial);
+  assert.equal(json('score-bounds',dir).complete,true);
   const weights = json('weight-ranges',dir);
   assert.deepEqual(weights.criteria.find(c=>c.criterion === 'timing').ranges, [
     {from:1,to:1,leaders:['fast']}, {from:2,to:100,leaders:['small']},
