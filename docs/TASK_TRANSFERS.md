@@ -26,6 +26,11 @@ revision.
 
 - `owned` lists open commitments by binding due date. An offer awaiting a
   reply still belongs to its current owner, with the recipient in `offeredTo`.
+- `outgoing` lists the offers you made that still await a reply. Check
+  `to`, `proposedDue` and `daysOverdue` to see whose proposed deadline is
+  closest or has passed. The list uses the proposed date for ordering and
+  lateness. The commitment stays in `owned` under its current deadline.
+  Use `offerRevision` with `cancel-offer` if you need to withdraw an offer.
 - `incoming` sorts offers by proposed due date and calculates lateness
   against that proposed date. The current owner's due date remains in
   `currentDue`. Use `offerRevision` when replying with `answer-task`.
@@ -37,7 +42,7 @@ acting. The warning follows the assignment after a transfer. Earlier
 revisions still show what was known then.
 
 Accepting moves the task into the recipient's commitments. Declining or
-cancelling removes the offer. Completion removes the task from both lists.
+cancelling removes the offer. Completion removes the task from all three lists.
 Reading an inbox changes no ownership and sends no messages.
 
 ## Keep the current owner while an offer is pending
