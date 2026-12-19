@@ -220,3 +220,42 @@ test('a competing correction and withdrawal can commit only once',async t=>{
   assert.equal(row.plan.history.at(-1).supersedesRevision,first);
   assert(['outside-tolerance','withdrawn'].includes(row.status));
 });
+
+test('reviewer inbox follows the latest unresolved recheck receipt across restore',async t=>{
+  const {parent,dir,ws,save,observed}=await fixture(t);
+  const done=await ws('complete','inspect','Updated.');
+  const planned=await ws('plan-recheck','inspect',done.revision,'2028-02-28','2028-02-29','Reviewer','Measure headroom.');
+  const day='2028-03-02';
+  const inbox=(...args)=>ws('task-inbox',day,'Reviewer',...args);
+  const expected={id:'inspect',forecastId:'slots',purpose:'Measure headroom.',due:'2028-02-29',
+    status:'overdue',daysOverdue:2,receipt:planned.revision,readingStatus:'scheduled',nextCommand:'recheck'};
+  assert.deepEqual((await inbox()).rechecks,[expected]);
+  assert.deepEqual((await ws('task-inbox',day,'Operator')).rechecks,[]);
+  assert.deepEqual((await inbox(done.revision)).rechecks,[]);
+  assert.equal((await ws('task-inbox','2028-02-29','Reviewer')).rechecks[0].status,'due-today');
+  const missing=await ws('recheck-missing','inspect',planned.revision,'2028-02-29','Count unavailable.');
+  const before=await ws('backup');
+  const result=JSON.parse((await exec(process.execPath,[cli,'task-inbox',dir,day,'Reviewer'])).stdout);
+  assert.deepEqual(result.rechecks,[{...expected,receipt:missing.revision,readingStatus:'missing'}]);
+  assert.deepEqual(await ws('backup'),before);
+  const blank=await ws('recheck','inspect',missing.revision,day,await save('blank',packet(null)),'No capacity.');
+  assert.deepEqual((await inbox()).rechecks,[{...expected,receipt:blank.revision,readingStatus:'unavailable'}]);
+  const zero=await ws('recheck','inspect',blank.revision,day,await save('zero',packet(0)),'Zero.');
+  assert.deepEqual((await inbox()).rechecks,[]);
+  const amended=await ws('correct-recheck','inspect',zero.revision,'2028-03-03','Editor',
+    await save('amended',packet(null)),'New source.','Capacity unknown.');
+  assert.deepEqual((await inbox()).rechecks,[{...expected,receipt:amended.revision,readingStatus:'unavailable',
+    nextCommand:'correct-recheck'}]);
+  const gone=await ws('withdraw-recheck','inspect',amended.revision,'2028-03-03','Editor','Revisit count.');
+  await ws('withdraw','slots',observed,'2028-03-04','Revisit forecast.');
+  const pending=await inbox();
+  assert.deepEqual(pending.rechecks,[{...expected,receipt:gone.revision,readingStatus:'withdrawn',
+    nextCommand:'correct-recheck',supersededEvidence:{forecastId:'slots',observationRevision:observed,
+      currentOutcomeRevision:pending.revision,status:'withdrawn'}}]);
+  const copy=join(parent,'copy');
+  await run(['restore',copy,await save('history',await ws('backup'))]);
+  assert.deepEqual(await run(['task-inbox',copy,day,'Reviewer']),pending);
+  assert.deepEqual(await inbox(missing.revision),result);
+  await ws('correct-recheck','inspect',gone.revision,'2028-03-05','Editor',await save('new',packet(7)),'Fresh.','Recount.');
+  assert.deepEqual((await inbox()).rechecks,[]);
+});
