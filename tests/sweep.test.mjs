@@ -215,3 +215,35 @@ test('intersect keeps only jointly passing samples and explains misses and unava
   assert.match(command('sweep',['intersect',original,missing[1]],false),/same baseline/);
   assert.match(command('sweep',['intersect',...plans(deal('balanced'),{values:[100000,110000]})],false),/same baseline/);
 });
+
+test('intersect isolates each minimal target conflict and never treats an unavailable reading as a miss',t=>{
+  const temp=mkdtempSync(join(tmpdir(),'sweep-conflict-'));
+  t.after(()=>rmSync(temp,{recursive:true,force:true}));
+  const cfg=deal('balanced');
+  const write=(id,row,metric,value)=>{
+    const design={...spec(),id,axis:{path:'/deal/monthlyVolume',from:100000,
+      values:[90000,100000,110000,120000],reason:'Compare order volumes.'},
+      target:{row,metric,operator:'at-least',value}};
+    const path=join(temp,id+'.json');
+    writeFileSync(path,JSON.stringify(makeSweep(createPartnershipReviewPacket(cfg,'slack'),design)));
+    return path;
+  };
+  const profit=()=>write('profit','platform','profit-slack',1000);
+  const capacity=()=>write('capacity','distributor','capacity-slack',20000);
+  const extra=()=>write('extra','platform','profit-slack',0);
+  const check=(...plans)=>JSON.parse(command('sweep',['intersect',...plans]));
+  // Profit rules out 90k and 100k. Capacity rules out 110k and 120k.
+  const result=check(profit(),capacity(),extra());
+  assert.deepEqual(result.meetingValues,[]);
+  assert.deepEqual(result.minimalConflicts,[['capacity','profit']]);
+  assert.deepEqual(check(extra(),profit(),capacity()).minimalConflicts,result.minimalConflicts);
+  assert.deepEqual(check(profit(),extra()).minimalConflicts,[]);
+  const impossible=write('impossible','platform','profit-slack',1600);
+  assert.deepEqual(check(profit(),impossible,capacity()).minimalConflicts,
+    [['impossible'],['capacity','profit']]);
+  delete cfg.participants[1].capacity;
+  const incomplete=check(profit(),capacity(),extra());
+  assert.deepEqual(incomplete.meetingValues,[]);
+  assert.deepEqual(incomplete.minimalConflicts,[]);
+  assert.equal(incomplete.points.at(-1).status,'unavailable');
+});

@@ -10,6 +10,12 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.25.0] - 2026-12-19
+
+### Added
+
+- Identify which threshold combinations rule out every sampled value in a joint sweep, even when some readings are unavailable.
+
 ## [2.24.0] - 2026-12-19
 
 ### Added
@@ -487,6 +493,7 @@ Common Cart 1.8.0, The Smallest Agreement 1.7.0 and Weekend Gap 1.9.0.
   contact that CODEOWNERS does not list.
 
 [2.11.0]: docs/RECHECK_AMENDMENTS.md
+[2.25.0]: docs/SWEEPS.md
 [2.24.0]: docs/TASK_TRANSFERS.md
 [2.23.0]: docs/SWEEPS.md
 [2.22.0]: docs/REVIEW_INTAKE.md

@@ -99,3 +99,20 @@ readings and evidence aliases in plan order. One miss rules out a value.
 If no target misses but a reading is unavailable, the point is unavailable.
 No judgment is made between samples. Different scenario snapshots or
 grids require making compatible plans before comparing them.
+
+### Explain an empty intersection
+
+If no value passes, look at `minimalConflicts`. Each group of plan IDs
+rules out every sample by at least one measured miss. Remove any target
+from that group and the remaining targets can no longer rule out every
+sample. The report lists all such groups, shortest first.
+
+For example, raise the profit floor to 1000 and the capacity floor to
+20000. The profit test rules out 90000 and 100000, while the capacity
+test rules out 110000 and 120000. The conflict contains both targets.
+Adding another test that passes at all four volumes leaves the pair intact.
+
+If capacity is unavailable instead, the two high volumes remain unresolved.
+Both `meetingValues` and `minimalConflicts` are then empty. Check the missing
+readings before revising a threshold. These findings apply only to the
+sampled values.
