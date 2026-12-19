@@ -83,13 +83,16 @@ export function taskInbox(state, revision, day, owner) {
   const {tasks} = taskBoard(state, revision, day);
   const owned = [], incoming = [];
   const forecasts = new Map(state.forecasts.map(f => [f.id,f]));
+  function warningFor({forecastId,observationRevision} = {}) {
+    const forecast = forecasts.get(forecastId);
+    return forecast && forecast.currentOutcomeRevision !== observationRevision
+      ? {supersededEvidence:{forecastId,observationRevision,
+          currentOutcomeRevision:forecast.currentOutcomeRevision,status:forecast.status}} : {};
+  }
   for (const task of tasks) {
     if (task.status === 'completed') continue;
     const {id, text, due, status, daysOverdue, taskRevision, pendingOffer} = task;
-    const forecast = forecasts.get(task.source?.forecastId);
-    const warning = forecast && forecast.currentOutcomeRevision !== task.source.observationRevision
-      ? {supersededEvidence:{forecastId:forecast.id, observationRevision:task.source.observationRevision,
-          currentOutcomeRevision:forecast.currentOutcomeRevision, status:forecast.status}} : {};
+    const warning = warningFor(task.source ?? undefined);
     if (task.owner === owner) {
       owned.push({id, text, due, status, daysOverdue, taskRevision, offeredTo:pendingOffer?.to ?? null, ...warning});
     }
@@ -100,5 +103,13 @@ export function taskInbox(state, revision, day, owner) {
     }
   }
   incoming.sort((a,b) => cmp(a.proposedDue,b.proposedDue) || cmp(a.id,b.id));
-  return {format:'decision-labs-task-inbox/v1', revision, day, owner, owned, incoming};
+  // A numeric reading closes the follow-up. An amended reading needs a correction
+  // against its own receipt, even when another reviewer filed it.
+  const rechecks = state.rechecks.filter(plan => plan.reviewer === owner &&
+    ['scheduled','missing','unavailable','withdrawn'].includes(plan.status)).map(plan => ({
+      id:plan.id, forecastId:plan.forecastId, purpose:plan.purpose, due:plan.due, ...deadline(day,plan.due),
+      receipt:plan.history.at(-1)?.revision ?? plan.revision, readingStatus:plan.status,
+      nextCommand:plan.history.at(-1)?.kind ? 'correct-recheck' : 'recheck', ...warningFor(plan),
+    })).sort((a,b) => cmp(a.due,b.due) || cmp(a.id,b.id));
+  return {format:'decision-labs-task-inbox/v1', revision, day, owner, owned, incoming, rechecks};
 }

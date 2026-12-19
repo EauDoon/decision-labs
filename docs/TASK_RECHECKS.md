@@ -4,6 +4,18 @@ The [transfer walkthrough](TASK_TRANSFERS.md) ends with Controller completing an
 
 Use the walkthrough's shell, temporary directory, `ws` command, and `make_observation` function. All dates, sources and amounts below are synthetic.
 
+## Find open checks by reviewer
+
+After scheduling a check, run `ws task-inbox "$w" 2027-04-02 Reviewer`.
+The `rechecks` list follows the reviewer on the plan, independently of who
+completed the task. It sorts by due date and task ID. Use `receipt` for the
+next filing. A missing or unavailable reading keeps the item visible with
+an updated receipt. A numeric reading, including zero, closes it. A withdrawal
+or an unavailable replacement needs `correct-recheck` to reinstate it, as shown in the
+[amendment guide](RECHECK_AMENDMENTS.md). Check `supersededEvidence` before
+relying on a corrected or withdrawn forecast. Append a revision to inspect
+an earlier inbox. The calendar date only measures lateness.
+
 ## Commit to a later check
 
 ```sh
