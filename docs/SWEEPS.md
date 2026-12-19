@@ -80,3 +80,22 @@ cmp "$t/decision.txt" "$t/recovered.txt"
 - Save the plan, grid and report inside a private local directory. Plans and native packets contain raw case inputs. New sweep and paired plans contain an unsigned SHA-256 fingerprint covering the baseline and design. Reformatting JSON, including recursively sorting object keys, preserves it. Replay reconstructs the native packet from its original input snapshot and checks every field against the model. Editing an assumption, question or prediction requires creating a new plan. Older paired plans still replay without a design fingerprint. The fingerprint detects accidental edits and provides no proof of authorship or time of registration.
 
 To review the chosen quote after the decision, follow the [prospective outcome review](OUTCOME_REVIEW.md).
+
+## Find settings that meet several thresholds
+
+Create 2 to 12 plans from the same baseline packet with different IDs, the
+same axis path and the same sample values. Give each plan its own target.
+For example, test monthly volumes of 90000, 100000, 110000 and 120000 on
+the balanced partnership. Require platform profit slack of at least 500
+in the first plan and distributor capacity slack of at least 10000 in the
+second.
+
+```sh
+node scripts/sweep.mjs intersect margin.json capacity.json
+```
+
+Here `meetingValues` contains 100000 and 110000. Each point lists the
+readings and evidence aliases in plan order. One miss rules out a value.
+If no target misses but a reading is unavailable, the point is unavailable.
+No judgment is made between samples. Different scenario snapshots or
+grids require making compatible plans before comparing them.

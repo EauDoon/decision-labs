@@ -10,6 +10,12 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.23.0] - 2026-12-19
+
+### Added
+
+- Find sampled inputs that meet multiple thresholds with `sweep.mjs intersect` and see which target rules out each alternative.
+
 ## [2.22.0] - 2026-12-19
 
 ### Added
@@ -475,6 +481,7 @@ Common Cart 1.8.0, The Smallest Agreement 1.7.0 and Weekend Gap 1.9.0.
   contact that CODEOWNERS does not list.
 
 [2.11.0]: docs/RECHECK_AMENDMENTS.md
+[2.23.0]: docs/SWEEPS.md
 [2.22.0]: docs/REVIEW_INTAKE.md
 [2.21.0]: docs/WORKSHOP.md
 [2.20.0]: docs/TASK_RECHECKS.md
