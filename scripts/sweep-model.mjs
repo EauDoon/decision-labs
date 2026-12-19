@@ -81,6 +81,26 @@ export function crossingBook(sweep,number) {
   return {...sweep.book,entries:sweep.book.entries.filter(entry=>ids.has(entry.id))};
 }
 
+// Each sampled value must have a measured miss in the proposed conflict.
+// At most 12 targets give 4095 nonempty subsets. Removing one target at a
+// time proves minimality because a smaller set cannot exclude more points.
+function minimalConflicts(results,points) {
+  if (points.some(p=>p.status !== 'misses')) return [];
+  const misses=points.map(p=>p.checks.reduce((mask,check,i)=>
+    check.status === 'misses' ? mask | (1 << i) : mask,0));
+  const excludesAll=mask=>misses.every(miss=>(mask & miss) !== 0);
+  const conflicts=[];
+  for (let mask=1; mask < (1 << results.length); mask++) {
+    if (!excludesAll(mask)) continue;
+    const redundant=results.some((_,i)=>(mask & (1 << i)) && excludesAll(mask ^ (1 << i)));
+    if (!redundant) conflicts.push(results.filter((_,i)=>mask & (1 << i)).map(r=>r.id).sort());
+  }
+  return conflicts.sort((a,b)=>{
+    const left=a.join(','), right=b.join(',');
+    return a.length-b.length || (left < right ? -1 : left > right ? 1 : 0);
+  });
+}
+
 // A known miss rules out the point even when another reading is unavailable.
 export function intersectSweeps(plans) {
   requireValue(plans.length >= 2 && plans.length <= 12, 'Supply 2 to 12 sweep plans.');
@@ -103,5 +123,6 @@ export function intersectSweeps(plans) {
   });
   return {format:'decision-labs-sweep-intersection/v1',app:first.app,tool:first.tool,
     path:first.axis.path,targets:results.map(({id,planSha256,target})=>({id,planSha256,...target})),
+    minimalConflicts:minimalConflicts(results,points),
     meetingValues:points.filter(p=>p.status === 'meets').map(p=>p.value),points};
 }
