@@ -77,6 +77,10 @@ export function taskBoard(state, revision, day) {
   return {format:'decision-labs-task-board/v1', revision, day, summary, tasks};
 }
 
+function pendingRecheck(plan) {
+  return ['scheduled','missing','unavailable','withdrawn'].includes(plan.status);
+}
+
 // An offer has its own proposed due date, but only acceptance changes ownership.
 export function taskInbox(state, revision, day, owner) {
   insist(owner.trim(), 'Name an owner or recipient.');
@@ -105,11 +109,42 @@ export function taskInbox(state, revision, day, owner) {
   incoming.sort((a,b) => cmp(a.proposedDue,b.proposedDue) || cmp(a.id,b.id));
   // A numeric reading closes the follow-up. An amended reading needs a correction
   // against its own receipt, even when another reviewer filed it.
-  const rechecks = state.rechecks.filter(plan => plan.reviewer === owner &&
-    ['scheduled','missing','unavailable','withdrawn'].includes(plan.status)).map(plan => ({
+  const rechecks = state.rechecks.filter(plan => plan.reviewer === owner && pendingRecheck(plan)).map(plan => ({
       id:plan.id, forecastId:plan.forecastId, purpose:plan.purpose, due:plan.due, ...deadline(day,plan.due),
       receipt:plan.history.at(-1)?.revision ?? plan.revision, readingStatus:plan.status,
       nextCommand:plan.history.at(-1)?.kind ? 'correct-recheck' : 'recheck', ...warningFor(plan),
     })).sort((a,b) => cmp(a.due,b.due) || cmp(a.id,b.id));
   return {format:'decision-labs-task-inbox/v1', revision, day, owner, owned, incoming, rechecks};
+}
+
+// Pending offers move a task only in the projection. A recheck follows its
+// assigned reviewer even if someone else completed the underlying task.
+export function taskLoad(state, revision, day) {
+  const {tasks} = taskBoard(state,revision,day);
+  const groups = new Map();
+  function group(owner,due) {
+    const key = JSON.stringify([owner,due]);
+    if (!groups.has(key)) groups.set(key,{owner,due,...deadline(day,due),
+      tasks:[],rechecks:[],incoming:[],outgoing:[]});
+    return groups.get(key);
+  }
+  for (const {owner,due,id,status,pendingOffer} of tasks) {
+    if (status === 'completed') continue;
+    const binding = group(owner,due);
+    binding.tasks.push(id);
+    if (pendingOffer) {
+      binding.outgoing.push(id);
+      group(pendingOffer.to,pendingOffer.due).incoming.push(id);
+    }
+  }
+  for (const plan of state.rechecks) {
+    if (pendingRecheck(plan)) group(plan.reviewer,plan.due).rechecks.push(plan.id);
+  }
+  const deadlines = [...groups.values()].sort((a,b)=>cmp(a.due,b.due) || cmp(a.owner,b.owner)).map(row=>{
+    row.rechecks.sort();
+    row.incoming.sort();
+    const current = row.tasks.length + row.rechecks.length;
+    return {...row,current,ifAllAccepted:current + row.incoming.length - row.outgoing.length};
+  });
+  return {format:'decision-labs-task-load/v1',revision,day,deadlines};
 }

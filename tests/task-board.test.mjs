@@ -183,3 +183,30 @@ test('a withdrawn basis stays visible to both sides of a pending handoff', async
   await ws('answer-task','audit',offer.revision,day,'Billing','accept','Review the withdrawal.');
   assert.deepEqual((await ws('task-inbox',day,'Billing')).owned.find(t=>t.id==='audit').supersededEvidence,warning);
 });
+
+test('deadline load projects pending transfers without moving binding work or losing rechecks',async t=>{
+  const {ws,dir,packet,file} = await fixture(t);
+  const day = '2028-03-02', due = '2028-03-01';
+  const closed = await ws('complete','audit','Recorded.');
+  const plan = await ws('plan-recheck','audit',closed.revision,'2028-02-28',due,'Reviewer','Check correction.');
+  await ws('task','update','Reviewer',due,'Prepare update.');
+  const task = await ws('task','review','Analyst',day,'Review open decisions.');
+  const offer = await ws('offer-task','review',task.revision,'2028-02-29','Analyst','Reviewer',due,'Coordinate.');
+  const before = await ws('backup');
+  const result = JSON.parse((await execute(process.execPath,[cli,'task-load',dir,day])).stdout);
+  assert.deepEqual(result.deadlines,[
+    {owner:'Reviewer',due,status:'overdue',daysOverdue:1,tasks:['update'],rechecks:['audit'],
+      incoming:['review'],outgoing:[],current:2,ifAllAccepted:3},
+    {owner:'Analyst',due:day,status:'due-today',daysOverdue:0,tasks:['review'],rechecks:[],
+      incoming:[],outgoing:['review'],current:1,ifAllAccepted:0},
+  ]);
+  assert.deepEqual(await ws('backup'),before);
+  await ws('answer-task','review',offer.revision,day,'Reviewer','decline','Already booked.');
+  const actual = await ws('task-load',day);
+  assert.deepEqual(actual.deadlines.map(d=>[d.current,d.ifAllAccepted]),[[2,2],[1,1]]);
+  await ws('recheck','audit',plan.revision,day,await file('second',packet),'Second reading.');
+  assert.deepEqual((await ws('task-load',day)).deadlines.map(d=>d.current),[1,1]);
+  assert.deepEqual(await ws('task-load',day,offer.revision),result);
+  await assert.rejects(ws('task-load','2027-02-29'),/calendar date/);
+  assert.deepEqual((await ws('task-load',day,1)).deadlines,[]);
+});
