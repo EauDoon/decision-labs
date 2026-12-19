@@ -43,6 +43,16 @@ ws weight-ranges "$journal"
 
 Buyer coverage scores 14 of 16 weighted points and partnership slack scores 7. Removing urgency makes partnership slack the leader. Incomplete scorecards show the missing criteria and withhold ranks. Tied leaders share first place.
 
+Run `ws score-bounds "$journal" 9` to revisit the moment before the last
+rating. Buyer already has 14 points. Partner can earn 3 to 7, even allowing
+the missing readiness rating to range from 0 through 4. Omit the revision
+to inspect the current workshop. The report lists each option's minimum,
+maximum and missing criteria. `canLead` includes a possible tie,
+`canLeadAlone` requires an outright win and `alwaysLeads` means at least a
+tie for first in every completion. These bounds hold recorded scores and
+weights fixed. They fill no cells and do not unlock a decision. Without two
+options and a criterion the report has no rows.
+
 Use `weight-ranges DIR [REVISION]` to see how far one criterion's weight
 could change before a different option takes first place. In this example,
 buyer coverage stays ahead for readiness weights 1 through 4. Partnership
