@@ -73,6 +73,14 @@ ratings and rank at both revisions. The report lists the scoring edits in journa
 order. A newly added option has a null earlier row. If either comparison lacks
 a complete scorecard, the change in leaders is unknown.
 
+Check `leaderTransitions` for temporary changes between those endpoints.
+Each row gives the revision and the leaders immediately after the scoring
+edit, including ties. Adding an unrated criterion can interrupt the ranking.
+That revision has `complete: false` and no leaders. The next complete
+comparison appears when the last missing score arrives. Match the revision
+to `scoringEdits` to see what changed. The endpoints can have the same
+leader even if a different option led in between.
+
 An open challenge blocks a decision. A decision requires complete ratings and an explicit override rationale if the team chooses a lower-ranked alternative. Each successful edit returns the new revision.
 
 ```sh
