@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -182,4 +182,36 @@ test('a structurally changed native snapshot or result is refused even with a fr
   const spaced=structuredClone(packet);
   spaced.inputJSON=JSON.stringify(spaced.scenario,null,2);
   assert.throws(()=>choose(spaced),/canonical input or result/);
+});
+
+test('intersect keeps only jointly passing samples and explains misses and unavailable readings',t=>{
+  const temp=mkdtempSync(join(tmpdir(),'joint-sweep-'));
+  t.after(()=>rmSync(temp,{recursive:true,force:true}));
+  const plans=(cfg,extra={})=>{
+    const write=(id,row,metric,value,axis={})=>{
+      const design={...spec(),id,axis:{path:'/deal/monthlyVolume',from:100000,
+        values:[90000,100000,110000,120000],reason:'Compare order volumes.',...axis},
+        target:{row,metric,operator:'at-least',value}};
+      const path=join(temp,id+'.json');
+      writeFileSync(path,JSON.stringify(makeSweep(createPartnershipReviewPacket(cfg,'slack'),design)));
+      return path;
+    };
+    return [write('margin','platform','profit-slack',500),write('room','distributor','capacity-slack',10000,extra)];
+  };
+  const args=plans(deal('balanced'));
+  const joint=JSON.parse(command('sweep',['intersect',...args]));
+  assert.deepEqual(joint.meetingValues,[100000,110000]);
+  assert.deepEqual(joint.points.map(p=>p.status),['misses','meets','meets','misses']);
+  assert.deepEqual(joint.points[2].checks.map(c=>[c.id,c.reading]),[['margin-p03',1100],['room-p03',10000]]);
+  assert.deepEqual(joint.targets.map(t=>t.unit),['units/month','transactions/month']);
+  assert.match(command('sweep',['intersect',args[0],args[0]],false),/distinct/);
+  const changed=deal('balanced');
+  delete changed.participants[1].capacity;
+  const original=join(temp,'original.json');
+  copyFileSync(args[0],original);
+  const missing=plans(changed);
+  assert.deepEqual(JSON.parse(command('sweep',['intersect',...missing])).points.map(p=>p.status),
+    ['misses','unavailable','unavailable','unavailable']);
+  assert.match(command('sweep',['intersect',original,missing[1]],false),/same baseline/);
+  assert.match(command('sweep',['intersect',...plans(deal('balanced'),{values:[100000,110000]})],false),/same baseline/);
 });
