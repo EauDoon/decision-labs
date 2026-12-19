@@ -10,6 +10,12 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.20.0] - 2026-12-19
+
+### Added
+
+- Find unresolved rechecks by reviewer in the task inbox, with the due date and latest filing receipt.
+
 ## [2.19.0] - 2026-12-19
 
 ### Added
@@ -457,6 +463,7 @@ Common Cart 1.8.0, The Smallest Agreement 1.7.0 and Weekend Gap 1.9.0.
   contact that CODEOWNERS does not list.
 
 [2.11.0]: docs/RECHECK_AMENDMENTS.md
+[2.20.0]: docs/TASK_RECHECKS.md
 [2.19.0]: docs/WORKSHOP.md
 [2.18.1]: docs/TASK_TRANSFERS.md
 [2.18.0]: docs/WORKSHOP.md
