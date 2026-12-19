@@ -189,3 +189,42 @@ test('invalid imports, ambiguous JSON, missing links, invalid dates and malforme
   assert.equal(existsSync(target),false);
   assert.equal(json('status',dir).revision,4);
 });
+
+test('ranking diff locates temporary reversals and ties even with the same final leader',t=>{
+  const {base,dir}=sandbox(t);
+  json('init',dir,'Which plan?','Lead');
+  json('import',dir,save(join(base,'cases.json'),JSON.parse(invoke('scripts/workshop-example.mjs',[]))));
+  json('option',dir,'fast','Fast');
+  json('option',dir,'small','Small');
+  json('criterion',dir,'delivery','2','Delivery');
+  json('criterion',dir,'timing','1','Timing');
+  json('rate',dir,'fast','delivery','4','Coverage','coffee');
+  json('rate',dir,'small','delivery','1','Coverage','coffee');
+  json('rate',dir,'fast','timing','0','Delay','split');
+  json('rate',dir,'small','timing','4','Flexible','split');
+  // Fast stays at 8. Small moves from 6 to 18, 14, 8 and then 5.
+  json('reweight',dir,'timing','4');
+  json('rate',dir,'small','timing','3','Revised','split');
+  json('reweight',dir,'timing','2');
+  json('reweight',dir,'timing','1');
+  json('criterion',dir,'reach','1','Reach');
+  json('rate',dir,'fast','reach','0','Limited','coffee');
+  json('rate',dir,'small','reach','4','Wide','coffee');
+  const backup = json('backup',dir);
+  const result = json('ranking-diff',dir,'10','14');
+  assert.equal(result.leadersChanged,false);
+  assert.deepEqual(result.leaderTransitions,[
+    {revision:11,complete:true,leaders:['small']},
+    {revision:13,complete:true,leaders:['fast','small']},
+    {revision:14,complete:true,leaders:['fast']},
+  ]);
+  assert.deepEqual(json('ranking-diff',dir,'14').leaderTransitions,[
+    {revision:15,complete:false,leaders:[]},
+    {revision:17,complete:true,leaders:['small']},
+  ]);
+  assert.deepEqual(json('ranking-diff',dir,'1','10').leaderTransitions,[
+    {revision:10,complete:true,leaders:['fast']},
+  ]);
+  assert.deepEqual(json('ranking-diff',dir,'13','13').leaderTransitions,[]);
+  assert.deepEqual(json('backup',dir),backup);
+});
