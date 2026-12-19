@@ -1,11 +1,12 @@
 import { fileURLToPath } from 'node:url';
 import { readReviewFile } from './review-input.mjs';
-import { makeSweep, runSweep, crossingBook } from './sweep-model.mjs';
+import { makeSweep, runSweep, crossingBook, intersectSweeps } from './sweep-model.mjs';
 
 const MIB = 1024*1024;
 const HELP = [
   'node scripts/sweep.mjs plan NATIVE_PACKET DESIGN_JSON',
   'node scripts/sweep.mjs run PLAN | book PLAN | crossing PLAN NUMBER',
+  'node scripts/sweep.mjs intersect PLAN OTHER_PLAN [MORE_PLANS...]',
   'Use experiment.mjs inspect PACKET to find native row IDs, metric IDs and numeric input paths.',
   'See docs/SWEEPS.md for a worked example.',
 ].join('\n');
@@ -13,6 +14,9 @@ const HELP = [
 export async function run(argv) {
   const [command,path,arg] = argv;
   if (argv.length === 1 && ['-h','--help'].includes(command)) return HELP;
+  if (command === 'intersect' && argv.length >= 3 && argv.length <= 13) {
+    return intersectSweeps(await Promise.all(argv.slice(1).map(file=>readReviewFile(file,2*MIB))));
+  }
   if (command === 'plan' && argv.length === 3) {
     return makeSweep(await readReviewFile(path,MIB),await readReviewFile(arg,32768));
   }
