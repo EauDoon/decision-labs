@@ -80,3 +80,28 @@ export function crossingBook(sweep,number) {
   const ids = new Set(sweep.result.crossings[number-1].evidence);
   return {...sweep.book,entries:sweep.book.entries.filter(entry=>ids.has(entry.id))};
 }
+
+// A known miss rules out the point even when another reading is unavailable.
+export function intersectSweeps(plans) {
+  requireValue(plans.length >= 2 && plans.length <= 12, 'Supply 2 to 12 sweep plans.');
+  const results = plans.map(plan=>runSweep(plan).result);
+  const first = results[0];
+  requireValue(new Set(results.map(r=>r.id)).size === results.length, 'Use distinct sweep IDs.');
+  requireValue(results.every(r=>r.app === first.app && r.tool === first.tool &&
+    r.axis.path === first.axis.path && r.axis.from === first.axis.from &&
+    r.points.length === first.points.length && r.points.every((p,i)=>
+      p.value === first.points[i].value && p.inputSha256 === first.points[i].inputSha256)),
+  'Sweeps must use the same baseline, input path and sample grid.');
+  const points = first.points.map(({value,baseline,inputSha256},i)=>{
+    const checks = results.map(({points})=>{
+      const {id,reading,status,label} = points[i];
+      return {id,reading,status,label};
+    });
+    const status = checks.some(c=>c.status === 'misses') ? 'misses'
+      : checks.every(c=>c.status === 'meets') ? 'meets' : 'unavailable';
+    return {value,baseline,inputSha256,status,checks};
+  });
+  return {format:'decision-labs-sweep-intersection/v1',app:first.app,tool:first.tool,
+    path:first.axis.path,targets:results.map(({id,planSha256,target})=>({id,planSha256,...target})),
+    meetingValues:points.filter(p=>p.status === 'meets').map(p=>p.value),points};
+}
