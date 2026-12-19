@@ -165,6 +165,29 @@ test('recipient inbox orders by proposed deadlines and keeps accepted work separ
   assert.deepEqual(await ws('task-inbox',day,recipient,offer.revision),result);
 });
 
+test('the offering owner can track earlier proposed deadlines without moving the commitment', async t => {
+  const {ws,creation,dir} = await fixture(t);
+  const day = '2028-03-02';
+  const later = await ws('task','later','Analyst','2028-03-31','Inspect a second sample.');
+  await ws('offer-task','audit',creation,'2028-02-28','Analyst','Day shift','2028-03-04','Extend.');
+  const offer = await ws('offer-task','later',later.revision,'2028-02-28','Analyst','Night shift','2028-02-29','Expedite.');
+  const before = await ws('backup');
+  const result = JSON.parse((await execute(process.execPath,[cli,'task-inbox',dir,day,'Analyst'])).stdout);
+  assert.deepEqual(result.owned.map(row=>[row.id,row.status]),[['audit','overdue'],['later','upcoming']]);
+  assert.deepEqual(result.outgoing.map(row=>[row.id,row.to,row.proposedDue,row.status,row.daysOverdue]),
+    [['later','Night shift','2028-02-29','overdue',2],['audit','Day shift','2028-03-04','upcoming',0]]);
+  assert.equal(result.outgoing[0].offerRevision,offer.revision);
+  assert.equal(result.outgoing[0].currentDue,'2028-03-31');
+  assert.equal(result.outgoing[0].reason,'Expedite.');
+  assert.deepEqual((await ws('task-inbox',day,'Night shift')).outgoing,[]);
+  assert.deepEqual(await ws('backup'),before);
+  await ws('cancel-offer','later',offer.revision,day,'Analyst','Keep this assignment.');
+  const current = await ws('task-inbox',day,'Analyst');
+  assert.deepEqual(current.outgoing.map(row=>row.id),['audit']);
+  assert.equal(current.owned[1].offeredTo,null);
+  assert.deepEqual(await ws('task-inbox',day,'Analyst',offer.revision),result);
+});
+
 test('a withdrawn basis stays visible to both sides of a pending handoff', async t => {
   const {ws,observation,creation} = await fixture(t);
   const day = '2028-03-02';
@@ -176,6 +199,7 @@ test('a withdrawn basis stays visible to both sides of a pending handoff', async
     currentOutcomeRevision:withdrawal.revision,status:'withdrawn'};
   const recipient = await ws('task-inbox',day,'Billing');
   assert.deepEqual(recipient.incoming[0].supersededEvidence,warning);
+  assert.deepEqual((await ws('task-inbox',day,'Analyst')).outgoing[0].supersededEvidence,warning);
   assert.deepEqual((await ws('task-inbox',day,'Analyst')).owned[0].supersededEvidence,warning);
   assert.equal(recipient.owned[0].supersededEvidence,undefined);
   assert.equal((await ws('task-inbox',day,'Billing',offer.revision)).incoming[0].supersededEvidence,undefined);
