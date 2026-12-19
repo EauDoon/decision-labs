@@ -85,7 +85,7 @@ function pendingRecheck(plan) {
 export function taskInbox(state, revision, day, owner) {
   insist(owner.trim(), 'Name an owner or recipient.');
   const {tasks} = taskBoard(state, revision, day);
-  const owned = [], incoming = [];
+  const owned = [], incoming = [], outgoing = [];
   const forecasts = new Map(state.forecasts.map(f => [f.id,f]));
   function warningFor({forecastId,observationRevision} = {}) {
     const forecast = forecasts.get(forecastId);
@@ -100,13 +100,17 @@ export function taskInbox(state, revision, day, owner) {
     if (task.owner === owner) {
       owned.push({id, text, due, status, daysOverdue, taskRevision, offeredTo:pendingOffer?.to ?? null, ...warning});
     }
-    if (pendingOffer?.to === owner) {
-      incoming.push({id, text, from:task.owner, currentDue:due, offeredOn:pendingOffer.date,
+    if (pendingOffer && (task.owner === owner || pendingOffer.to === owner)) {
+      const offer = {id, text, currentDue:due, offeredOn:pendingOffer.date,
         proposedDue:pendingOffer.due, ...deadline(day, pendingOffer.due),
-        offerRevision:pendingOffer.revision, reason:pendingOffer.reason, ...warning});
+        offerRevision:pendingOffer.revision, reason:pendingOffer.reason, ...warning};
+      if (task.owner === owner) outgoing.push({...offer,to:pendingOffer.to});
+      else incoming.push({...offer,from:task.owner});
     }
   }
-  incoming.sort((a,b) => cmp(a.proposedDue,b.proposedDue) || cmp(a.id,b.id));
+  const byProposal = (a,b) => cmp(a.proposedDue,b.proposedDue) || cmp(a.id,b.id);
+  incoming.sort(byProposal);
+  outgoing.sort(byProposal);
   // A numeric reading closes the follow-up. An amended reading needs a correction
   // against its own receipt, even when another reviewer filed it.
   const rechecks = state.rechecks.filter(plan => plan.reviewer === owner && pendingRecheck(plan)).map(plan => ({
@@ -114,7 +118,7 @@ export function taskInbox(state, revision, day, owner) {
       receipt:plan.history.at(-1)?.revision ?? plan.revision, readingStatus:plan.status,
       nextCommand:plan.history.at(-1)?.kind ? 'correct-recheck' : 'recheck', ...warningFor(plan),
     })).sort((a,b) => cmp(a.due,b.due) || cmp(a.id,b.id));
-  return {format:'decision-labs-task-inbox/v1', revision, day, owner, owned, incoming, rechecks};
+  return {format:'decision-labs-task-inbox/v1', revision, day, owner, owned, incoming, outgoing, rechecks};
 }
 
 // Pending offers move a task only in the projection. A recheck follows its
