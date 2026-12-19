@@ -117,3 +117,17 @@ An offer requires the current owner's name, a different recipient and a proposed
 Catalog 2.9 reads earlier workshop journals and backups directly. A journal containing a transfer requires a 2.9-capable reader. The board preserves original task terms and, for a forecast assignment, the exact observation and disposition receipts even if the forecast is later corrected or withdrawn.
 
 After a forecast-linked investigation closes, [schedule a later native recheck](TASK_RECHECKS.md).
+
+## Check deadlines across the team
+
+Run `ws task-load "$w" 2027-03-08` to compare each person's current
+deadlines with the result if everyone accepted every pending offer.
+Append a revision number to review an earlier journal snapshot.
+
+Each row groups an exact owner label and due date. `current` counts open
+tasks and unresolved rechecks assigned to that reviewer. `ifAllAccepted`
+subtracts outgoing tasks from their current dates and adds incoming tasks
+on their proposed dates. A row with zero current commitments can therefore
+show a new deadline. Rechecks stay with the assigned reviewer. The counts
+measure commitments, without estimating effort or capacity. The report
+leaves every offer, assignment and deadline unchanged.
