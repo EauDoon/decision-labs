@@ -201,6 +201,8 @@ test('intersect keeps only jointly passing samples and explains misses and unava
   const args=plans(deal('balanced'));
   const joint=JSON.parse(command('sweep',['intersect',...args]));
   assert.deepEqual(joint.meetingValues,[100000,110000]);
+  assert.deepEqual(joint.interiorValues,[]);
+  assert.deepEqual(joint.fewestChanges,[]);
   assert.deepEqual(joint.points.map(p=>p.status),['misses','meets','meets','misses']);
   assert.deepEqual(joint.points[2].checks.map(c=>[c.id,c.reading]),[['margin-p03',1100],['room-p03',10000]]);
   assert.deepEqual(joint.targets.map(t=>t.unit),['units/month','transactions/month']);
@@ -236,6 +238,14 @@ test('intersect isolates each minimal target conflict and never treats an unavai
   const result=check(profit(),capacity(),extra());
   assert.deepEqual(result.meetingValues,[]);
   assert.deepEqual(result.minimalConflicts,[['capacity','profit']]);
+  const lower=write('lower','platform','profit-slack',500);
+  const wide=write('wide','distributor','capacity-slack',0);
+  assert.deepEqual(check(lower,wide).interiorValues,[110000]);
+  const high=write('high','platform','profit-slack',1050);
+  const spare=write('spare','distributor','capacity-slack',19000);
+  const ties=check(profit(),capacity(),high,spare).fewestChanges;
+  assert.deepEqual(ties.map(p=>p.value),[90000,100000,110000,120000]);
+  assert.deepEqual(ties[2].targets,[{id:'capacity',threshold:10000},{id:'spare',threshold:10000}]);
   assert.deepEqual(check(extra(),profit(),capacity()).minimalConflicts,result.minimalConflicts);
   assert.deepEqual(check(profit(),extra()).minimalConflicts,[]);
   const impossible=write('impossible','platform','profit-slack',1600);
@@ -245,6 +255,8 @@ test('intersect isolates each minimal target conflict and never treats an unavai
   const incomplete=check(profit(),capacity(),extra());
   assert.deepEqual(incomplete.meetingValues,[]);
   assert.deepEqual(incomplete.minimalConflicts,[]);
+  assert.deepEqual(incomplete.fewestChanges,[]);
+  assert.deepEqual(incomplete.interiorValues,[]);
   assert.equal(incomplete.points.at(-1).status,'unavailable');
 });
 
