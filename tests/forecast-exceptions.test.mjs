@@ -165,3 +165,22 @@ test('handoff plan isolates later filings and splits requests by owner and batch
   assert.deepEqual((await ws('handoff-plan',day)).batches,plan.batches.slice(0,2));
   await assert.rejects(run(['--expect',String(before.revision),'handoff-plan',dir,day]),/conflict/);
 });
+
+test('amended misses compare the last disposition and separate concurrent investigations', async t=>{
+  const {ws,obs,save}=await fixture(t);
+  await ws('assign-miss','cost',obs,'2027-03-04','Lead','invoice','Analyst','2027-03-08','Trace cost.','Review the invoice.');
+  await ws('assign-miss','cap',obs,'2027-03-04','Lead','capacity','QA','2027-03-08','Trace quantity.','Review capacity.');
+  const next=await ws('correct','cost',obs,'2027-03-05',await save('cost',packet(1600)),'New quote','Adjustment applied.');
+  const amended=await ws('exceptions');
+  assert.deepEqual(amended.reopenedMisses.map(r=>[r.id,r.priorReading,r.movement,r.changedSide]),
+    [['cost',200,'farther',true]]);
+  assert.deepEqual(amended.overlappingInvestigations,[]);
+  await ws('assign-miss','cost',next.revision,'2027-03-05','Lead','credit','Buyer','2027-03-09','Verify credit.','New cost.');
+  const assigned=await ws('exceptions');
+  assert.deepEqual(assigned.reopenedMisses,[]);
+  assert.deepEqual(assigned.overlappingInvestigations.map(g=>[g.id,g.tasks.map(t=>t.id)]),
+    [['cost',['invoice','credit']]]);
+  await ws('complete','invoice','Review complete.');
+  assert.deepEqual((await ws('exceptions')).overlappingInvestigations,[]);
+  assert.deepEqual(await ws('exceptions',next.revision),amended);
+});
