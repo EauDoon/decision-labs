@@ -100,6 +100,17 @@ If no target misses but a reading is unavailable, the point is unavailable.
 No judgment is made between samples. Different scenario snapshots or
 grids require making compatible plans before comparing them.
 
+For a setting that tolerates a move to either adjacent sample, check
+`interiorValues`. The setting and both neighbors must meet every target.
+The ends of the grid cannot qualify. A gap between samples is untested.
+
+When no sample passes, `fewestChanges` lists the fully measured samples
+that miss the fewest targets, including ties. Each listed threshold is
+the reading that would just admit that sample for its target. Look up
+the target ID for the unit and direction. These are independent previews.
+They leave plans unchanged and make no assumptions about relative costs.
+The list is empty if any sample passes or none is fully measured.
+
 ### Explain an empty intersection
 
 If no value passes, look at `minimalConflicts`. Each group of plan IDs
