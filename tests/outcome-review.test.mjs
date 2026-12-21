@@ -280,6 +280,8 @@ test('scorecard reconciles selected coverage, review history and outcome revisio
   const {save,path,dir,ws,fail,json,commit}=workshop(t);
   const score=(at)=>at === undefined ? json('scorecard') : json('scorecard',String(at));
   const initial=score();
+  assert.deepEqual(initial.sharedInputs,[]);
+  assert.deepEqual(initial.verdictChanges,[]);
   assert.equal(initial.summary.total,0);
   assert.deepEqual(initial.summary.coverage,{numerator:0,denominator:0,ratio:null});
   assert.equal(initial.rounds.length,1);
@@ -323,6 +325,13 @@ test('scorecard reconciles selected coverage, review history and outcome revisio
   ws('correct','hit',String(observation.revision),'2027-02-05',weaker,'Revised quote','The first source used the wrong quote.');
   const latest=score();
   assert.equal(latest.summary.within,0);assert.equal(latest.summary.reversed,1);assert.equal(latest.summary.amended,2);
+  assert.deepEqual(cutoff.sharedInputs,[]);
+  assert.deepEqual(latest.sharedInputs,[[{id:'hit',packetRevision:latest.revision},
+    {id:'miss',packetRevision:forecasts.find(f=>f.id==='miss').packetRevision}]]);
+  assert.deepEqual(latest.verdictChanges,[
+    {id:'gone',before:'within-tolerance',after:'withdrawn',priorRevision:gone.revision,revision:withdrawal.revision},
+    {id:'hit',before:'within-tolerance',after:'outside-tolerance',priorRevision:observation.revision,revision:latest.revision},
+  ]);
   assert.equal(latest.rounds[0].summary.outside,1);
   assert.equal(ws('scorecard',String(cutoff.revision)),raw);
   assert.deepEqual(score(beforeChoice.revision),beforeChoice);
@@ -356,6 +365,9 @@ test('scorecard keeps distinct currencies, metrics and native rows separate and 
   const [zero,empty,waiting]=forecasts;
   assert.deepEqual([zero.reading,zero.delta,zero.packetRevision],[0,0,measured.revision]);
   assert.deepEqual([empty.reading,empty.delta,empty.packetRevision],[null,null,absent.revision]);
+  const same=json('observe','usd-vol','2027-02-01',save('same.json',usd),'Second use of the quote.');
+  assert.deepEqual(json('scorecard').sharedInputs,[
+    [{id:'usd-cap',packetRevision:measured.revision},{id:'usd-vol',packetRevision:same.revision}]]);
   assert.equal(waiting.packetRevision,null);
 });
 

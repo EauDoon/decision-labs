@@ -70,3 +70,19 @@ Each native group identifies the workbench, tool, row ID, metric, currency and u
 Existing workshop journals and backups can be opened directly. The scorecard is a read-only catalog 2.5 feature; the journal format is unchanged.
 
 For an actionable list of due and overdue evidence on a specified day, follow the [dated reconciliation](FORECAST_RECONCILIATION.md) example.
+
+## Check repeated inputs and changed verdicts
+
+Use `sharedInputs` to see which measured forecasts currently rely on the
+same native input in the same workbench and tool. Each group gives at least
+two forecast IDs and the packet revisions to use with `review-packet`.
+A measured zero counts. Withdrawals and unavailable readings do not.
+Shared inputs can support different metrics and do not prove a common
+source or independent observations. All forecasts still count individually.
+
+Read `verdictChanges` in revision order to find amendments that changed
+a verdict, including withdrawals and reinstatements. A miss corrected
+back to a hit can leave `reversed` at zero even after two changes. Use
+the prior and replacement revisions with `reviews` to check what happened.
+First filings and corrections that retain the same status stay out of this list.
+Both views use the requested journal cutoff.
