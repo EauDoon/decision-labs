@@ -21,6 +21,14 @@ node scripts/casebook.mjs diff old-cases.json cases.json
 node scripts/casebook.mjs merge old-cases.json cases.json > combined.json
 ```
 
+To check the same set of tools on **every** scenario for a workbench, run
+`node scripts/casebook.mjs require-each cases.json partnership-breakpoint:slack partnership-breakpoint:interval`.
+A slack review at 100,000 units and an interval review at 105,000 pass the
+pooled `require` check but leave two gaps here. Each gap lists all aliases
+for one input and its missing tools. An empty alias list means the requested
+workbench is absent. Repeated aliases of the same input share coverage.
+Both commands exit 0 for success, 2 for gaps and 1 for invalid input.
+
 Every read replays all packets with the native app model, including when
 filtering or exporting. Tools lists the supported app/tool pairs. Index shows
 scenario and result SHA-256 fingerprints; coverage lists represented and

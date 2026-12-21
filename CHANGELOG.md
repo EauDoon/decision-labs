@@ -12,6 +12,8 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ### Added
 
+- Check required review tools separately for each casebook input.
+- Replay each experiment change alone against the original scenario.
 - Find the smallest change to a named sweep threshold that admits a tested sample.
 - Preview deadline load for selected pending transfers before answering offers.
 

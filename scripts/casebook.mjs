@@ -58,7 +58,7 @@ function groups(rows, field) {
   return [...buckets.values()].filter(g=>field !== 'result'||g.cases.length>1)
     .map(g=>({...g,tools:sorted(g.tools)}));
 }
-const USAGE = 'casebook.mjs tools | pack ID=PACKET... | verify|index|coverage|cohorts|duplicates|summary BOOK | extract BOOK ID | subset BOOK APP | diff|merge BEFORE AFTER | require BOOK APP:TOOL...';
+const USAGE = 'casebook.mjs tools | pack ID=PACKET... | verify|index|coverage|cohorts|duplicates|summary BOOK | extract BOOK ID | subset BOOK APP | diff|merge BEFORE AFTER | require|require-each BOOK APP:TOOL...';
 export async function run(argv) {
   const [mode, ...args] = argv;
   if (mode === 'tools' && !args.length) return [...registry.values()].map(([app,tools])=>({app,tools}));
@@ -74,7 +74,7 @@ export async function run(argv) {
   }
   const one=['verify','index','coverage','cohorts','duplicates','summary'], two=['extract','subset','diff','merge'];
   check(one.includes(mode) && args.length===1 || two.includes(mode) && args.length===2 ||
-        mode==='require' && args.length>=2 && args.length<=65, USAGE);
+        ['require','require-each'].includes(mode) && args.length>=2 && args.length<=65, USAGE);
   const rows = await readBook(args[0]);
   if (mode==='verify') return { verified:rows.length, meaning:'Native replay matched stored results; no claim of authorship or approval.' };
   if (mode==='index') return rows.map(({packet,...metadata})=>metadata);
@@ -89,10 +89,23 @@ export async function run(argv) {
   if (mode==='subset') {
     const match=rows.filter(r=>r.app===args[1]); check(match.length,'No cases for that workbench.'); return portable(match);
   }
-  if (mode==='require') {
+  if (mode==='require'||mode==='require-each') {
     const requested = sorted(new Set(args.slice(1)));
     const known=new Set([...registry.values()].flatMap(([app,tools])=>tools.map(t=>app+':'+t.id)));
     check(requested.every(k=>known.has(k)), 'Unknown coverage requirement.');
+    if (mode==='require-each') {
+      const cohorts = groups(rows,'input'), gaps = [];
+      for (const app of sorted(new Set(requested.map(key=>key.split(':')[0])))) {
+        const tools = requested.filter(key=>key.startsWith(app+':')).map(key=>key.split(':')[1]);
+        const inputs = cohorts.filter(c=>c.app===app);
+        if (!inputs.length) gaps.push({app,cases:[],missing:tools});
+        for (const input of inputs) {
+          const missing = tools.filter(tool=>!input.tools.includes(tool));
+          if (missing.length) gaps.push({app,cases:input.cases,missing});
+        }
+      }
+      return {met:gaps.length===0,gaps};
+    }
     const observed=new Set(rows.map(r=>r.app+':'+r.tool));
     return {met:requested.every(k=>observed.has(k)), missing:requested.filter(k=>!observed.has(k))};
   }
@@ -115,6 +128,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (['-h','--help'].includes(process.argv[2])) console.log(USAGE);
   else try {
     const result=await run(process.argv.slice(2)); console.log(JSON.stringify(result));
-    if (process.argv[2]==='require' && !result.met) process.exitCode=2;
+    if (['require','require-each'].includes(process.argv[2]) && !result.met) process.exitCode=2;
   } catch (err) { console.error(err.message); process.exitCode=1; }
 }
