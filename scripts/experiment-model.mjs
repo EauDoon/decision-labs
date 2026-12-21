@@ -89,13 +89,17 @@ function applyChanges(original, changes) {
   return variant;
 }
 
+class IncompatibleVariant extends Error {}
+
 export function nativeVariant(baseline, changes) {
   const input = applyChanges(baseline.scenario, changes);
   const create = creators.get(baseline.format);
   let variant;
   try { variant = create(input, baseline.tool); }
-  catch { throw Error('The native model rejected the proposed scenario.'); }
-  check(isDeepStrictEqual(variant.scenario,input), 'The native model normalized the edits. Supply exact canonical inputs.');
+  catch { throw new IncompatibleVariant('The native model rejected the proposed scenario.'); }
+  if (!isDeepStrictEqual(variant.scenario,input)) {
+    throw new IncompatibleVariant('The native model normalized the edits. Supply exact canonical inputs.');
+  }
   return variant;
 }
 
@@ -136,4 +140,24 @@ export function runExperiment(plan) {
       label:selected.label, before:selected.before, after:selected.after,
       delta:selected.delta, unit:selected.unit, deltaUnit:selected.deltaUnit ?? selected.unit, observed, verdict}, deltas};
   return {book, result};
+}
+
+export function isolateChanges(plan) {
+  // Validate the full saved experiment first, then vary one input at a time.
+  const {book, result} = runExperiment(plan);
+  const baseline = book.entries[0].packet, combined = result.prediction;
+  const isolated = result.changes.map(change=>{
+    let variant;
+    try { variant = nativeVariant(baseline,[change]); }
+    catch (err) {
+      if (!(err instanceof IncompatibleVariant)) throw err;
+      return {...change,status:'incompatible',after:null,delta:null};
+    }
+    const measurement = compareMetrics(baseline,variant)
+      .find(d=>d.metric === combined.metric && d.row === combined.row);
+    const {after,delta} = measurement;
+    return {...change,status:delta === null ? 'unavailable' : 'measured',after,delta};
+  });
+  return {format:'decision-labs-experiment-isolation/v1',id:result.id,app:result.app,tool:result.tool,
+    inputs:result.inputs,combined,isolated};
 }
