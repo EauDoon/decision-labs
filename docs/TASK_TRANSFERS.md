@@ -136,3 +136,17 @@ on their proposed dates. A row with zero current commitments can therefore
 show a new deadline. Rechecks stay with the assigned reviewer. The counts
 measure commitments, without estimating effort or capacity. The report
 leaves every offer, assignment and deadline unchanged.
+
+## Check a subset of offers
+
+Copy the offer revisions from the inbox. For example, if offers 29 and 31
+are pending, run `ws task-preview "$w" 2027-03-08 29 31` to see the effect
+of accepting only those two. Compare `current`, `projected` and
+`ifAllAccepted` by owner and date. The `receiving` and `releasing` lists
+name the tasks that move in this preview. Other offers stay pending and
+rechecks stay with their assigned reviewers.
+
+A duplicate, closed or superseded offer revision invalidates the entire
+preview. The date is for measuring deadlines. The preview reads the current
+journal without answering any offer. Use `--expect REVISION` before the
+command to require a specific current workshop revision.
