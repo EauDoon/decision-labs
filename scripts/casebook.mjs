@@ -58,7 +58,7 @@ function groups(rows, field) {
   return [...buckets.values()].filter(g=>field !== 'result'||g.cases.length>1)
     .map(g=>({...g,tools:sorted(g.tools)}));
 }
-const USAGE = 'casebook.mjs tools | pack ID=PACKET... | verify|index|coverage|cohorts|duplicates|summary BOOK | extract BOOK ID | subset BOOK APP | diff|merge BEFORE AFTER | require|require-each BOOK APP:TOOL...';
+const USAGE = 'casebook.mjs tools | pack ID=PACKET... | verify|index|coverage|cohorts|duplicates|unique|summary BOOK | extract BOOK ID | subset BOOK APP | diff|changed|merge BEFORE AFTER | require|require-each BOOK APP:TOOL...';
 export async function run(argv) {
   const [mode, ...args] = argv;
   if (mode === 'tools' && !args.length) return [...registry.values()].map(([app,tools])=>({app,tools}));
@@ -72,7 +72,7 @@ export async function run(argv) {
     }
     return portable(review(entries));
   }
-  const one=['verify','index','coverage','cohorts','duplicates','summary'], two=['extract','subset','diff','merge'];
+  const one=['verify','index','coverage','cohorts','duplicates','unique','summary'], two=['extract','subset','diff','changed','merge'];
   check(one.includes(mode) && args.length===1 || two.includes(mode) && args.length===2 ||
         ['require','require-each'].includes(mode) && args.length>=2 && args.length<=65, USAGE);
   const rows = await readBook(args[0]);
@@ -80,6 +80,10 @@ export async function run(argv) {
   if (mode==='index') return rows.map(({packet,...metadata})=>metadata);
   if (mode==='coverage') return coverage(rows);
   if (mode==='cohorts'||mode==='duplicates') return groups(rows, mode==='duplicates'?'result':'input');
+  if (mode==='unique') {
+    const repeats = new Set(groups(rows,'result').flatMap(group=>group.cases.slice(1)));
+    return portable(rows.filter(row=>!repeats.has(row.id)));
+  }
   if (mode==='summary') return {cases:rows.length,byApp:coverage(rows).map(({app,reviewed})=>({
     app, cases:rows.filter(r=>r.app===app).length, distinctTools:reviewed.length,
   }))}; // Count-only: no labels, row data, case IDs or fingerprints.
@@ -119,6 +123,11 @@ export async function run(argv) {
     return x.result===y.result?'unchanged':'result-only';
   };
   if (mode==='diff') return ids.map(id=>({id,change:change(id)}));
+  if (mode==='changed') {
+    const updates = next.filter(row=>change(row.id)!=='unchanged');
+    check(updates.length,'No added or changed cases to export.');
+    return portable(updates);
+  }
   check(ids.length<=MAX,'Merged collection exceeds 16 cases.');
   check(ids.every(id=>['unchanged','added','removed'].includes(change(id))), 'Conflicting case IDs; no merge produced.');
   return portable(ids.map(id=>a.get(id)??b.get(id)));

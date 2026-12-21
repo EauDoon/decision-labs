@@ -31,6 +31,12 @@ test('pack, replay, inspect, group, gate, extract, subset, compare and merge nat
     assert.equal((await run(['require',path,'common-cart:coverage'])).met,true);
     assert.deepEqual(await run(['require',path,'common-cart:shipping']),{met:false,missing:['common-cart:shipping']});
     assert.deepEqual((await run(['duplicates',path]))[0].cases,['p','replica']);
+    const cleaned = await run(['unique',path]);
+    assert.deepEqual(cleaned.entries,full.entries.filter(e=>e.id!=='replica'));
+    const cleanPath = await save('clean.json',cleaned);
+    assert.deepEqual(await run(['unique',cleanPath]),cleaned);
+    assert.deepEqual((await run(['changed',cleanPath,path])).entries,full.entries.filter(e=>e.id==='replica'));
+    await assert.rejects(run(['changed',path,cleanPath]),/No added/);
     assert.equal((await run(['cohorts',path])).length,4);
     assert.doesNotMatch(JSON.stringify(await run(['summary',path])),/scenario|replica|sha256|Balanced/i);
     assert.deepEqual(await run(['extract',path,'p']),p);
@@ -40,6 +46,7 @@ test('pack, replay, inspect, group, gate, extract, subset, compare and merge nat
     one.entries[0].packet=p; const clash=await save('clash.json',one);
     await assert.rejects(run(['merge',path,clash]),/Conflicting/);
     assert.equal((await run(['diff',path,clash])).find(x=>x.id==='c').change,'retargeted');
+    assert.deepEqual(await run(['changed',path,clash]),one);
     full.entries[0].packet.review.rows=[];
     await assert.rejects(run(['summary',await save('tampered.json',full)]),/replay failed/);
     const cli=fileURLToPath(new URL('../scripts/casebook.mjs',import.meta.url));
