@@ -22,7 +22,7 @@ const HELP = [
   'init DIR QUESTION OWNER | import DIR V1_CASEBOOK | experiment DIR PLAN | sweep DIR SWEEP_PLAN',
   'option DIR ID LABEL | criterion DIR ID WEIGHT LABEL | reweight DIR CRITERION WEIGHT',
   'rate DIR OPTION CRITERION SCORE REASON EVIDENCE_ID...',
-  'compare DIR | ranking-diff DIR FROM_REVISION [TO_REVISION] | sensitivity DIR | status DIR',
+  'compare DIR [REVISION] | ranking-diff DIR FROM_REVISION [TO_REVISION] | sensitivity DIR [REVISION] | status DIR',
   'weight-ranges DIR [REVISION] | score-bounds DIR [REVISION]',
   'challenge DIR ID OPTION REASON | resolve DIR ID RESOLUTION',
   'decide DIR OPTION OWNER REASON [OVERRIDE_REASON]',
@@ -51,7 +51,7 @@ const HELP = [
   'assign-miss DIR FORECAST_ID OBS_REV DATE REVIEWER TASK_ID OWNER DUE DESCRIPTION REASON',
   'outcome DIR NOTE | reopen DIR REASON',
   'scorecard DIR [REVISION] | report DIR [REVISION]',
-  'backup DIR | compare-backup DIR BACKUP_JSON | restore NEW_DIR BACKUP_JSON',
+  'backup DIR [REVISION] | compare-backup DIR BACKUP_JSON | restore NEW_DIR BACKUP_JSON',
   'Scores run from 0 to 4, weights from 1 to 100. Backup JSON includes all private evidence.',
 ].join('\n');
 function check(ok, reason = HELP) {
@@ -292,11 +292,16 @@ export async function run(argv) {
     if (command === 'exceptions') return exceptionReport(snapshot,at);
     return command === 'scorecard' ? forecastScorecard(snapshot,at) : renderReport(snapshot,at);
   }
-  if (['compare','sensitivity','status','backup'].includes(command)) {
+  if (['compare','sensitivity','backup'].includes(command)) {
+    check(args.length <= 1);
+    const at = cutoff(args[0]);
+    if (command === 'compare') return compareOptions(stateAt(at));
+    if (command === 'sensitivity') return sensitivity(stateAt(at));
+    const saved = events.slice(0,at);
+    return {format:BACKUP, revision:at, sha256:digest(saved), events:saved};
+  }
+  if (command === 'status') {
     check(!args.length);
-    if (command === 'compare') return compareOptions(state);
-    if (command === 'sensitivity') return sensitivity(state);
-    if (command === 'backup') return {format:BACKUP, revision, sha256:digest(events), events};
     const {taskHistory, rechecks, ...status} = state; // Dedicated reports expose detailed task histories.
     return {revision, ...status};
   }

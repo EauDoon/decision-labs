@@ -68,6 +68,7 @@ test('a fresh CLI process at every step carries a four-workbench decision from p
   });
   assert.match(fail('--expect','9','weight-ranges',dir),/revision conflict/);
   assert.equal(json('status',dir).revision,10);
+  const original = ['compare','sensitivity','backup'].map(cmd=>json(cmd,dir));
   json('challenge',dir,'queue','fast','Test weekend demand sensitivity.');
   assert.match(fail('decide',dir,'fast','A','Full launch'),/Resolve open/);
   json('resolve',dir,'queue','Documented the timing assumption.');
@@ -85,6 +86,17 @@ test('a fresh CLI process at every step carries a four-workbench decision from p
   json('rate',dir,'small','timing','3','One missed cutoff under the pilot.','timing');
   assert.deepEqual(json('compare',dir).leaders,['small']);
   const revised = json('status',dir).revision;
+  const historical = ['compare','sensitivity','backup'].map(cmd=>json(cmd,dir,'10'));
+  assert.deepEqual(historical,original);
+  assert.notDeepEqual(historical[1],json('sensitivity',dir));
+  const earlier = join(base,'earlier');
+  json('restore',earlier,save(join(base,'earlier.json'),historical[2]));
+  assert.deepEqual(json('backup',earlier),original[2]);
+  assert.deepEqual(json('compare',earlier).leaders,['fast']);
+  assert.match(fail('backup',dir,'0'),/outside journal/);
+  assert.match(fail('sensitivity',dir,String(revised+1)),/outside journal/);
+  assert.match(fail('--expect','10','backup',dir,'10'),/revision conflict/);
+  assert.equal(json('status',dir).revision,revised);
   const delta = json('ranking-diff',dir,String(signed.revision),String(revised));
   assert.deepEqual(delta.before.leaders,['fast']);
   assert.deepEqual(delta.after.leaders,['small']);

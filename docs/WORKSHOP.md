@@ -43,6 +43,10 @@ ws weight-ranges "$journal"
 
 Buyer coverage scores 14 of 16 weighted points and partnership slack scores 7. Removing urgency makes partnership slack the leader. Incomplete scorecards show the missing criteria and withhold ranks. Tied leaders share first place.
 
+To replay the ranking and criterion removals as JSON after a reweight,
+run `ws compare "$journal" 10` and `ws sensitivity "$journal" 10`.
+Both commands default to the current revision.
+
 Run `ws score-bounds "$journal" 9` to revisit the moment before the last
 rating. Buyer already has 14 points. Partner can earn 3 to 7, even allowing
 the missing readiness rating to range from 0 through 4. Omit the revision
@@ -108,6 +112,13 @@ ws restore "$work/restored" "$work/backup.json"
 ws report "$work/restored" > "$work/restored.txt"
 cmp "$work/current.txt" "$work/restored.txt"
 ```
+
+To recover the earlier workshop separately, run
+`ws backup "$journal" 10 > "$work/first-ranking.json"` with a fresh filename,
+then `ws restore "$work/first-ranking" "$work/first-ranking.json"`.
+The backup contains events through revision 10, including private evidence
+recorded up to that point. Later events stay in the source workshop.
+Omit the revision for the entire journal.
 
 The current backup includes a revision count and event-stream checksum. Earlier V2.0 backups are accepted with full event replay.
 
