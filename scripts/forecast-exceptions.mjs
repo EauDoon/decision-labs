@@ -1,3 +1,5 @@
+import { distanceChange } from './outcome-review.mjs';
+
 // The observation revision identifies the native evidence within one forecast.
 // A single intake can give multiple forecasts the same observation revision.
 function measurement(forecast, entry) {
@@ -43,7 +45,27 @@ export function exceptionReport(state, revision) {
       currentStatus:forecast.status, currentOutcomeRevision:forecast.currentOutcomeRevision, task};
   });
   const assigned = dispositions.filter(d => d.task !== null);
-  return {format:'decision-labs-forecast-exceptions/v1',revision,
+  const reopenedMisses = [];
+  for (const current of cases) {
+    if (current.dispositionRevision !== null) continue;
+    const previous = dispositions.findLast(d => d.id === current.id);
+    if (!previous) continue;
+    const priorReading = previous.basis.reading;
+    reopenedMisses.push({id:current.id, observationRevision:current.observationRevision,
+      priorDispositionRevision:previous.revision, priorObservationRevision:previous.observationRevision,
+      reviewer:previous.reviewer, priorReading, reading:current.reading, unit:current.unit,
+      movement:distanceChange(priorReading,current.reading,current.expected),
+      changedSide:(priorReading < current.expected) !== (current.reading < current.expected)});
+  }
+  // A correction can leave two investigations open even after the new miss is reviewed.
+  const open = new Map();
+  for (const {id,task,observationRevision} of assigned) {
+    if (task.completion !== null) continue;
+    if (!open.has(id)) open.set(id,[]);
+    open.get(id).push({id:task.id, owner:task.owner, due:task.due, observationRevision});
+  }
+  const overlappingInvestigations = [...open].filter(([,tasks])=>tasks.length > 1).map(([id,tasks])=>({id,tasks}));
+  return {format:'decision-labs-forecast-exceptions/v1',revision,reopenedMisses,overlappingInvestigations,
     summary:{currentMisses:cases.length,unreviewed:cases.filter(c=>c.dispositionRevision === null).length,
       accepted:cases.filter(c=>c.dispositionKind === 'accept').length,
       assigned:cases.filter(c=>c.dispositionKind === 'assign').length,
