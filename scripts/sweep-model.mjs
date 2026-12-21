@@ -121,7 +121,17 @@ export function intersectSweeps(plans) {
       : checks.every(c=>c.status === 'meets') ? 'meets' : 'unavailable';
     return {value,baseline,inputSha256,status,checks};
   });
+  const interiorValues = points.filter((p,i)=>p.status==='meets' &&
+    points[i-1]?.status==='meets' && points[i+1]?.status==='meets').map(p=>p.value);
+  // Count targets, never add shortfalls expressed in different units.
+  const measured = points.filter(p=>p.checks.every(c=>c.status!=='unavailable')).map(p=>({
+    value:p.value, targets:p.checks.flatMap((c,i)=>c.status==='misses'
+      ? [{id:results[i].id,threshold:c.reading}] : []),
+  }));
+  const fewest = Math.min(...measured.map(p=>p.targets.length));
+  const fewestChanges = fewest===0 ? [] : measured.filter(p=>p.targets.length===fewest);
   return {format:'decision-labs-sweep-intersection/v1',app:first.app,tool:first.tool,
+    interiorValues,fewestChanges,
     path:first.axis.path,targets:results.map(({id,planSha256,target})=>({id,planSha256,...target})),
     minimalConflicts:minimalConflicts(results,points),
     meetingValues:points.filter(p=>p.status === 'meets').map(p=>p.value),points};
