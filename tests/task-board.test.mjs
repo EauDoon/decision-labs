@@ -234,3 +234,30 @@ test('deadline load projects pending transfers without moving binding work or lo
   await assert.rejects(ws('task-load','2027-02-29'),/calendar date/);
   assert.deepEqual((await ws('task-load',day,1)).deadlines,[]);
 });
+
+test('preview just the selected offer revisions and compare with an actual acceptance',async t=>{
+  const {ws,dir,creation} = await fixture(t);
+  const day='2028-03-02', next='2028-03-05';
+  const extra=await ws('task','late','Analyst',day,'Check another sample.');
+  const a=await ws('offer-task','audit',creation,day,'Analyst','Reviewer',next,'Move review.');
+  const b=await ws('offer-task','late',extra.revision,day,'Analyst','Reviewer',next,'Move second review.');
+  const before=await ws('backup');
+  const preview=async (...ids)=>ws('task-preview',day,...ids);
+  const first=JSON.parse((await execute(process.execPath,[cli,'task-preview',dir,day,String(a.revision)])).stdout);
+  assert.deepEqual(first.deadlines.map(row=>[row.owner,row.due,row.current,row.projected]),
+    [['Analyst','2028-02-29',1,0],['Analyst',day,1,1],['Reviewer',next,0,1]]);
+  assert.deepEqual(first.offers,[{id:'audit',revision:a.revision}]);
+  assert.deepEqual((await preview(b.revision,a.revision)).deadlines.map(row=>row.projected),[0,0,2]);
+  await assert.rejects(preview(a.revision,a.revision),/distinct/);
+  await assert.rejects(preview(b.revision,creation),/pending/);
+  await assert.rejects(preview(),/offer/);
+  await assert.rejects(preview('1.1'),/whole number/);
+  assert.deepEqual(await ws('backup'),before);
+  await ws('answer-task','audit',a.revision,day,'Reviewer','accept','Confirmed.');
+  const actual=await ws('task-load',day);
+  assert.deepEqual(first.deadlines.filter(row=>row.projected).map(row=>[row.owner,row.due,row.projected]),
+    actual.deadlines.map(row=>[row.owner,row.due,row.current]));
+  await assert.rejects(preview(a.revision,b.revision),/pending/);
+  await ws('cancel-offer','late',b.revision,day,'Analyst','No longer required.');
+  await assert.rejects(preview(b.revision),/pending/);
+});

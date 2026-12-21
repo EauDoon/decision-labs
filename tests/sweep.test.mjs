@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { makeSweep, runSweep, crossingBook, thresholdCrossings } from '../scripts/sweep-model.mjs';
+import { makeSweep, runSweep, crossingBook, thresholdCrossings, relaxThreshold } from '../scripts/sweep-model.mjs';
 import { inspectPacket, makePlan, runExperiment } from '../scripts/experiment-model.mjs';
 import { createPartnershipReviewPacket,clonePreset as deal } from '../apps/partnership-breakpoint/src/model.js';
 import { createCartReviewPacket,clonePreset as cart } from '../apps/common-cart/src/model.js';
@@ -246,4 +246,44 @@ test('intersect isolates each minimal target conflict and never treats an unavai
   assert.deepEqual(incomplete.meetingValues,[]);
   assert.deepEqual(incomplete.minimalConflicts,[]);
   assert.equal(incomplete.points.at(-1).status,'unavailable');
+});
+
+test('relax only the named threshold and never infer an unavailable reading',t=>{
+  const temp=mkdtempSync(join(tmpdir(),'relax-sweep-'));
+  t.after(()=>rmSync(temp,{recursive:true,force:true}));
+  const cfg=deal('balanced');
+  function write(id,row,metric,operator,value) {
+    const design={...spec(),id,axis:{path:'/deal/monthlyVolume',from:100000,
+      values:[90000,100000,110000,120000],reason:'Compare order volumes.'},target:{row,metric,operator,value}};
+    const path=join(temp,id+'.json');
+    writeFileSync(path,JSON.stringify(makeSweep(createPartnershipReviewPacket(cfg,'slack'),design)));
+    return path;
+  }
+  const floor=()=>write('profit','platform','profit-slack','at-least',1000);
+  const room=()=>write('room','distributor','capacity-slack','at-least',20000);
+  const upper=()=>write('upper','platform','profit-slack','at-most',500);
+  const relax=(id,...plans)=>JSON.parse(command('sweep',['relax',id,...plans]));
+  const plans=[floor(),room()];
+  const before=command('sweep',['intersect',...plans]);
+  const report=relax('room',...plans);
+  assert.deepEqual([report.threshold,report.change,report.sampleValues],[10000,10000,[110000]]);
+  assert.deepEqual(relax('profit',...plans).sampleValues,[100000]);
+  assert.equal(command('sweep',['intersect',...plans]),before);
+  assert.match(command('sweep',['relax','absent',...plans],false),/Unknown/);
+  const ceiling=relax('upper',floor(),upper());
+  assert.deepEqual([ceiling.threshold,ceiling.change,ceiling.sampleValues],[1100,600,[110000]]);
+  assert.equal(relax('room',room(),upper()).change,0);
+  const blocked=relax('room',floor(),upper(),room());
+  assert.deepEqual([blocked.threshold,blocked.change,blocked.sampleValues],[null,null,[]]);
+  delete cfg.participants[1].capacity;
+  assert.equal(relax('room',floor(),room()).threshold,null);
+  assert.equal(relax('profit',floor(),room()).threshold,null);
+});
+
+test('a tied best reading includes all measured witnesses with no missing companion',()=>{
+  const joint={targets:[{id:'fixed'},{id:'floor',operator:'at-least',value:9}],
+    points:[5,5,7,null,4].map((reading,value)=>({value,checks:[
+      {status:value===2 ? 'unavailable' : 'meets'}, {reading}]}))};
+  const best=relaxThreshold(joint,'floor');
+  assert.deepEqual([best.threshold,best.change,best.sampleValues],[5,4,[0,1]]);
 });

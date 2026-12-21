@@ -152,3 +152,25 @@ export function taskLoad(state, revision, day) {
   });
   return {format:'decision-labs-task-load/v1',revision,day,deadlines};
 }
+
+// Match exact pending offer receipts so a replacement offer cannot silently change the projection.
+export function taskPreview(state, revision, day, revisions) {
+  insist(revisions.length>0 && new Set(revisions).size===revisions.length,'Supply distinct pending offer revisions.');
+  const pending=new Map();
+  for (const entry of state.taskHistory) {
+    if (entry.kind==='offered') pending.set(entry.id,entry.revision);
+    else pending.delete(entry.id);
+  }
+  const byRevision=new Map([...pending].map(([id,rev])=>[rev,id]));
+  const offers=revisions.map(rev=>{
+    insist(byRevision.has(rev),'No pending offer at revision '+rev+'.');
+    return {id:byRevision.get(rev),revision:rev};
+  });
+  const selected=new Set(offers.map(offer=>offer.id));
+  const {deadlines}=taskLoad(state,revision,day);
+  return {format:'decision-labs-task-preview/v1',revision,day,offers,deadlines:deadlines.map(row=>{
+    const receiving=row.incoming.filter(id=>selected.has(id));
+    const releasing=row.outgoing.filter(id=>selected.has(id));
+    return {...row,receiving,releasing,projected:row.current+receiving.length-releasing.length};
+  })};
+}
