@@ -116,3 +116,18 @@ If capacity is unavailable instead, the two high volumes remain unresolved.
 Both `meetingValues` and `minimalConflicts` are then empty. Check the missing
 readings before revising a threshold. These findings apply only to the
 sampled values.
+
+## Change one threshold in a preview
+
+Run `node scripts/sweep.mjs relax room profit.json room.json` with the
+sweep ID you can change and all relevant plans. For the monthly volumes
+above, require platform profit slack of at least 1000 and set the
+distributor capacity threshold to 20000 in the plan named `room`.
+No sample meets both. Lowering just the capacity threshold to 10000
+admits 110000 orders per month. The report gives the new `threshold`,
+absolute `change` in the target unit and all qualifying `sampleValues`.
+
+The preview keeps every other target fixed. A sample needs a measured
+reading for the chosen target and must meet every other target. If none
+qualify, threshold and change are null. A zero change means the original
+targets already work. No file is changed and no values are interpolated.

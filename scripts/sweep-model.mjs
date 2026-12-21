@@ -126,3 +126,22 @@ export function intersectSweeps(plans) {
     minimalConflicts:minimalConflicts(results,points),
     meetingValues:points.filter(p=>p.status === 'meets').map(p=>p.value),points};
 }
+
+// A concession can only rescue samples with a measured target and every other check met.
+export function relaxThreshold(joint,id) {
+  const index=joint.targets.findIndex(target=>target.id===id);
+  requireValue(index>=0,'Unknown sweep ID.');
+  const target=joint.targets[index];
+  const candidates=joint.points.filter(point=>point.checks.every((check,i)=>
+    i===index ? check.reading!==null : check.status==='meets'));
+  const readings=candidates.map(point=>point.checks[index].reading);
+  const minimum=target.operator==='at-least';
+  const threshold=!readings.length ? null : minimum
+    ? Math.min(target.value,Math.max(...readings)) : Math.max(target.value,Math.min(...readings));
+  const change=threshold===null ? null : Math.abs(threshold-target.value);
+  requireValue(change===null || Number.isFinite(change),'Threshold change exceeds the numeric range.');
+  const sampleValues=candidates.filter(point=>minimum
+    ? point.checks[index].reading>=threshold : point.checks[index].reading<=threshold).map(point=>point.value);
+  return {format:'decision-labs-sweep-relaxation/v1',path:joint.path,target,threshold,change,sampleValues,
+    fixedTargets:joint.targets.filter((_,i)=>i!==index).map(other=>({id:other.id,planSha256:other.planSha256}))};
+}
