@@ -64,6 +64,23 @@ export function forecastScorecard(state, revision) {
     groups.get(key).rows.push(row);
   }
   const metrics = Array.from(groups.values(), ({ identity, rows }) => ({ ...identity, summary: summarize(rows) }));
+  const inputs = new Map(), verdictChanges = [];
+  for (const {id, reference, history} of state.forecasts) {
+    const latest = history.at(-1);
+    if (latest?.reading != null) {
+      const key = JSON.stringify([reference.app, reference.tool, latest.inputSha256]);
+      if (!inputs.has(key)) inputs.set(key, []);
+      inputs.get(key).push({id, packetRevision: latest.revision});
+    }
+    // An amendment can be reversed later, leaving the original and current verdict equal.
+    for (const [index, entry] of history.entries()) {
+      if (!entry.kind || entry.status === history[index-1].status) continue;
+      verdictChanges.push({id, before: history[index-1].status, after: entry.status,
+        priorRevision: entry.supersedesRevision, revision: entry.revision});
+    }
+  }
+  verdictChanges.sort((a,b) => a.revision - b.revision);
+  const sharedInputs = [...inputs.values()].filter(group => group.length > 1);
   return { format: 'decision-labs-forecast-scorecard/v1', revision, summary: summarize(forecasts),
-    rounds, metrics, forecasts };
+    rounds, metrics, forecasts, sharedInputs, verdictChanges };
 }
