@@ -132,3 +132,47 @@ test('real CLI plan, reproducible outcome, evidence book, attachment, choice and
   assert.match(call('experiment',['plan',fixturePath,write('duplicate.json','{"id":1,"id":2}')],false),/Duplicate/);
   assert.equal(readFileSync(fixturePath,'utf8'),JSON.stringify(base()));
 });
+
+test('isolate exposes offsetting assumptions and keeps combined predictions intact', t => {
+  const dir=temp(t), path=join(dir,'trial.json');
+  const input=design();
+  input.changes.push(design('/deal/monthlyVolume',100000,105000).changes[0]);
+  const plan=makePlan(base(),input);
+  const saved=JSON.stringify(plan);
+  writeFileSync(path,saved);
+  const report=JSON.parse(call('experiment',['isolate',path]));
+  assert.deepEqual(report.combined,runExperiment(plan).result.prediction);
+  assert.equal(report.combined.delta,0);
+  assert.deepEqual(report.isolated.map(r=>[r.path,r.status,r.after,r.delta]),[
+    ['/participants/0/fixedMonthlyCost','measured',500,-200],
+    ['/deal/monthlyVolume','measured',900,200],
+  ]);
+  assert.equal(readFileSync(path,'utf8'),saved);
+  plan.design.changes[0].to++;
+  writeFileSync(path,JSON.stringify(plan));
+  assert.ok(call('experiment',['isolate',path],false));
+});
+
+test('isolate keeps coupled changes and missing measurements distinct from zero', t => {
+  const dir=temp(t), path=join(dir,'changes.json');
+  const input=design('/participants/0/revenueShare',0.4,0.35);
+  input.changes.push(design('/participants/1/revenueShare',0.35,0.4).changes[0],
+    design('/deal/monthlyVolume',100000,105000).changes[0]);
+  const run = packet=>{
+    writeFileSync(path,JSON.stringify(makePlan(packet,input)));
+    return JSON.parse(call('experiment',['isolate',path])).isolated;
+  };
+  assert.deepEqual(run(base()).map(x=>[x.status,x.delta]),
+    [['incompatible',null],['incompatible',null],['measured',200]]);
+  const config=deal('balanced');
+  delete config.participants[0].capacity;
+  input.prediction.metric='capacity-slack';
+  const missing=run(createPartnershipReviewPacket(config,'slack'));
+  assert.equal(missing[2].status,'unavailable');
+  assert.equal(missing[2].delta,null);
+  input.prediction.metric='profit-slack';
+  input.changes=[design('/participants/1/fixedMonthlyCost',500,650).changes[0]];
+  const flat=run(base());
+  assert.equal(flat[0].status,'measured');
+  assert.equal(flat[0].delta,0);
+});

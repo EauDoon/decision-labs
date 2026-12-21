@@ -54,3 +54,34 @@ test('ambiguous object members, excessive nesting, invalid UTF-8 rejected',()=>{
   assert.throws(()=>parseStrict(Buffer.from([0xff])));
   assert.deepEqual(parseStrict(bytes('{"val":"[{}]:","list":[{"val":0},{"val":1}]}')), {val:'[{}]:',list:[{val:0},{val:1}]});
 });
+
+test('require-each checks every distinct input, including aliases and absent apps', async t => {
+  const dir = await mkdtemp(join(tmpdir(),'casebook cohorts '));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  const path = join(dir,'cohorts.json');
+  const cli = fileURLToPath(new URL('../scripts/casebook.mjs',import.meta.url));
+  const first = deal('balanced'), second = structuredClone(first);
+  second.deal.monthlyVolume += 5000;
+  const entry = (id,data,tool)=>({id,packet:createPartnershipReviewPacket(data,tool)});
+  const entries = [entry('base',first,'slack'),entry('extra',first,'slack'),entry('alternate',second,'interval')];
+  const save = ()=>writeFile(path,JSON.stringify({format:'decision-labs-casebook/v1',entries}));
+  await save();
+  const requirements = ['partnership-breakpoint:slack','partnership-breakpoint:interval'];
+  const call = (...args)=>spawnSync(process.execPath,[cli,'require-each',path,...args],{encoding:'utf8'});
+  assert.equal((await run(['require',path,...requirements])).met,true);
+  const gaps = call(...requirements,requirements[0]);
+  assert.equal(gaps.status,2);
+  assert.deepEqual(JSON.parse(gaps.stdout),{met:false,gaps:[
+    {app:'partnership-breakpoint',cases:['alternate'],missing:['slack']},
+    {app:'partnership-breakpoint',cases:['base','extra'],missing:['interval']},
+  ]});
+  entries.push(entry('complete',first,'interval'),entry('also',second,'slack'));
+  await save();
+  assert.equal(call(...requirements).status,0);
+  assert.deepEqual(await run(['require-each',path,...requirements,'common-cart:coverage']),
+    {met:false,gaps:[{app:'common-cart',cases:[],missing:['coverage']}]});
+  assert.equal(call('common-cart:unknown').status,1);
+  entries[0].packet.review.rows=[];
+  await save();
+  assert.equal(call('common-cart:coverage').status,1);
+});

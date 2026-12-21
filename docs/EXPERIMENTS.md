@@ -36,6 +36,24 @@ node scripts/casebook.mjs verify "$trial/paired.json"
 
 Read `result.json` for both input fingerprints, the changes and the measured deltas. Platform profit slack moves from 700 to 500 declared currency units per month. The delta is -200, so the prediction matched. The two replayable evidence aliases are `fixed-cost-base` and `fixed-cost-variant`. The other rows preserve their own units.
 
+## Inspect the effect of each change
+
+Run `node scripts/experiment.mjs isolate "$trial/plan.json"` to replay each
+change alone against the original baseline. The output retains the combined
+prediction, units and input fingerprints. Each row in `isolated` shows one
+change, its individual reading and its delta from that same baseline.
+
+For example, add a second change to the design above that raises
+`/deal/monthlyVolume` from 100000 to 105000 and make a new plan. The
+combined profit slack stays at 700. The cost edit alone produces 500
+and the extra volume alone produces 900. These effects can interact in
+other plans, so do not add the individual deltas to predict a joint result.
+
+An `incompatible` change cannot stand alone in the native model, such as
+one side of a paired share transfer. An `unavailable` delta means a valid
+replay lacked a comparable measurement. Both return a null delta. A measured
+zero is an observed unchanged result. Invalid plans fail before any analysis.
+
 ## Carry the result into a decision
 
 ```sh
