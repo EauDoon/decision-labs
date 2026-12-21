@@ -1,5 +1,5 @@
 import { taskRecheckReport } from './task-rechecks.mjs';
-import { taskBoard, taskInbox, taskLoad } from './task-board.mjs';
+import { taskBoard, taskInbox, taskLoad, taskPreview } from './task-board.mjs';
 import { exceptionReport } from './forecast-exceptions.mjs';
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
@@ -28,6 +28,7 @@ const HELP = [
   'decide DIR OPTION OWNER REASON [OVERRIDE_REASON]',
   'task DIR ID OWNER YYYY-MM-DD DESCRIPTION | complete DIR ID NOTE',
   'task-load DIR YYYY-MM-DD [REVISION]',
+  'task-preview DIR YYYY-MM-DD OFFER_REV [OFFER_REV...]',
   'task-board DIR YYYY-MM-DD [REVISION] | task-inbox DIR YYYY-MM-DD OWNER [REVISION]',
   'offer-task DIR TASK_ID TASK_REV DATE FROM TO NEW_DUE REASON',
   'answer-task DIR TASK_ID OFFER_REV DATE TO accept|decline REASON',
@@ -222,6 +223,9 @@ export async function run(argv) {
       rows:ids.map(option => ({option,before:earlier.get(option) ?? null,after:later.get(option) ?? null})),
       scoringEdits, leaderTransitions,
     };
+  }
+  if (command === 'task-preview') {
+    return taskPreview(state,revision,args[0],args.slice(1).map(integer));
   }
   if (command === 'task-inbox') {
     check(args.length === 2 || args.length === 3);

@@ -10,6 +10,11 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+### Added
+
+- Find the smallest change to a named sweep threshold that admits a tested sample.
+- Preview deadline load for selected pending transfers before answering offers.
+
 ## [2.25.0] - 2026-12-19
 
 ### Added
