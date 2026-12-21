@@ -67,6 +67,18 @@ ws backup "$w" > "$t/exception-backup.json"
 
 `cases` lists current numeric misses only. A native zero can be a miss if it falls outside its own committed tolerance. Missing, withdrawn, and unavailable evidence cannot establish a numeric miss. Each historic disposition retains the original source, reading, units, evidence fingerprints, reviewer and reason. The `basisCurrent` flag tells whether that exact measurement is still current. `openTasks` and `completedTasks` include all linked assignments, including ones attached to superseded evidence. Accepting a variance records the reviewer's judgment; the original forecast and evidence verdict remain intact.
 
+Check `reopenedMisses` before filing another disposition. At revision 29
+the revised reading of 435 is closer to 500 than the previously reviewed
+200. The list compares unreviewed misses with the last disposition on the
+same forecast. `changedSide` flags a crossing of the expected value even
+when the distance stays the same. The old decision does not carry forward.
+
+If you assign another investigation while the first is open, check
+`overlappingInvestigations` for the current owners, deadlines and
+observations behind each assignment. The group remains until fewer than
+two tasks for that forecast are open, even if someone withdraws the
+measurement. Coordinate with those owners before closing any task.
+
 ## Recover what the team knew
 
 ```sh
