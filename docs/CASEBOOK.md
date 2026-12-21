@@ -14,10 +14,12 @@ node scripts/casebook.mjs coverage cases.json
 node scripts/casebook.mjs require cases.json common-cart:coverage
 node scripts/casebook.mjs cohorts cases.json
 node scripts/casebook.mjs duplicates cases.json
+node scripts/casebook.mjs unique cases.json > unique.json
 node scripts/casebook.mjs summary cases.json
 node scripts/casebook.mjs subset cases.json common-cart > cart-only.json
 node scripts/casebook.mjs extract cases.json base > native-packet.json
 node scripts/casebook.mjs diff old-cases.json cases.json
+node scripts/casebook.mjs changed old-cases.json cases.json > updates.json
 node scripts/casebook.mjs merge old-cases.json cases.json > combined.json
 ```
 
@@ -36,6 +38,11 @@ unrepresented tools, not a completeness score. Require exits 2 for a missing
 requested tool and 1 for malformed input. Cohorts groups cases with the same
 app and input; duplicates finds identical reviews under different aliases.
 Diff distinguishes changed inputs, changed results and repurposed aliases.
+Unique keeps the first alias in sorted order for each identical review.
+Changed exports all added or modified cases from the second book, including
+repurposed aliases. Use diff to see removals. With no additions or changes,
+changed exits 1 without emitting an empty book. Both exports include private
+scenarios and can be replayed with verify. Keep the originals.
 Merge deduplicates matching aliases and refuses conflicts. Summary emits counts
 only. Subset and extract retain private scenario data. Redirection can overwrite
 files: always choose a new output path. Up to 16 cases, 1 MiB per native packet.
