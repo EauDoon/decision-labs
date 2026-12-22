@@ -49,6 +49,8 @@ node scripts/casebook.mjs verify "$t/scorecard-book.json"
 | Within tolerance among measured | 1 within | 2 measured | 50% |
 | Within tolerance among all selected | 1 within | 4 chosen forecasts | 25% |
 
+To see which way forecasts missed, read `belowTolerance` and `aboveTolerance` in the overall, round and metric summaries. Together they equal `outside`. For a forecast of 100 with tolerance 5, readings of 90 and 110 count as one miss on each side. Readings of 95 and 105 both count as within tolerance. Corrections replace the previous reading at the selected revision, and withdrawn readings count on neither side.
+
 The second round contributes a numeric miss, a withdrawal and a missing submission. The rejected alternative is counted under `notSelected`. A forecast in a round awaiting its decision is counted under `proposed`. Both are outside the selected denominator. All selected forecasts enter it, including those with future due dates. A scorecard does not infer overdue status from the current clock.
 
 ## Reproduce what the owner knew
