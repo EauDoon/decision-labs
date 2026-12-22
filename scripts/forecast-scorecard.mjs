@@ -10,16 +10,23 @@ function fraction(numerator, denominator) {
 
 function summarize(rows) {
   const counts = Object.fromEntries(Object.values(statusCount).map(key => [key, 0]));
+  let belowTolerance = 0;
+  let aboveTolerance = 0;
   let amended = 0;
   let reversed = 0;
   for (const row of rows) {
     counts[statusCount[row.status]]++;
+    // The verdict already accounts for decimal precision and inclusive boundaries.
+    if (row.status === 'outside-tolerance') {
+      if (row.reading < row.expected) belowTolerance++;
+      else aboveTolerance++;
+    }
     if (row.currentOutcomeRevision !== row.originalOutcomeRevision) amended++;
     if (row.originalVerdict && row.reading !== null && row.status !== row.originalVerdict) reversed++;
   }
   const measured = counts.within + counts.outside;
   const selected = measured + counts.awaiting + counts.missing + counts.unavailable + counts.withdrawn;
-  return { total: rows.length, selected, measured, ...counts, amended, reversed,
+  return { total: rows.length, selected, measured, ...counts, belowTolerance, aboveTolerance, amended, reversed,
     coverage: fraction(measured, selected),
     withinAmongMeasured: fraction(counts.within, measured),
     withinAmongSelected: fraction(counts.within, selected) };
