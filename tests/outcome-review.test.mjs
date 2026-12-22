@@ -344,6 +344,33 @@ test('scorecard reconciles selected coverage, review history and outcome revisio
   assert.equal(json('status').revision,latest.revision);
 });
 
+test('scorecard splits current misses by direction at the selected revision',t=>{
+  const {commit,json,save,ws}=workshop(t);
+  for (const id of ['first','second']) commit(id,'low','profit-slack','100','5');
+  ws('decide','low','Buyer','Select the lower quote.');
+  const packet = reading => save('quote-'+reading+'.json',quote(2500-reading));
+  const observe = id => json('observe',id,'2027-02-01',packet(90),'Initial quote');
+  const first=observe('first'), second=observe('second');
+  const check = (card,below,above) => {
+    for (const summary of [card.summary,card.rounds[0].summary,card.metrics[0].summary]) {
+      assert.deepEqual([summary.belowTolerance,summary.aboveTolerance,summary.outside],
+        [below,above,below+above]);
+    }
+  };
+  check(json('scorecard'),2,0);
+  const correct = (id,prior,value) => json('correct',id,String(prior.revision),
+    '2027-02-02',packet(value),'Updated quote','Correct source amount.');
+  const changed=correct('second',second,110);
+  check(json('scorecard'),1,1);
+  check(json('scorecard',String(second.revision)),2,0);
+  correct('first',first,95);
+  const upper=correct('second',changed,105);
+  check(json('scorecard'),0,0);
+  assert.equal(json('scorecard').summary.within,2);
+  ws('withdraw','second',String(upper.revision),'2027-02-03','Quote withdrawn.');
+  check(json('scorecard'),0,0);
+});
+
 test('scorecard keeps distinct currencies, metrics and native rows separate and distinguishes zero from null',t=>{
   const {save,ws,json}=workshop(t);
   const usd=quote(2000,100000,'USD'), aud=quote(2000,100000,'AUD'), unavailable=quote(2000,null,'AUD');
