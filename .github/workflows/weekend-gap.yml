@@ -22,8 +22,8 @@ jobs:
   verify:
     name: ${{ matrix.os }} / Node ${{ matrix.node }}
     runs-on: ${{ matrix.os }}
-    # The full workflow suite takes about ten minutes on Linux hosted runners
-    # and has a longer budget on Windows.
+    # Every job finishes in about a minute on hosted runners. The budget covers
+    # a slow runner and stops a hung test.
     timeout-minutes: 30
     strategy:
       fail-fast: false

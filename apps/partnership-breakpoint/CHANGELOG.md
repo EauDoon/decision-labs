@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.10.0 - 2026-12-23
+
+### Changed
+
+- The first breakpoint, the participant results and the charts come first. Commands sit in one compact bar with menus, and filters, copy tools and long evidence tables open when you ask for them. Every control and shortcut is still there. The page is about a third shorter on a desktop and a quarter shorter on a phone.
+- The three-step tour no longer covers the page on a first visit. Open it with Help, then Show tour.
+- The README is a short guide with a current screenshot. The earlier long-form reference is kept word for word in RELEASE_NOTES.md.
+
+### Fixed
+
+- A menu near the right edge of the window opened partly off screen. Menus now move to stay inside the window at every width.
+- The case review questions sit in their own landmark, so screen reader users can jump to them.
+
 ## 1.9.3 - 2026-12-17
 
 ### Fixed

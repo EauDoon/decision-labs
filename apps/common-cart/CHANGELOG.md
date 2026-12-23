@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.12.0 - 2026-12-23
+
+### Changed
+
+- The winning offer and why it wins come first, with a chart of the units each offer has against the units it needs. Commands sit in one compact bar with menus. Filters, copy tools and comparison tables open when you ask for them, and each closed filter panel says how many filters are active. Every control and shortcut is still there. The page is about 40% shorter.
+- The introduction no longer covers the room on a first visit. Open it with Help, then How this room works.
+- Saved rooms stay available from every tab. The room comparison stays in the Buyer room because it lists buyers.
+- The README is a short guide with a current screenshot. The earlier long-form reference is kept word for word in RELEASE_NOTES.md.
+
+### Fixed
+
+- The printed one-pager included the names of unserved buyers from the multi-merchant plan. That list is now left out of print with the other private rows.
+
 ## 1.11.20 - 2026-12-12
 
 - Saved rooms and display settings reopen after a reload. Changing a filter keeps the selected snapshot for loading or deleting and the two chosen comparison snapshots.

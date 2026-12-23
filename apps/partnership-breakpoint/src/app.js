@@ -41,11 +41,9 @@ import {
 
 const STORAGE_KEY = 'partnership-breakpoint.v1';
 const LIBRARY_KEY = 'partnership-breakpoint.cases.v1';
-const COACH_KEY = 'partnership-breakpoint.coach.v1';
 const MAX_HASH_LENGTH = 60_000;
 const app = document.querySelector('#workbench');
 const standaloneFileMode = window.location.protocol === 'file:';
-let openedFromShareLink = false;
 let participantSequence = 0;
 let importSequence = 0;
 let activePreset = 'balanced';
@@ -110,7 +108,8 @@ let firstZeroShareLabelCopyText = '';
 let lastBreakpointLabelCopyText = '';
 let rosterPasteText = '';
 let invalidFieldCount = 0;
-let coachVisible = !openedFromShareLink && !coachIsDismissed();
+// The tour opens on request. A first visit shows the live result instead.
+let coachVisible = false;
 let helpOpen = false;
 let dialogOpener = null;
 let dialogNeedsInitialFocus = coachVisible;
@@ -278,7 +277,7 @@ function persistLibrary(candidate) {
 }
 
 function libraryPanel() {
-  return `<section class="input-section" aria-labelledby="library-title"><h2 id="library-title">Saved cases</h2><p class="notice">Up to 12 named snapshots in this browser. Saving creates a separate case; export JSON for a portable backup. Pin first and Pin second, then compare those two snapshots with the current draft.</p><label>Snapshot name<input type="text" data-action="case-name" maxlength="80" value="${escapeAttribute(caseName)}" /></label><div class="button-row"><button type="button" data-action="save-case" ${caseLibrary.length >= 12 ? 'disabled' : ''}>Save new snapshot</button><button type="button" data-action="duplicate-case" ${caseLibrary.length >= 12 ? 'disabled' : ''}>Duplicate current case as snapshot</button><button type="button" data-action="restore-case" ${removedCase && caseLibrary.length < 12 ? '' : 'disabled'}>Restore last removed snapshot</button></div><ul class="saved-cases">${caseLibrary.map((item) => `<li><strong>${escapeAttribute(item.name)}</strong><div class="button-row"><button type="button" data-action="load-case" data-case-id="${item.id}">Load</button><button type="button" data-action="compare-case" data-case-id="${item.id}" aria-pressed="${comparisonId === item.id}">Compare</button><button type="button" data-action="pin-first" data-case-id="${item.id}" aria-pressed="${pinFirstId === item.id}">Pin first</button><button type="button" data-action="pin-second" data-case-id="${item.id}" aria-pressed="${pinSecondId === item.id}">Pin second</button><button type="button" data-action="remove-case" data-case-id="${item.id}">Remove snapshot</button></div></li>`).join('') || '<li>No named snapshots yet.</li>'}</ul></section>`;
+  return `<section class="input-section" aria-labelledby="library-title"><h3 id="library-title">Named snapshots</h3><p class="notice">Up to 12 named snapshots in this browser. Saving creates a separate case; export JSON for a portable backup. Pin first and Pin second, then compare those two snapshots with the current draft.</p><label class="snapshot-name">Snapshot name<input type="text" data-action="case-name" maxlength="80" value="${escapeAttribute(caseName)}" /></label><div class="button-row"><button type="button" data-action="save-case" ${caseLibrary.length >= 12 ? 'disabled' : ''}>Save new snapshot</button><button type="button" data-action="duplicate-case" ${caseLibrary.length >= 12 ? 'disabled' : ''}>Duplicate current case as snapshot</button><button type="button" data-action="restore-case" ${removedCase && caseLibrary.length < 12 ? '' : 'disabled'}>Restore last removed snapshot</button></div><ul class="saved-cases">${caseLibrary.map((item) => `<li><strong>${escapeAttribute(item.name)}</strong><div class="button-row"><button type="button" data-action="load-case" data-case-id="${item.id}">Load</button><button type="button" data-action="compare-case" data-case-id="${item.id}" aria-pressed="${comparisonId === item.id}">Compare</button><button type="button" data-action="pin-first" data-case-id="${item.id}" aria-pressed="${pinFirstId === item.id}">Pin first</button><button type="button" data-action="pin-second" data-case-id="${item.id}" aria-pressed="${pinSecondId === item.id}">Pin second</button><button type="button" data-action="remove-case" data-case-id="${item.id}">Remove snapshot</button></div></li>`).join('') || '<li>No named snapshots yet.</li>'}</ul></section>`;
 }
 
 function handleLibraryAction(action, id) {
@@ -331,6 +330,43 @@ function handleLibraryAction(action, id) {
   if (action === 'restore-case' && removedCase && caseLibrary.length < 12) {
     if (persistLibrary([...caseLibrary, removedCase])) { removedCase = null; render(); setNotice('Snapshot restored.'); }
   }
+}
+
+// render() replaces the whole panel tree, so open disclosures are remembered
+// here and written back into the markup.
+const openDisclosures = new Set();
+
+function disclosure(key, summary, body, className = 'disclosure') {
+  return `<details class="${className}" data-disclosure="${key}"${openDisclosures.has(key) ? ' open' : ''}><summary>${summary}</summary><div class="disclosure-body">${body}</div></details>`;
+}
+
+// A menu closes after use, so its open state is never remembered.
+function menu(label, body) {
+  return `<details class="menu"><summary>${label}</summary><div class="menu-panel">${body}</div></details>`;
+}
+
+function closeMenus(except = null) {
+  let closed = false;
+  for (const node of app.querySelectorAll?.('details.menu') ?? []) {
+    if (node !== except && node.open) { node.open = false; closed = node; }
+  }
+  return closed;
+}
+
+// A menu near the right edge of the window slides left until it fits.
+function keepMenuInside(menu) {
+  const body = menu.querySelector('.menu-panel');
+  if (!body?.getBoundingClientRect) return;
+  body.style.translate = '';
+  const edge = document.documentElement.clientWidth - 8;
+  const { left, right } = body.getBoundingClientRect();
+  if (right > edge) body.style.translate = `${Math.max(edge - right, 8 - left)}px 0`;
+}
+
+function focusOrMenu(node) {
+  const owner = node?.closest?.('details.menu');
+  if (owner && !owner.open) owner.querySelector('summary')?.focus({ preventScroll: true });
+  else node?.focus({ preventScroll: true });
 }
 
 function clone(value) {
@@ -495,7 +531,6 @@ function loadInitialState() {
   const fromStorage = loadStoredState();
   const fromHash = decodeHash(window.location.hash);
   if (fromHash.kind === 'ok') {
-    openedFromShareLink = true;
     return fromHash.config;
   }
   if (fromHash.kind === 'invalid') {
@@ -616,23 +651,40 @@ function shockUnits(kind) {
 }
 
 function copyFirstBreakpointButton() {
-  return `<div class="button-row"><button type="button" data-action="copy-first-breakpoint">Copy first breakpoint</button><button type="button" data-action="copy-first-breakpoint-snapshot">Copy first-breakpoint snapshot</button><button type="button" id="copy-first-breakpoint-label" data-action="copy-first-breakpoint-label">Copy first-breakpoint participant label</button><button type="button" id="copy-first-breakpoint-remaining" data-action="copy-first-breakpoint-remaining">Copy first-breakpoint remaining-to-hold</button><button type="button" id="copy-first-breakpoint-volume" data-action="copy-first-breakpoint-volume" aria-keyshortcuts=":">Copy first-breakpoint volume-to-hold</button></div>`;
+  return `<div class="button-row"><button type="button" data-action="copy-first-breakpoint">Copy first breakpoint</button>${menu('Copy one value', `<button type="button" data-action="copy-first-breakpoint-snapshot">Copy first-breakpoint snapshot</button><button type="button" id="copy-first-breakpoint-label" data-action="copy-first-breakpoint-label">Copy first-breakpoint participant label</button><button type="button" id="copy-first-breakpoint-remaining" data-action="copy-first-breakpoint-remaining">Copy first-breakpoint remaining-to-hold</button><button type="button" id="copy-first-breakpoint-volume" data-action="copy-first-breakpoint-volume" aria-keyshortcuts=":">Copy first-breakpoint volume-to-hold</button>`)}</div>`;
+}
+
+// Each participant's smallest bounded adverse move across the four shock
+// directions, so the first screen shows who has least room and by how much.
+function roomBeforeExit(result) {
+  const rows = result.participants.map((participant) => {
+    const shocks = ['volume', 'volumeIncrease', 'fee', 'variableCost'].map((kind) => ({ kind, shock: participant.shocks[kind] }));
+    if (shocks.some(({ shock }) => shock.status === 'already-failing')) return { participant, pct: 0, text: 'Already exits' };
+    if (shocks.some(({ shock }) => shock.status === 'at-breakpoint')) return { participant, pct: 0, text: 'At the limit now' };
+    const bounded = shocks.filter(({ shock }) => shock.status === 'bounded' && Number.isFinite(shock.changePct));
+    if (!bounded.length) return { participant, pct: null, text: 'No bounded limit' };
+    const nearest = bounded.reduce((best, item) => (item.shock.changePct < best.shock.changePct ? item : best));
+    return { participant, pct: nearest.shock.changePct, text: `${formatPct(nearest.shock.changePct)} ${shockLabel(nearest.kind)}` };
+  });
+  const scale = Math.max(1, ...rows.map((row) => row.pct ?? 0));
+  const first = result.firstBreakpoint?.participant?.id;
+  return `<div class="room" role="group" aria-labelledby="room-title"><h3 id="room-title">Smallest move before each participant exits</h3><ul>${rows.map((row) => `<li class="${row.participant.id === first ? 'room-first' : ''}"><span class="room-name">${escapeAttribute(row.participant.name)}</span><span class="room-value">${row.text}</span><svg class="room-bar" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="room-track" width="100" height="6"></rect><rect class="room-fill" width="${row.pct === null ? 100 : (row.pct / scale) * 100}" height="6"${row.pct === null ? ' opacity=".25"' : ''}></rect></svg></li>`).join('')}</ul></div>`;
 }
 
 function breakpointSection(result) {
   const breakpoint = result.firstBreakpoint;
   if (!breakpoint?.participant) {
-    return `<section class="panel breakpoint-summary" id="first-breakpoint"><div class="panel-heading"><h2 id="first-breakpoint-title" tabindex="-1">First breakpoint</h2><span class="optional">relative adverse movement</span></div><div class="panel-body"><p>No bounded adverse shock is available in the current inputs. The displayed participant thresholds remain unbounded.</p>${copyFirstBreakpointButton()}</div></section>`;
+    return `<section class="panel breakpoint-summary" id="first-breakpoint"><div class="panel-heading"><h2 id="first-breakpoint-title" tabindex="-1">First breakpoint</h2><span class="optional">relative adverse movement</span></div><div class="panel-body"><p>No bounded adverse shock is available in the current inputs. The displayed participant thresholds remain unbounded.</p>${roomBeforeExit(result)}${copyFirstBreakpointButton()}</div></section>`;
   }
 
   const participantName = escapeAttribute(breakpoint.participant.name);
   const label = shockLabel(breakpoint.kind);
   const shock = breakpoint.shock;
   if (breakpoint.status === 'already-failing') {
-    return `<section class="panel breakpoint-summary alarm" id="first-breakpoint"><div class="panel-heading"><h2 id="first-breakpoint-title" tabindex="-1">First breakpoint</h2><span class="optional">action now</span></div><div class="panel-body"><p><strong>${participantName}</strong> is already failing an exit criterion. Resolve the input before relying on a shock threshold.</p>${copyFirstBreakpointButton()}</div></section>`;
+    return `<section class="panel breakpoint-summary alarm" id="first-breakpoint"><div class="panel-heading"><h2 id="first-breakpoint-title" tabindex="-1">First breakpoint</h2><span class="optional">action now</span></div><div class="panel-body"><p><strong>${participantName}</strong> is already failing an exit criterion. Resolve the input before relying on a shock threshold.</p>${roomBeforeExit(result)}${copyFirstBreakpointButton()}</div></section>`;
   }
   if (breakpoint.status === 'at-breakpoint') {
-    return `<section class="panel breakpoint-summary alarm" id="first-breakpoint"><div class="panel-heading"><h2 id="first-breakpoint-title" tabindex="-1">First breakpoint</h2><span class="optional">action now</span></div><div class="panel-body"><p><strong>${participantName}</strong> is already at its ${label}. Any further adverse movement fails.</p>${copyFirstBreakpointButton()}</div></section>`;
+    return `<section class="panel breakpoint-summary alarm" id="first-breakpoint"><div class="panel-heading"><h2 id="first-breakpoint-title" tabindex="-1">First breakpoint</h2><span class="optional">action now</span></div><div class="panel-body"><p><strong>${participantName}</strong> is already at its ${label}. Any further adverse movement fails.</p>${roomBeforeExit(result)}${copyFirstBreakpointButton()}</div></section>`;
   }
 
   const units = shockUnits(breakpoint.kind);
@@ -642,7 +694,7 @@ function breakpointSection(result) {
   const disagreement = result.rankingDisagreement?.differs
     ? `<p class="output-note ranking-disagreement"><strong>Not the least-headroom participant.</strong> ${escapeAttribute(result.rankingDisagreement.reason)}</p>`
     : `<p class="output-note">Same participant as the least-volume-headroom ranking in this case.</p>`;
-  return `<section class="panel breakpoint-summary" id="first-breakpoint"><div class="panel-heading"><h2 id="first-breakpoint-title" tabindex="-1">First breakpoint</h2><span class="optional">relative adverse movement</span></div><div class="panel-body"><p><strong>Protect ${participantName} first.</strong> A ${label} of <strong>${compactShock(shock, units)}</strong> reaches the boundary at ${threshold}.</p>${disagreement}<p class="output-note">This ranks the smallest percentage movement from the current scenario. It is a comparison aid, not a probability forecast.</p>${copyFirstBreakpointButton()}</div></section>`;
+  return `<section class="panel breakpoint-summary" id="first-breakpoint"><div class="panel-heading"><h2 id="first-breakpoint-title" tabindex="-1">First breakpoint</h2><span class="optional">relative adverse movement</span></div><div class="panel-body"><p><strong>Protect ${participantName} first.</strong> A ${label} of <strong>${compactShock(shock, units)}</strong> reaches the boundary at ${threshold}.</p>${disagreement}<p class="output-note">This ranks the smallest percentage movement from the current scenario. It is a comparison aid, not a probability forecast.</p>${roomBeforeExit(result)}${copyFirstBreakpointButton()}</div></section>`;
 }
 
 function participantDetailsOpen(index) {
@@ -844,6 +896,17 @@ function participantHiddenFromRoster(result, participant) {
   if (hideLastParticipantAtHold && participantIsLastAtHold(result, participant)) return true;
   if (hideFirstParticipantAtHold && participantIsFirstAtHold(result, participant)) return true;
   return false;
+}
+
+const FEATURED_PRESETS = 5;
+
+function presetPicker() {
+  const button = ([key, preset]) => `<button type="button" data-action="preset" data-preset="${key}" aria-pressed="${activePreset === key}">${preset.name}</button>`;
+  const entries = Object.entries(PRESETS);
+  const rest = entries.slice(FEATURED_PRESETS);
+  const chosen = rest.find(([key]) => key === activePreset);
+  const label = `More examples (${rest.length})${chosen ? `: ${chosen[1].name}` : ''}`;
+  return `<div class="preset-row">${entries.slice(0, FEATURED_PRESETS).map(button).join('')}</div>${disclosure('presets', label, `<div class="preset-row preset-grid">${rest.map(button).join('')}</div>`)}`;
 }
 
 function inputPanel(result) {
@@ -1071,9 +1134,13 @@ function inputPanel(result) {
     <aside class="panel inputs" aria-label="Deal inputs">
       <div class="panel-heading"><h1>Deal ledger</h1><span class="optional">editable</span></div>
       <div class="panel-body">
+        <section class="input-section" aria-labelledby="presets-title">
+          <h2 id="presets-title">Starting points</h2>
+          ${presetPicker()}
+        </section>
         <section class="input-section" aria-labelledby="deal-inputs-title">
           <h2 id="deal-inputs-title" tabindex="-1">Shared deal</h2>
-          <p class="notice">Volume shock % is the only baseline volume reduction, 0 through 100. Addressable volume caps realized demand. Empty required fields are not saved. An optional title, notes, and 3-letter currency code travel with JSON, hash links, and autosave. Currency is a display prefix only; omitted currency keeps the word units.</p>
+          <p class="notice deal-note">Volume shock % is the only baseline volume reduction, 0 through 100. Addressable volume caps realized demand. Empty required fields are not saved. An optional title, notes, and 3-letter currency code travel with JSON, hash links, and autosave. Currency is a display prefix only; omitted currency keeps the word units.</p>
           <div class="field-grid">
             ${field({ label: 'Deal title', path: 'deal.title', value: state.deal.title ?? '', optional: true, wide: true, type: 'text', title: 'Optional display name, 1 through 80 characters after trimming. Leave blank to omit.' })}
             ${field({ label: 'Currency code', path: 'deal.currency', value: state.deal.currency ?? '', optional: true, type: 'text', maxLength: 3, pattern: /^[A-Z]{3}$/, title: 'Optional 3-letter uppercase code such as USD. Leave blank to display units. The model does not convert currencies.' })}
@@ -1085,28 +1152,20 @@ function inputPanel(result) {
           </div>
           <div class="button-row"><button type="button" data-action="copy-deal-notes">Copy deal notes</button><button type="button" id="copy-deal-title" data-action="copy-deal-title">Copy deal title and currency</button></div>
         </section>
-        <section class="input-section" aria-labelledby="stress-inputs-title">
-          <h2 id="stress-inputs-title">Compound stress settings</h2>
-          <p class="notice">Test simultaneous shocks. Volume changes start from current effective volume and remain capped by addressable demand.</p>
-          <div class="field-grid">
-            ${field({ label: 'Volume decline %', path: 'stress.volumeDropPct', value: state.stress.volumeDropPct, max: 100, title: 'Additional volume decline from current effective volume, 0 through 100.' })}
-            ${field({ label: 'Volume growth %', path: 'stress.volumeGrowthPct', value: state.stress.volumeGrowthPct, max: 100, title: 'Additional volume growth from current effective volume, 0 through 100, still capped by addressable demand.' })}
-            ${field({ label: 'Fee reduction %', path: 'stress.feeDropPct', value: state.stress.feeDropPct, max: 100, title: 'Fee cut from the current fee, 0 through 100.' })}
-            ${field({ label: 'Variable cost increase %', path: 'stress.variableCostRisePct', value: state.stress.variableCostRisePct, max: 200, title: 'Variable-cost increase from each participant current cost, 0 through 200.' })}
-          </div>
-          <p class="notice">Volume: decline, current, growth. Fee and cost: current, half, full shock. Up to 27 cases, with no assigned probabilities.</p>
-        </section>
-        <section class="input-section" aria-labelledby="presets-title">
-          <h2 id="presets-title">Starting points</h2>
-          <div class="preset-row">
-            ${Object.entries(PRESETS).map(([key, preset]) => `<button type="button" data-action="preset" data-preset="${key}" aria-pressed="${activePreset === key}">${preset.name}</button>`).join('')}
-          </div>
-        </section>
         <section class="input-section" aria-labelledby="participant-inputs-title">
           <h2 id="participant-inputs-title" tabindex="-1">Participants</h2>
           <p class="notice">Shares must add to exactly 1. Leave capacity blank for no limit; a capacity of zero forbids any volume. Minimum commitment may be left blank; blank and zero are equivalent. Removing a participant reallocates that share across whoever remains. The last two participants cannot be removed.</p>
           ${duplicateNameWarning()}
           <p class="share-balance" aria-live="polite">${shareBalanceText()}</p><div class="button-row"><button type="button" data-action="copy-allocation-balance">Copy allocation balance</button><button type="button" id="equal-split" data-action="equal-shares">Split equally</button><button type="button" id="normalize-shares" data-action="normalize-shares">Normalize current shares</button></div>          <p class="notice">These actions change revenue shares only. Equal split assigns the same share to each participant. Normalize preserves the current proportions. Neither guarantees viability. Copy allocation balance names missing or excess share. It is not a negotiated allocation.</p>
+          ${participantForms || rosterEmptyNotice}
+          <div class="button-row"><button type="button" id="add-participant" data-action="add-participant" ${state.participants.length >= MAX_PARTICIPANTS ? 'disabled title="Participant limit reached"' : ''}>Add participant</button></div>
+          ${disclosure('roster-paste', 'Paste a roster from a spreadsheet', `
+          <label class="roster-paste-label" for="roster-paste">Paste participant CSV or TSV</label>
+          <textarea id="roster-paste" data-action="roster-paste" rows="6">${escapeAttribute(rosterPasteText)}</textarea>
+          <div class="button-row"><button type="button" data-action="import-roster-paste">Import pasted roster</button></div>
+          <p class="notice">Pasted CSV or TSV uses the same columns and validation as file import. Deal terms stay unchanged.</p>
+          `)}
+          ${disclosure('roster-tools', `Filter the roster and copy single values${rosterFilterCount ? ` (${rosterFilterCount} active)` : ''}`, `<div class="roster-tools">
           <div class="button-row"><button type="button" data-action="hide-holding-participants" aria-pressed="${hideHoldingParticipants}" ${result ? '' : 'disabled title="Resolve invalid inputs before filtering the roster"'}>Hide participants who currently hold</button><button type="button" data-action="show-holding-participants" ${hideHoldingParticipants ? '' : 'disabled'}>Show holding participants</button></div>
           <p class="notice">${rosterFilterNote}</p>
           <div class="button-row"><button type="button" id="hide-zero-share-participants" data-action="hide-zero-share-participants" aria-pressed="${hideZeroShareParticipants}">Hide participants with zero revenue share</button><button type="button" data-action="show-zero-share-participants" ${hideZeroShareParticipants ? '' : 'disabled'}>Show zero-share participants</button></div>
@@ -1151,31 +1210,38 @@ function inputPanel(result) {
           <p class="notice">${firstOverCapacityFilterNote}</p>
           <div class="button-row"><button type="button" id="hide-last-over-capacity-participant" data-action="hide-last-over-capacity-participant" aria-keyshortcuts="#" aria-pressed="${hideLastOverCapacityParticipant}" ${result ? '' : 'disabled title="Resolve invalid inputs before filtering the roster"'}>Hide the last over-capacity participant</button><button type="button" data-action="show-last-over-capacity-participant" ${hideLastOverCapacityParticipant ? '' : 'disabled'}>Show the last over-capacity participant</button></div>
           <p class="notice">${lastOverCapacityFilterNote}</p>
-          ${participantForms || rosterEmptyNotice}
-          <div class="button-row"><button type="button" id="add-participant" data-action="add-participant" ${state.participants.length >= MAX_PARTICIPANTS ? 'disabled title="Participant limit reached"' : ''}>Add participant</button></div>
-          <label class="roster-paste-label" for="roster-paste">Paste participant CSV or TSV</label>
-          <textarea id="roster-paste" data-action="roster-paste" rows="6">${escapeAttribute(rosterPasteText)}</textarea>
-          <div class="button-row"><button type="button" data-action="import-roster-paste">Import pasted roster</button></div>
-          <p class="notice">Pasted CSV or TSV uses the same columns and validation as file import. Deal terms stay unchanged.</p>
+          </div>`)}
+        </section>
+        <section class="input-section" aria-labelledby="stress-inputs-title">
+          <h2 id="stress-inputs-title">Compound stress settings</h2>
+          <p class="notice">Test simultaneous shocks. Volume changes start from current effective volume and remain capped by addressable demand.</p>
+          <div class="field-grid">
+            ${field({ label: 'Volume decline %', path: 'stress.volumeDropPct', value: state.stress.volumeDropPct, max: 100, title: 'Additional volume decline from current effective volume, 0 through 100.' })}
+            ${field({ label: 'Volume growth %', path: 'stress.volumeGrowthPct', value: state.stress.volumeGrowthPct, max: 100, title: 'Additional volume growth from current effective volume, 0 through 100, still capped by addressable demand.' })}
+            ${field({ label: 'Fee reduction %', path: 'stress.feeDropPct', value: state.stress.feeDropPct, max: 100, title: 'Fee cut from the current fee, 0 through 100.' })}
+            ${field({ label: 'Variable cost increase %', path: 'stress.variableCostRisePct', value: state.stress.variableCostRisePct, max: 200, title: 'Variable-cost increase from each participant current cost, 0 through 200.' })}
+          </div>
+          <p class="notice">Volume: decline, current, growth. Fee and cost: current, half, full shock. Up to 27 cases, with no assigned probabilities.</p>
         </section>
         <section class="input-section" aria-labelledby="data-title">
-          <h2 id="data-title">Data</h2>
+          <h2 id="data-title">Saved cases and comparison</h2>
           <h2 id="print-one-pager-title" tabindex="-1" class="visually-hidden">Print one-pager</h2>
           ${libraryPanel()}
-          <div class="button-row"><button type="button" data-action="undo" ${undoHistory.length ? '' : 'disabled'}>Undo</button><button type="button" data-action="redo" ${redoHistory.length ? '' : 'disabled'}>Redo</button><button type="button" data-action="open-help">Keyboard shortcuts</button><button type="button" data-action="show-coach">Show tour</button></div>
-          <p class="notice">Undo retains the last 50 edits in this tab, including resets and imports.</p>
-          <p class="notice">Import a JSON case exported by this workbench. Files must be 250 KB or smaller. Empty files, invalid JSON, and failed validation name the parse or field cause. Compare imported JSON shows honest diffs against the current draft without replacing it. Participant CSV replaces the roster only after every row validates; deal terms stay unchanged. Export participant CSV uses those same columns and formula-safe cells.</p>
-          <div class="button-row">
-            <button type="button" data-action="export">Export JSON</button><button type="button" data-action="export-redacted">Export redacted JSON (names replaced, title cleared)</button><button type="button" id="print-report" data-action="print-report">Print report</button><button type="button" data-action="print-redacted">Print redacted</button><button type="button" data-action="export-report">Export decision report</button><button type="button" data-action="copy-brief">Copy negotiation brief</button><button type="button" data-action="copy-deal-notes">Copy deal notes</button>${standaloneFileMode ? '' : '<button type="button" data-action="copy-share-url">Copy share URL</button>'}<button type="button" data-action="export-csv">Export stress CSV</button><button type="button" data-action="export-visible-csv">Export visible stress CSV</button><button type="button" data-action="copy-visible-csv">Copy visible stress CSV</button><button type="button" data-action="export-participants-csv">Export participant CSV</button>
-            <label class="file-button">Import JSON<input type="file" data-action="import" accept="application/json,.json" /></label>
-            <label class="file-button">Compare imported JSON<input type="file" data-action="compare-import" accept="application/json,.json" /></label>
-            <label class="file-button">Import participant CSV<input type="file" data-action="import-participants-csv" accept="text/csv,.csv" /></label>
-            <button type="button" data-action="reset">Reset</button>
-          </div>
-          <p id="notice" class="notice" aria-live="polite">${standaloneFileMode ? 'Standalone file mode: export JSON to transfer a case. File URLs are not portable.' : ''}</p>
         </section>
       </div>
     </aside>`;
+}
+
+function commandBar() {
+  const share = standaloneFileMode ? '' : '<button type="button" data-action="copy-share-url">Copy share URL</button>';
+  const exports = `<button type="button" data-action="copy-brief">Copy negotiation brief</button><button type="button" data-action="export-report">Export decision report</button><button type="button" id="print-report" data-action="print-report">Print report</button><button type="button" data-action="print-redacted">Print redacted</button><button type="button" data-action="export-redacted">Export redacted JSON (names replaced, title cleared)</button><button type="button" data-action="export-csv">Export stress CSV</button><button type="button" data-action="export-visible-csv">Export visible stress CSV</button><button type="button" data-action="copy-visible-csv">Copy visible stress CSV</button><button type="button" data-action="export-participants-csv">Export participant CSV</button>${share}`;
+  const imports = `<label class="file-button">Compare imported JSON<input type="file" data-action="compare-import" accept="application/json,.json" /></label><label class="file-button">Import participant CSV<input type="file" data-action="import-participants-csv" accept="text/csv,.csv" /></label><p class="notice">Import a JSON case exported by this workbench. Files must be 250 KB or smaller. Compare imported JSON shows honest diffs against the current draft without replacing it. Participant CSV replaces the roster only after every row validates; deal terms stay unchanged.</p>`;
+  const help = '<button type="button" data-action="open-help">Keyboard shortcuts</button><button type="button" data-action="show-coach">Show tour</button>';
+  return `<div class="command-bar" role="group" aria-label="Case actions">
+      <div class="command-group"><button type="button" data-action="undo" ${undoHistory.length ? '' : 'disabled'}>Undo</button><button type="button" data-action="redo" ${redoHistory.length ? '' : 'disabled'}>Redo</button><button type="button" data-action="reset">Reset</button></div>
+      <div class="command-group command-main"><button type="button" class="primary" data-action="export">Export JSON</button>${menu('Share and print', exports)}<label class="file-button">Import JSON<input type="file" data-action="import" accept="application/json,.json" /></label>${menu('More imports', imports)}${menu('Help', help)}</div>
+      <p id="notice" class="notice command-status" aria-live="polite">${standaloneFileMode ? 'Standalone file mode: export JSON to transfer a case. File URLs are not portable.' : ''}</p>
+    </div>`;
 }
 
 function errorBox(errors) {
@@ -1206,9 +1272,10 @@ function resultsPanel(result) {
     : `${result.participants.filter((participant) => !participant.viable).map((participant) => participant.name).join(', ')} fails at least one exit criterion.`);
   return `<section class="results" id="results-start">
     <section class="status-card ${statusClass}" id="viability-card" tabindex="-1" aria-labelledby="viability-heading" aria-live="polite">
-      <div><h2 class="eyebrow" id="viability-heading" tabindex="-1">Partnership viability</h2><h2 class="status-line">${status}</h2>${identity ? `<p>${identity}</p>` : ''}<p>${statusDetail}</p><div class="button-row"><button type="button" data-action="copy-viability">Copy viability card</button><button type="button" id="copy-viability-label" data-action="copy-viability-label">Copy least-headroom participant label</button></div></div>
+      <div><h2 class="eyebrow" id="viability-heading" tabindex="-1">Partnership viability</h2><h2 class="status-line">${status}</h2>${identity ? `<p>${identity}</p>` : ''}<p>${statusDetail}</p><div class="button-row"><button type="button" data-action="copy-viability">Copy viability card</button><button type="button" id="copy-viability-label" data-action="copy-viability-label">Copy least-headroom name</button></div></div>
       <div class="score"><strong>${result.viable ? 'VIABLE' : 'NOT VIABLE'}</strong><span>at ${formatVolume(result.effectiveVolume)} / month</span></div>
     </section>
+    ${breakpointSection(result)}
     <section class="metric-strip" aria-label="Deal summary">
       <div class="metric"><span>Effective volume</span><strong>${formatVolume(result.effectiveVolume)}</strong></div>
       <div class="metric"><span>Total revenue</span><strong>${formatMoney(result.totalRevenue)}</strong></div>
@@ -1259,7 +1326,6 @@ function resultsPanel(result) {
       <a href="#compound-title">Compound stress</a>
       <a href="#participant-ledger">Participant ledger</a>
     </nav>
-    ${feeRequirementsSection()}
     ${feeHoldPreviewSection()}
     ${shareHoldPreviewSection()}
     ${volumeHoldPreviewSection()}
@@ -1306,10 +1372,10 @@ function resultsPanel(result) {
     ${comparisonSection(result)}
     ${threeCompareSection(result)}
     ${importedCompareSection()}
-    ${breakpointSection(result)}
     <h2 id="charts-title" class="visually-hidden">Charts</h2>
     ${tornadoSection(result)}
     ${waterfallSection(result)}
+    ${feeRequirementsSection()}
     ${stressSection()}
     ${commercialPlanSection()}
     ${negotiationAlternativesSection()}
@@ -1362,7 +1428,7 @@ function stressSection() {
   const collapseNote = collapseAllHoldCases
     ? `${hiddenHoldCount} all-hold ${hiddenHoldCount === 1 ? 'case is' : 'cases are'} hidden from this table. ${stress.passCount} of ${stress.caseCount} tested cases still hold. Counts are unchanged.`
     : 'Collapse cases every participant holds to hide those rows from this table only. Counts stay the same.';
-  return `<section class="panel compound-panel" aria-labelledby="compound-title"><div class="panel-heading"><h2 id="compound-title" tabindex="-1">Compound stress and negotiation</h2><span class="optional">v1.4.3</span></div>
+  return `<section class="panel compound-panel" aria-labelledby="compound-title"><div class="panel-heading"><h2 id="compound-title" tabindex="-1">Compound stress and negotiation</h2><span class="optional">up to 27 cases</span></div>
     <div class="panel-body"><p class="stress-summary" aria-live="polite"><strong>${stress.passCount} of ${stress.caseCount} tested cases hold</strong> under the current shares.</p>
       <p>${statusText}</p><p>Minimum shares across all cases total <strong>${negotiation.requiredShareTotal === null ? 'no finite allocation' : formatPct(negotiation.requiredShareTotal * 100)}</strong>. Available revenue share: 100%. Profit gap means monthly profit less the participant's minimum.</p>
       <div class="button-row"><button type="button" class="primary" data-action="apply-stress-proposal" ${negotiation.proposal ? '' : 'disabled'}>Apply tested revenue split</button><button type="button" data-action="edit-stress-settings">Edit stress settings</button><button type="button" data-action="copy-tested-split">Copy tested split</button><button type="button" data-action="collapse-all-hold-cases" aria-pressed="${collapseAllHoldCases}">Collapse cases every participant holds</button><button type="button" data-action="expand-all-hold-cases" ${collapseAllHoldCases ? '' : 'disabled'}>Show all-hold cases</button><button type="button" data-action="export-csv">Export all cases CSV</button><button type="button" data-action="export-visible-csv">Export visible cases CSV</button><button type="button" data-action="copy-visible-csv">Copy visible cases CSV</button></div>
@@ -1677,7 +1743,7 @@ function tornadoChart(result) {
   const bars = rows.map((row, index) => {
     const y = 8 + index * rowHeight;
     const barWidth = row.changePct == null ? 0 : (row.changePct / maxPct) * barMax;
-    return `<text x="8" y="${y + 13}" font-size="11" fill="#1f2328">${escapeAttribute(chartLabel(`${row.name} / ${row.label}`, 28))}</text>
+    return `<text x="8" y="${y + 13}" font-size="11" fill="#1f2328">${escapeAttribute(`${chartLabel(row.name, 18)} / ${row.label}`)}</text>
       <rect x="${left}" y="${y}" width="${Math.max(0, barWidth)}" height="14" fill="${row.changePct == null ? '#eae7de' : '#1558d6'}"></rect>
       <text x="${left + Math.max(0, barWidth) + 6}" y="${y + 13}" font-size="11" fill="#1f2328">${escapeAttribute(row.display)}</text>`;
   }).join('');
@@ -1706,7 +1772,7 @@ function tornadoSection(result) {
   const filterNote = hideUnboundedTornado
     ? `${hiddenCount} unbounded or impossible ${hiddenCount === 1 ? 'shock is' : 'shocks are'} hidden from this tornado display. Expand restores them. Model math is unchanged.`
     : 'Hide unbounded or impossible shocks to filter this tornado display only. Expand restores them. Model math is unchanged.';
-  return `<section class="panel print-keep"><div class="panel-heading"><h2 id="tornado-title" tabindex="-1">Adverse-shock tornado</h2><span class="optional">percentage movement</span></div><div class="panel-body"><p>Each bar is that participant's smallest bounded adverse percentage shock in one direction. Unbounded and already-failing cases have no bar. This ranks displayed movements; it does not assign probability.</p><div class="button-row"><button type="button" data-action="export-tornado-svg">Download tornado SVG</button><button type="button" data-action="copy-tornado">Copy tornado</button><button type="button" data-action="hide-unbounded-tornado" aria-pressed="${hideUnboundedTornado}">Hide unbounded shocks</button><button type="button" data-action="show-unbounded-tornado" ${hideUnboundedTornado ? '' : 'disabled'}>Show all tornado shocks</button></div><p class="notice">${filterNote}</p><div class="chart-frame">${tornadoSvgMarkup(result)}</div></div><div class="table-wrap" tabindex="0" role="region" aria-label="Tornado values, text equivalent"><table class="tornado-table"><caption>Text equivalent of the tornado chart</caption><thead><tr><th scope="col">Participant</th><th scope="col">Shock</th><th scope="col">Adverse movement</th></tr></thead><tbody>${chart.tableRows}</tbody></table></div></section>`;
+  return `<section class="panel print-keep"><div class="panel-heading"><h2 id="tornado-title" tabindex="-1">Adverse-shock tornado</h2><span class="optional">percentage movement</span></div><div class="panel-body"><p>Each bar is that participant's smallest bounded adverse percentage shock in one direction. Unbounded and already-failing cases have no bar. This ranks displayed movements; it does not assign probability.</p><div class="button-row"><button type="button" data-action="export-tornado-svg">Download tornado SVG</button><button type="button" data-action="copy-tornado">Copy tornado</button><button type="button" data-action="hide-unbounded-tornado" aria-pressed="${hideUnboundedTornado}">Hide unbounded shocks</button><button type="button" data-action="show-unbounded-tornado" ${hideUnboundedTornado ? '' : 'disabled'}>Show all tornado shocks</button></div><p class="notice">${filterNote}</p><div class="chart-frame">${tornadoSvgMarkup(result)}</div>${disclosure('tornado-table', 'Show the chart values as a table', `<div class="table-wrap" tabindex="0" role="region" aria-label="Tornado values, text equivalent"><table class="tornado-table"><caption>Text equivalent of the tornado chart</caption><thead><tr><th scope="col">Participant</th><th scope="col">Shock</th><th scope="col">Adverse movement</th></tr></thead><tbody>${chart.tableRows}</tbody></table></div>`)}</div></section>`;
 }
 
 function waterfallChart(participant) {
@@ -1723,7 +1789,7 @@ function waterfallChart(participant) {
   const peaks = [0, participant.revenue, afterVariable, afterFixed, participant.monthlyProfit, minimum];
   const yMin = Math.min(...peaks);
   const yMax = Math.max(...peaks, 1);
-  const width = 640;
+  const width = 360;
   const height = 220;
   const margin = { top: 18, right: 12, bottom: 36, left: 8 };
   const innerW = width - margin.left - margin.right;
@@ -1736,7 +1802,7 @@ function waterfallChart(participant) {
     const top = y(Math.max(column.start, column.end));
     const bottom = y(Math.min(column.start, column.end));
     return `<rect x="${x}" y="${top}" width="${colW}" height="${Math.max(1, bottom - top)}" fill="${column.fill}"></rect>
-        <text x="${x + colW / 2}" y="${height - 14}" text-anchor="middle" font-size="11" fill="#1f2328">${column.label}</text>`;
+        <text x="${x + colW / 2}" y="${height - 14}" text-anchor="middle" font-size="12" fill="#1f2328">${column.label}</text>`;
   }).join('');
   const zeroY = y(0);
   const minY = y(minimum);
@@ -1748,8 +1814,8 @@ function waterfallChart(participant) {
   }).join('');
   const inner = `<line x1="${margin.left}" x2="${width - margin.right}" y1="${zeroY}" y2="${zeroY}" stroke="#1f2328"></line>
       <line x1="${margin.left}" x2="${width - margin.right}" y1="${minY}" y2="${minY}" stroke="#8a5a05" stroke-dasharray="4 3"></line>
-      <text x="${width - margin.right}" y="${minY - 4}" text-anchor="end" font-size="10" fill="#8a5a05">Minimum ${escapeAttribute(formatMoney(minimum))}</text>
-      ${connectors}${rects}`;
+      ${connectors}${rects}
+      <text x="${width - margin.right}" y="12" text-anchor="end" font-size="12" fill="#8a5a05">Minimum ${escapeAttribute(formatMoney(minimum))} (dashed)</text>`;
   return { name: participant.name, width, height, inner, minimum };
 }
 
@@ -1757,7 +1823,7 @@ function waterfallSvgMarkup(result, { standalone = false } = {}) {
   const charts = result.participants.map((participant) => waterfallChart(participant));
   const titleBand = 28;
   const gap = 16;
-  const width = 640;
+  const width = charts[0].width;
   let offset = 0;
   const groups = charts.map((chart) => {
     const block = `<text x="8" y="${offset + 18}" font-size="14" fill="#1f2328">${escapeAttribute(chart.name)}</text>
@@ -1781,7 +1847,7 @@ function waterfallSection(result) {
     const svg = `<svg class="chart-svg" role="img" aria-label="Contribution waterfall for ${escapeAttribute(participant.name)} showing revenue, costs, profit, and the minimum acceptable profit. The table lists the same values." viewBox="0 0 ${chart.width} ${chart.height}" width="100%">
       ${chart.inner}
     </svg>`;
-    return `<section class="input-section"><h3>${escapeAttribute(participant.name)}</h3>${svg}
+    return `<section class="waterfall-card"><h3>${escapeAttribute(participant.name)}</h3>${svg}
       <div class="table-wrap" tabindex="0" role="region" aria-label="Waterfall values for ${escapeAttribute(participant.name)}"><table><caption>Text equivalent for ${escapeAttribute(participant.name)}</caption><thead><tr><th scope="col">Step</th><th scope="col">Amount</th></tr></thead><tbody>
         <tr><th scope="row">Revenue</th><td>${formatMoney(participant.revenue)}</td></tr>
         <tr><th scope="row">Variable cost</th><td>${formatMoney(participant.variableCost)}</td></tr>
@@ -1791,7 +1857,7 @@ function waterfallSection(result) {
         <tr><th scope="row">Minimum acceptable profit</th><td>${formatMoney(chart.minimum)}</td></tr>
       </tbody></table></div></section>`;
   }).join('');
-  return `<section class="panel print-keep" id="contribution-waterfall"><div class="panel-heading"><h2 id="waterfall-title" tabindex="-1">Contribution waterfall</h2><span class="optional">revenue to profit</span></div><div class="panel-body"><p>Each chart steps from fee revenue through variable, fixed, and risk cost to monthly profit. The dashed line is the entered minimum acceptable profit. The participant ledger remains the full numeric record.</p><div class="button-row"><button type="button" data-action="export-waterfall-svg">Download waterfall SVG</button><button type="button" data-action="copy-waterfall">Copy contribution waterfall</button></div>${charts}</div></section>`;
+  return `<section class="panel print-keep" id="contribution-waterfall"><div class="panel-heading"><h2 id="waterfall-title" tabindex="-1">Contribution waterfall</h2><span class="optional">revenue to profit</span></div><div class="panel-body"><p>Each chart steps from fee revenue through variable, fixed, and risk cost to monthly profit. The dashed line is the entered minimum acceptable profit. The participant ledger remains the full numeric record.</p><div class="button-row"><button type="button" data-action="export-waterfall-svg">Download waterfall SVG</button><button type="button" data-action="copy-waterfall">Copy contribution waterfall</button></div><div class="waterfall-grid">${charts}</div></div></section>`;
 }
 
 function sensitivityGrid() {
@@ -1825,6 +1891,7 @@ function methodAndLimits() {
 function render() {
   clearPartnershipReview();
   const casesOpen = app.querySelector?.('.case-details')?.open;
+  const inputsScroll = app.querySelector?.('.inputs')?.scrollTop ?? 0;
   invalidFieldCount = 0;
   let result = null;
   try { result = calculatePartnership(displayState()); } catch (error) {
@@ -1832,8 +1899,10 @@ function render() {
   }
   const inputs = inputPanel(result);
   const results = resultsPanel(result);
-  app.innerHTML = `${coachOverlay()}${helpDialog()}${invalidSummary()}<div class="app-grid${printRedacted ? ' print-redacted' : ''}">${inputs}${results}</div>`;
+  app.innerHTML = `${coachOverlay()}${helpDialog()}${invalidSummary()}${commandBar()}<div class="app-grid${printRedacted ? ' print-redacted' : ''}">${inputs}${results}</div>`;
   attachEvents();
+  const inputsPanel = inputsScroll ? app.querySelector?.('.inputs') : null;
+  if (inputsPanel) inputsPanel.scrollTop = inputsScroll;
   if (casesOpen && app.querySelector?.('.case-details')) app.querySelector('.case-details').open = true;
   if (result) drawSensitivityChart(sensitivityGrid());
   if (dialogNeedsInitialFocus) {
@@ -1867,9 +1936,10 @@ function refresh(message = '') {
   render();
   if (focusedPath) {
     const replacement = [...app.querySelectorAll('[data-path]')].find((node) => node.dataset.path === focusedPath);
-    replacement?.focus({ preventScroll: true });
+    focusOrMenu(replacement);
   } else if (focusedAction) {
-    [...app.querySelectorAll('button[data-action]')].find((button) => button.dataset.action === focusedAction && button.dataset.caseId === focusedCase)?.focus({ preventScroll: true });
+    const matching = [...app.querySelectorAll('button[data-action]')].find((button) => button.dataset.action === focusedAction && button.dataset.caseId === focusedCase) ?? null;
+    focusOrMenu(matching);
   }
   setNotice(message);
 }
@@ -1877,6 +1947,31 @@ function refresh(message = '') {
 function attachEvents() {
   if (eventsBound) return;
   eventsBound = true;
+  app.addEventListener('toggle', (event) => {
+    const node = event.target;
+    if (node?.matches?.('details.menu') && node.open) { closeMenus(node); keepMenuInside(node); }
+    const key = node?.dataset?.disclosure;
+    if (!key) return;
+    if (node.open) openDisclosures.add(key);
+    else openDisclosures.delete(key);
+  }, true);
+  document.addEventListener?.('click', (event) => {
+    const inside = event.target?.closest?.('details.menu');
+    const acted = event.target?.closest?.('.menu-panel button');
+    closeMenus(acted ? null : inside);
+  });
+  // Closed disclosures would leave their tables out of a printed report.
+  window.addEventListener?.('beforeprint', () => {
+    for (const node of app.querySelectorAll?.('.print-keep details[data-disclosure]') ?? []) {
+      if (!node.open) { node.open = true; node.dataset.openedForPrint = 'true'; }
+    }
+  });
+  window.addEventListener?.('afterprint', () => {
+    for (const node of app.querySelectorAll?.('[data-opened-for-print]') ?? []) {
+      node.open = false;
+      delete node.dataset.openedForPrint;
+    }
+  });
   app.addEventListener('change', (event) => {
     const input = event.target;
     const isField = input instanceof HTMLInputElement
@@ -2867,7 +2962,7 @@ function drawSensitivityChart(grid) {
   context.scale(pixelRatio, pixelRatio);
   const width = canvas.width / pixelRatio;
   const height = canvas.height / pixelRatio;
-  const margin = { top: 25, right: 14, bottom: 39, left: 49 };
+  const margin = { top: 14, right: 14, bottom: 46, left: 64 };
   const chartWidth = width - margin.left - margin.right;
   const chartHeight = height - margin.top - margin.bottom;
   const cellWidth = chartWidth / grid.volumes.length;
@@ -2884,14 +2979,14 @@ function drawSensitivityChart(grid) {
   context.fillStyle = '#1f2328';
   context.font = '11px ui-sans-serif, system-ui';
   context.textAlign = 'center';
-  grid.volumes.forEach((volume, index) => context.fillText(formatNumber(volume), margin.left + (index + .5) * cellWidth, height - 16));
+  grid.volumes.forEach((volume, index) => context.fillText(formatNumber(volume), margin.left + (index + .5) * cellWidth, height - 26));
   context.save();
   context.translate(14, margin.top + chartHeight / 2);
   context.rotate(-Math.PI / 2);
   context.fillText('Fee / transaction', 0, 0);
   context.restore();
   context.textAlign = 'center';
-  context.fillText('Monthly volume', margin.left + chartWidth / 2, height - 2);
+  context.fillText('Monthly volume', margin.left + chartWidth / 2, height - 6);
   context.textAlign = 'right';
   grid.fees.forEach((fee, index) => context.fillText(formatNumber(fee, 3), margin.left - 6, margin.top + (index + .5) * cellHeight + 4));
 }
@@ -2906,6 +3001,7 @@ function handleShortcut(event) {
   if (event.key === 'Escape') {
     if (helpOpen) { closeHelp(); return; }
     if (coachVisible) { dismissCoach(); return; }
+    closeMenus()?.querySelector?.('summary')?.focus();
     return;
   }
   const tag = event.target?.tagName;
@@ -6081,13 +6177,8 @@ function feeHoldPreviewSection() {
   return `<section class="panel" aria-labelledby="fee-hold-title"><div class="panel-heading"><h2 id="fee-hold-title" tabindex="-1">Fee-to-hold preview</h2><button type="button" data-action="close-fee-hold">Close preview</button></div><div class="panel-body"><p>Current fee: <strong>${formatNumber(state.deal.feePerTransaction, 6)}</strong>. Proposed hold fee: <strong>${formatNumber(solved.fee, 6)}</strong> per transaction. Apply is required; volume, shares, and costs stay unchanged until then.</p><p>${escapeAttribute(solved.reason)}</p><div class="button-row"><button type="button" class="primary" data-action="apply-fee-hold">Apply hold fee</button><button type="button" data-action="close-fee-hold">Keep current fee</button></div></div></section>`;
 }
 
-function coachIsDismissed() {
-  try { return localStorage.getItem(COACH_KEY) === 'dismissed'; } catch { return false; }
-}
-
 function dismissCoach() {
   coachVisible = false;
-  try { localStorage.setItem(COACH_KEY, 'dismissed'); } catch { /* The overlay still closes for this visit. */ }
   render();
   restoreDialogOpener();
   setNotice('Coach dismissed. Enter the deal, then read the weakest participant and First breakpoint.');
@@ -6216,7 +6307,7 @@ function helpDialog() {
         <li><kbd>{</kbd> Jump to Hide participants who are within listed capacity, or the Participants heading if missing</li>
         <li><kbd>&lt;</kbd> Jump to Copy first-breakpoint remaining-to-hold, or the First breakpoint heading if missing</li>
         <li><kbd>&gt;</kbd> Jump to Hide participants with unused listed capacity, or the Participants heading if missing</li>
-        <li><kbd>Escape</kbd> Close help or the first-run coach</li>
+        <li><kbd>Escape</kbd> Close help or the tour</li>
         <li><kbd>Tab</kbd> Cycle controls inside this dialog</li>
       </ul>
       <p>Shortcuts are ignored while a text or number field is focused, so typing a name or share is never stolen. Tab stays inside this dialog until it is closed.</p>

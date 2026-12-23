@@ -268,7 +268,7 @@ test("Sunday predawn FX open is available as a preset button and is not an FX fe
   const saturdayLateNightPreset = html.indexOf('data-preset="saturdayLateNightFxOpen"');
   const sundayPredawnPreset = html.indexOf('data-preset="sundayPredawnFxOpen"');
   assert.ok(saturdayLateNightPreset !== -1 && sundayPredawnPreset > saturdayLateNightPreset);
-  assert.match(html, /Sunday predawn FX open \(synthetic\)/);
+  assert.match(html, />Sunday predawn FX open<\/button>/);
   assert.match(html, /id="sundayPredawnFxOpen"/);
   assert.match(html, /Keep Sunday FX open 00:00 to 02:00/);
   assert.match(html, /Keep Saturday FX open 22:00 to 24:00/);

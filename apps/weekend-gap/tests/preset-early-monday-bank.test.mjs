@@ -53,6 +53,6 @@ test("Early Monday bank open keeps the Normal Friday calendar with a one-hour ea
 test("Early Monday bank open is available as a preset button and is not a live queue", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /data-preset="earlyMondayBankOpen"/);
-  assert.match(html, /Early Monday bank open \(synthetic\)/);
+  assert.match(html, />Early Monday bank open<\/button>/);
   assert.doesNotMatch(html, /live queue/i);
 });

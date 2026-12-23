@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import vm from 'node:vm';
 import { buildStandalone } from '../scripts/build-standalone.mjs';
-import { clonePreset } from '../src/model.js';
+import { calculatePartnership, clonePreset } from '../src/model.js';
 
 async function workbench(protocol = 'file:', options = {}) {
   const html = await buildStandalone();
@@ -3464,6 +3464,7 @@ test('visible tour and shortcut buttons reopen coach and help', async () => {
 
 test('coach and help dialogs trap Tab, expose modal markup, and restore on close', async () => {
   const app = await workbench();
+  app.click('show-coach');
   assert.match(app.markup(), /data-focus-trap="dialog"/);
   assert.match(app.markup(), /role="dialog" aria-modal="true"/);
   assert.match(app.markup(), /class="coach-card" tabindex="-1"/);
@@ -3481,15 +3482,18 @@ test('coach and help dialogs trap Tab, expose modal markup, and restore on close
   assert.equal(app.keydown('Tab'), false);
 });
 
-test('first-run coach explains the three-step flow, dismisses to localStorage, and skips share links', async () => {
+test('a first visit shows the result, and the tour opens on request and closes again', async () => {
   const fresh = await workbench();
+  assert.doesNotMatch(fresh.markup(), /Three steps to a first read/);
+  assert.doesNotMatch(fresh.markup(), /aria-modal="true"/);
+  assert.match(fresh.markup(), /class="status-line">Operating region holds/);
+  fresh.click('show-coach');
   assert.match(fresh.markup(), /Three steps to a first read/);
   assert.match(fresh.markup(), /role="dialog"/);
   fresh.click('dismiss-coach');
   assert.doesNotMatch(fresh.markup(), /Three steps to a first read/);
-  assert.equal(fresh.stored('partnership-breakpoint.coach.v1'), 'dismissed');
-  const dismissed = await workbench('file:', { storage: { 'partnership-breakpoint.coach.v1': 'dismissed' } });
-  assert.doesNotMatch(dismissed.markup(), /Three steps to a first read/);
+  // The tour never opens by itself, so there is no dismissal to remember.
+  assert.equal(fresh.stored('partnership-breakpoint.coach.v1') ?? null, null);
   const shared = clonePreset('balanced');
   shared.deal.monthlyVolume = 88_000;
   const encoded = Buffer.from(JSON.stringify(shared)).toString('base64url');
@@ -3497,6 +3501,8 @@ test('first-run coach explains the three-step flow, dismisses to localStorage, a
   assert.doesNotMatch(linked.markup(), /Three steps to a first read/);
   assert.match(linked.markup(), /value="88000"/);
   const escapeApp = await workbench();
+  escapeApp.click('show-coach');
+  assert.match(escapeApp.markup(), /Three steps to a first read/);
   escapeApp.keydown('Escape');
   assert.doesNotMatch(escapeApp.markup(), /Three steps to a first read/);
 });
@@ -11723,4 +11729,32 @@ test('keyboard last-over-capacity remaining copy shortcuts stay on bottle-hand c
   assert.doesNotMatch(JSON.stringify(bottleHand.saved()), /live roster/i);
   assert.doesNotMatch(JSON.stringify(bottleHand.saved()), /hosted/i);
   assert.doesNotMatch(JSON.stringify(bottleHand.saved()), /\bapi\b/i);
+});
+
+test('the first screen ranks the smallest move before each participant exits', async () => {
+  const app = await workbench();
+  const room = app.markup().match(/<div class="room"[\s\S]*?<\/ul><\/div>/)[0];
+  const rows = [...room.matchAll(/<li class="([^"]*)"><span class="room-name">([^<]+)<\/span><span class="room-value">([^<]+)<\/span>/g)].map(([, cls, name, value]) => [name, value, cls]);
+  // Independent check: the README and tornado both give 4.0% for Liquidity Partner.
+  assert.deepEqual(rows, [
+    ['Platform', '8.8% fee decrease', ''],
+    ['Distributor', '5.7% fee decrease', ''],
+    ['Liquidity Partner', '4.0% fee decrease', 'room-first'],
+  ]);
+  const result = calculatePartnership(clonePreset('balanced'));
+  for (const participant of result.participants) {
+    const smallest = Math.min(...Object.values(participant.shocks).filter((shock) => shock.status === 'bounded').map((shock) => shock.changePct));
+    assert.ok(rows.some(([name, value]) => name === participant.name && value.startsWith(`${smallest.toFixed(1)}%`)));
+  }
+});
+
+test('one-off controls sit in closed disclosures and an active roster filter is counted on the label', async () => {
+  const app = await workbench();
+  const markup = app.markup();
+  const beforeDisclosures = markup.replace(/<details[\s\S]*?<\/details>/g, '');
+  assert.ok([...beforeDisclosures.matchAll(/data-action="preset"/g)].length <= 5);
+  assert.match(markup, /<details class="disclosure" data-disclosure="presets"><summary>More examples \(\d+\)<\/summary>/);
+  assert.match(markup, /<details class="disclosure" data-disclosure="roster-tools"><summary>Filter the roster and copy single values<\/summary>/);
+  app.click('hide-holding-participants');
+  assert.match(app.markup(), /Filter the roster and copy single values \(1 active\)/);
 });

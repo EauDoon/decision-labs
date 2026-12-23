@@ -157,7 +157,7 @@ let userEdited = false;
 
 function formatAud(value, compact = true) {
   const safe = Number.isFinite(value) ? Math.max(0, value) : 0;
-  if (compact && safe >= 1000000) return `A$${(safe / 1000000).toFixed(safe >= 10000000 ? 0 : 1)}m`;
+  if (compact && safe >= 1000000) return `A$${(safe / 1000000).toFixed(safe >= 10000000 ? 1 : 2)}m`;
   if (compact && safe >= 1000) return `A$${(safe / 1000).toFixed(safe >= 100000 ? 0 : 1)}k`;
   return `A$${Math.round(safe).toLocaleString("en-AU")}`;
 }
@@ -426,6 +426,7 @@ function render() {
   renderGantt();
   renderCompareGantt();
   renderQueueSvg();
+  updateActiveCounts();
 }
 
 function renderTable() {
@@ -604,10 +605,10 @@ function renderQueueSvg() {
 }
 
 function drawLine(context, points, getValue, color, dimensions, maximum) {
-  const { left, top, width, height } = dimensions;
+  const { left, top, width, height, span } = dimensions;
   context.beginPath();
   points.forEach((point, index) => {
-    const x = left + (index / (points.length - 1)) * width;
+    const x = left + (index / span) * width;
     const y = top + height - (getValue(point) / maximum) * height;
     if (index === 0) context.moveTo(x, y);
     else context.lineTo(x, y);
@@ -615,6 +616,17 @@ function drawLine(context, points, getValue, color, dimensions, maximum) {
   context.strokeStyle = color;
   context.lineWidth = 2.5;
   context.stroke();
+}
+
+function niceAxisStep(target) {
+  const power = 10 ** Math.floor(Math.log10(target));
+  return ([1, 2, 2.5, 5, 10].find((factor) => factor * power >= target) ?? 10) * power;
+}
+
+function formatAxisAud(value) {
+  if (value >= 1000000) return `A$${Number((value / 1000000).toFixed(2))}m`;
+  if (value >= 1000) return `A$${Number((value / 1000).toFixed(1))}k`;
+  return `A$${Number(value.toFixed(2))}`;
 }
 
 function drawChart() {
@@ -630,42 +642,76 @@ function drawChart() {
   chartContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   chartContext.clearRect(0, 0, width, height);
 
-  const dimensions = { left: 52, top: 18, width: Math.max(1, width - 70), height: Math.max(1, height - 58) };
   const points = simulation.timeline;
-  const maximum = Math.max(1, ...points.map((point) => Math.max(point.queuedAud, point.immediateAud)),
-    ...comparison.baseline.timeline.map((point) => point.queuedAud));
-  chartContext.font = "11px Arial, Helvetica, sans-serif";
+  const baselinePoints = comparison.baseline.timeline;
+  // The baseline can use another horizon, so both lines share one hour axis.
+  const span = Math.max(points.length, baselinePoints.length) - 1;
+  const dimensions = { left: 60, top: 14, width: Math.max(1, width - 72), height: Math.max(1, height - 46), span };
+  const peak = Math.max(1, ...points.map((point) => Math.max(point.queuedAud, point.immediateAud)),
+    ...baselinePoints.map((point) => point.queuedAud));
+  const step = niceAxisStep(peak / 4);
+  const steps = Math.ceil(peak / step - 1e-9);
+  const maximum = step * steps;
+  chartContext.font = "12px system-ui, sans-serif";
   chartContext.fillStyle = "#aabac4";
   chartContext.strokeStyle = "rgba(211, 229, 235, 0.16)";
   chartContext.lineWidth = 1;
 
-  for (let step = 0; step <= 4; step += 1) {
-    const y = dimensions.top + (dimensions.height / 4) * step;
+  for (let line = 0; line <= steps; line += 1) {
+    const y = dimensions.top + (dimensions.height / steps) * line;
     chartContext.beginPath();
     chartContext.moveTo(dimensions.left, y);
     chartContext.lineTo(dimensions.left + dimensions.width, y);
     chartContext.stroke();
-    const value = maximum * (1 - step / 4);
-    chartContext.fillText(formatAud(value), 0, y + 4);
+    chartContext.fillText(formatAxisAud(maximum - step * line), 0, y + 4);
   }
 
-  svgTickHours(simHours()).forEach((hour) => {
-    const x = dimensions.left + (hour / simHours()) * dimensions.width;
-    chartContext.fillText(formatTime(hour), Math.min(x, width - 46), height - 14);
+  let labelEnd = -Infinity;
+  const finalLabel = formatTime(span);
+  const finalStart = width - chartContext.measureText(finalLabel).width;
+  svgTickHours(span).forEach((hour) => {
+    const label = formatTime(hour);
+    const labelWidth = chartContext.measureText(label).width;
+    const x = dimensions.left + (hour / span) * dimensions.width;
+    const start = hour === span ? finalStart : Math.max(0, x - labelWidth / 2);
+    if (start < labelEnd + 8 || (hour !== span && start + labelWidth + 8 > finalStart)) return;
+    chartContext.fillText(label, start, height - 8);
+    labelEnd = start + labelWidth;
   });
+
+  const area = chartContext.createLinearGradient(0, dimensions.top, 0, dimensions.top + dimensions.height);
+  area.addColorStop(0, "rgba(244, 185, 66, 0.28)");
+  area.addColorStop(1, "rgba(244, 185, 66, 0.02)");
+  chartContext.beginPath();
+  chartContext.moveTo(dimensions.left, dimensions.top + dimensions.height);
+  points.forEach((point, index) => chartContext.lineTo(
+    dimensions.left + (index / span) * dimensions.width,
+    dimensions.top + dimensions.height - (point.queuedAud / maximum) * dimensions.height
+  ));
+  chartContext.lineTo(dimensions.left + ((points.length - 1) / span) * dimensions.width, dimensions.top + dimensions.height);
+  chartContext.closePath();
+  chartContext.fillStyle = area;
+  chartContext.fill();
 
   drawLine(chartContext, points, (point) => point.queuedAud, "#f4b942", dimensions, maximum);
   drawLine(chartContext, points, (point) => point.immediateAud, "#64d59b", dimensions, maximum);
   chartContext.setLineDash([6, 4]);
-  drawLine(chartContext, comparison.baseline.timeline, (point) => point.queuedAud, "#aac7ff", dimensions, maximum);
+  drawLine(chartContext, baselinePoints, (point) => point.queuedAud, "#aac7ff", dimensions, maximum);
   chartContext.setLineDash([]);
-  const selectedX = dimensions.left + (selectedHour / simHours()) * dimensions.width;
+  const selectedX = dimensions.left + (selectedHour / span) * dimensions.width;
   chartContext.beginPath();
   chartContext.moveTo(selectedX, dimensions.top);
   chartContext.lineTo(selectedX, dimensions.top + dimensions.height);
   chartContext.strokeStyle = "rgba(238, 244, 245, 0.62)";
   chartContext.lineWidth = 1;
   chartContext.stroke();
+  const selectedPoint = points[selectedHour];
+  for (const [value, color] of [[selectedPoint.immediateAud, "#64d59b"], [selectedPoint.queuedAud, "#f4b942"]]) {
+    chartContext.beginPath();
+    chartContext.arc(selectedX, dimensions.top + dimensions.height - (value / maximum) * dimensions.height, 4.5, 0, Math.PI * 2);
+    chartContext.fillStyle = color;
+    chartContext.fill();
+  }
 }
 
 function setPlaying(nextPlaying) {
@@ -1429,9 +1475,9 @@ function renderDemandProfiles() {
     if (item.demandProfile === scenario.demandProfile) tr.className = "is-current";
     for (const value of [
       item.label,
-      planningAud(item.peakQueuedAud),
-      planningAud(item.finalQueuedAud),
-      planningAud(item.totalSettledAud),
+      formatAud(item.peakQueuedAud, false),
+      formatAud(item.finalQueuedAud, false),
+      formatAud(item.totalSettledAud, false),
       formatHoursToFirstSettlement(item.hoursToFirstSettlement)
     ]) {
       const td = document.createElement("td");
@@ -1707,7 +1753,7 @@ document.querySelector("#export-gantt").addEventListener("click",()=>{
 });
 document.querySelector("#export-gantt-csv").addEventListener("click",()=>{
   downloadText(ganttToCSV(scenario),"weekend-gap-gantt.csv","text/csv;charset=utf-8");
-  setMessage("Gantt CSV downloaded. Open and closed hours match the 72 chart cells.");
+  setMessage("Gantt CSV downloaded. Open and closed hours match the chart cells.");
 });
 async function copyTextWithFallback(text, fallbackId, successMessage) {
   const fallback = document.querySelector(fallbackId);
@@ -1727,7 +1773,7 @@ async function copyTextWithFallback(text, fallbackId, successMessage) {
     if (fallback) {
       fallback.hidden = false;
       fallback.value = text;
-      fallback.focus();
+      focusNode(fallback);
       if (typeof fallback.select === "function") fallback.select();
       setMessage("Clipboard unavailable. Copy the Markdown from the text box.");
       return;
@@ -1818,7 +1864,7 @@ function jumpToScenarioInputs() {
   const heading = document.querySelector("#assumptions-title");
   if (!heading) return false;
   heading.setAttribute("tabindex", "-1");
-  heading.focus();
+  focusNode(heading);
   heading.scrollIntoView?.({ block: "start" });
   return true;
 }
@@ -1826,7 +1872,7 @@ function jumpToDashboard() {
   const heading = document.querySelector("#outcome-title");
   if (!heading) return false;
   heading.setAttribute("tabindex", "-1");
-  heading.focus();
+  focusNode(heading);
   heading.scrollIntoView?.({ block: "start" });
   return true;
 }
@@ -1840,7 +1886,7 @@ function jumpToQueueChart() {
   const heading = document.querySelector("#chart-title");
   if (!heading) return false;
   heading.setAttribute("tabindex", "-1");
-  heading.focus();
+  focusNode(heading);
   heading.scrollIntoView?.({ block: "start" });
   rememberChart("queue");
   return true;
@@ -1849,7 +1895,7 @@ function jumpToGantt() {
   const heading = document.querySelector("#gantt-title");
   if (!heading) return false;
   heading.setAttribute("tabindex", "-1");
-  heading.focus();
+  focusNode(heading);
   heading.scrollIntoView?.({ block: "start" });
   rememberChart("gantt");
   return true;
@@ -1858,7 +1904,7 @@ function jumpToSelectedGanttHour() {
   const row = document.querySelector("#gantt-hour-row");
   if (!row) return jumpToGantt();
   row.setAttribute("tabindex", "-1");
-  row.focus();
+  focusNode(row);
   row.scrollIntoView?.({ block: "start" });
   rememberChart("gantt");
   return true;
@@ -1866,7 +1912,7 @@ function jumpToSelectedGanttHour() {
 function jumpToHoursToClearCopy() {
   const control = document.querySelector("#copy-hours-to-clear");
   if (control) {
-    control.focus();
+    focusNode(control);
     control.scrollIntoView?.({ block: "start" });
     return true;
   }
@@ -1875,14 +1921,14 @@ function jumpToHoursToClearCopy() {
 function jumpToPrint() {
   const control = document.querySelector("#print");
   if (control) {
-    control.focus();
+    focusNode(control);
     control.scrollIntoView?.({ block: "start" });
     return true;
   }
   const heading = document.querySelector("#print-heading");
   if (heading) {
     heading.setAttribute("tabindex", "-1");
-    heading.focus();
+    focusNode(heading);
     heading.scrollIntoView?.({ block: "start" });
     return true;
   }
@@ -1892,7 +1938,7 @@ function jumpToHoursToClear() {
   const line = document.querySelector("#hours-to-clear-line");
   if (!line) return false;
   line.setAttribute("tabindex", "-1");
-  line.focus();
+  focusNode(line);
   line.scrollIntoView?.({ block: "start" });
   return true;
 }
@@ -1900,7 +1946,7 @@ function jumpToHoursToFirstSettlementLine() {
   const line = document.querySelector("#hours-to-first-settlement-line");
   if (!line) return jumpToDashboard();
   line.setAttribute("tabindex", "-1");
-  line.focus();
+  focusNode(line);
   line.scrollIntoView?.({ block: "start" });
   return true;
 }
@@ -1910,7 +1956,7 @@ function jumpToFirstPayoutMarker() {
   const marker = document.querySelector("#gantt-first-payout-marker");
   if (!marker) return jumpToGantt();
   marker.setAttribute("tabindex", "-1");
-  marker.focus();
+  focusNode(marker);
   marker.scrollIntoView?.({ block: "start" });
   rememberChart("gantt");
   return true;
@@ -1919,7 +1965,7 @@ function jumpToAnalysisExport() {
   const controls = document.querySelector("#analysis-export-controls");
   if (!controls) return false;
   controls.setAttribute("tabindex", "-1");
-  controls.focus();
+  focusNode(controls);
   controls.scrollIntoView?.({ block: "start" });
   return true;
 }
@@ -1930,7 +1976,7 @@ function jumpToGanttBankRow() {
   const row = document.querySelector("#gantt-bank-row");
   if (!row) return jumpToGantt();
   row.setAttribute("tabindex", "-1");
-  row.focus();
+  focusNode(row);
   row.scrollIntoView?.({ block: "start" });
   rememberChart("gantt");
   return true;
@@ -1942,7 +1988,7 @@ function jumpToGanttIssuerRow() {
   const row = document.querySelector("#gantt-issuer-row");
   if (!row) return jumpToGantt();
   row.setAttribute("tabindex", "-1");
-  row.focus();
+  focusNode(row);
   row.scrollIntoView?.({ block: "start" });
   rememberChart("gantt");
   return true;
@@ -1954,7 +2000,7 @@ function jumpToGanttFxRow() {
   const row = document.querySelector("#gantt-fx-row");
   if (!row) return jumpToGantt();
   row.setAttribute("tabindex", "-1");
-  row.focus();
+  focusNode(row);
   row.scrollIntoView?.({ block: "start" });
   rememberChart("gantt");
   return true;
@@ -1966,7 +2012,7 @@ function jumpToGanttPayoutRow() {
   const row = document.querySelector("#gantt-payout-row");
   if (!row) return jumpToGantt();
   row.setAttribute("tabindex", "-1");
-  row.focus();
+  focusNode(row);
   row.scrollIntoView?.({ block: "start" });
   rememberChart("gantt");
   return true;
@@ -1975,7 +2021,7 @@ function jumpToCompareGantt() {
   const heading = document.querySelector("#compare-gantt-title");
   if (!heading) return jumpToGantt();
   heading.setAttribute("tabindex", "-1");
-  heading.focus();
+  focusNode(heading);
   heading.scrollIntoView?.({ block: "start" });
   rememberChart("gantt");
   return true;
@@ -1986,7 +2032,7 @@ function jumpToTimingReview() {
   if (!heading) return false;
   if (panel) panel.open = true;
   heading.setAttribute("tabindex", "-1");
-  heading.focus();
+  focusNode(heading);
   heading.scrollIntoView?.({ block: "start" });
   return true;
 }
@@ -2101,12 +2147,91 @@ document.addEventListener("visibilitychange",()=>{ if(document.hidden) setPlayin
 reducedMotion?.addEventListener?.("change",()=>setPlaying(false));
 setPlaying(false);
 
-const COACH_KEY = "weekend-gap:coach:v1";
+// Menus and disclosures keep secondary controls one click away. Each filter
+// disclosure says how many of its controls are active, so a closed one never
+// hides a filter that is changing the list.
+function openAncestors(node) {
+  for (let parent = node?.parentElement; parent; parent = parent.parentElement) {
+    if (parent.tagName === "DETAILS" && !parent.open) parent.open = true;
+  }
+}
+
+function focusNode(node) {
+  openAncestors(node);
+  node?.focus?.();
+}
+
+function closeMenus(except = null) {
+  let closed = null;
+  for (const menu of document.querySelectorAll("details.menu[open]")) {
+    if (menu === except) continue;
+    menu.open = false;
+    closed = menu;
+  }
+  return closed;
+}
+
+// A menu near the right edge of the window slides left until it fits.
+function keepMenuInside(menu) {
+  const body = menu.querySelector(".menu-body");
+  if (!body?.getBoundingClientRect) return;
+  body.style.translate = "";
+  const edge = document.documentElement.clientWidth - 8;
+  const { left, right } = body.getBoundingClientRect();
+  if (right > edge) body.style.translate = `${Math.max(edge - right, 8 - left)}px 0`;
+}
+
+function countActiveControls(details) {
+  const controls = [...details.querySelectorAll("input[type=checkbox], select")].filter((control) => !control.id.endsWith("-sort-mode"));
+  return controls.filter((control) => control.tagName === "SELECT" ? control.selectedIndex > 0 : control.checked).length;
+}
+
+function updateActiveCounts() {
+  for (const details of document.querySelectorAll("details[data-count-active]")) {
+    const summary = details.querySelector("summary");
+    summary.dataset.label ||= summary.textContent;
+    const count = countActiveControls(details);
+    const text = count ? `${summary.dataset.label} (${count} active)` : summary.dataset.label;
+    if (summary.textContent !== text) summary.textContent = text;
+  }
+}
+
+function wireDisclosures() {
+  document.addEventListener("click", (event) => {
+    const menu = event.target.closest?.("details.menu");
+    closeMenus(menu);
+    if (menu && event.target.closest(".menu-body button")) {
+      menu.open = false;
+      if (coachOverlay.hidden && shortcutOverlay.hidden && menu.contains(document.activeElement)) menu.querySelector("summary").focus();
+    }
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    const closed = closeMenus();
+    if (closed) closed.querySelector("summary").focus();
+  });
+  document.addEventListener("toggle", (event) => {
+    if (event.target.matches?.("details.menu[open]")) keepMenuInside(event.target);
+  }, true);
+  document.addEventListener("change", updateActiveCounts);
+  window.addEventListener("beforeprint", () => {
+    for (const details of document.querySelectorAll("details.disclosure:not([open])")) {
+      details.open = true;
+      details.dataset.openedForPrint = "true";
+    }
+  });
+  window.addEventListener("afterprint", () => {
+    for (const details of document.querySelectorAll("[data-opened-for-print]")) {
+      details.open = false;
+      delete details.dataset.openedForPrint;
+    }
+  });
+}
+
 const coachOverlay = document.querySelector("#coach-overlay");
 const shortcutOverlay = document.querySelector("#shortcut-overlay");
 function closeCoach() {
   coachOverlay.hidden = true;
-  try { localStorage.setItem(COACH_KEY, "dismissed"); } catch { /* dismissal is best-effort */ }
 }
 function closeShortcutHelp() {
   shortcutOverlay.hidden = true;
@@ -2121,15 +2246,6 @@ function openCoach() {
 }
 function replayCoach() {
   closeShortcutHelp();
-  openCoach();
-}
-function maybeShowCoach() {
-  if (window.location.hash.startsWith("#scenario=")) return;
-  try {
-    if (localStorage.getItem(COACH_KEY) === "dismissed") return;
-  } catch {
-    return;
-  }
   openCoach();
 }
 function isEditableTarget(target) {
@@ -2296,7 +2412,8 @@ document.addEventListener("keydown", (event) => {
     downloadScenario();
   }
 });
-maybeShowCoach();
+wireDisclosures();
+updateActiveCounts();
 
 function clearWeekendReview() {
  weekendReviewPacket=null;weekendReviewSequence++;
