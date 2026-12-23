@@ -611,7 +611,29 @@ SOFTWARE.
               </div>
             </div>
             <p id="multi-merchant-note" class="canvas-note"></p>
-            <p id="multi-merchant-status" class="canvas-note" role="status"></p>
+            <fieldset id="purchase-limits" class="purchase-limits print-chrome">
+              <legend>Purchase limits <span class="th-note">optional</span></legend>
+              <div class="limit-fields">
+                <label>Group budget<input data-limit="maxTotalCost" type="number" inputmode="decimal" min="0" max="1000000000000" step="any" placeholder="No limit"></label>
+                <label>Maximum offers<input data-limit="maxOffers" type="number" inputmode="numeric" min="0" max="40" step="1" placeholder="No limit"></label>
+                <label>Minimum units<input data-limit="minimumUnits" type="number" inputmode="numeric" min="0" max="200000" step="1" placeholder="No limit"></label>
+                <label>Minimum buyers<input data-limit="minimumBuyers" type="number" inputmode="numeric" min="0" max="40" step="1" placeholder="No limit"></label>
+              </div>
+              <details class="disclosure must-include">
+                <summary>Must-include buyers: <span id="must-include-count">None</span></summary>
+                <div id="must-include-buyers" class="disclosure-body must-include-buyers" role="group" aria-label="Must-include buyers"></div>
+              </details>
+              <div class="tool-row">
+                <button id="clear-limits" type="button">Clear limits</button>
+                <p class="canvas-note">Limits apply to this plan and to supplier contingency. The single-offer ranking ignores them, and merchant reports leave them out.</p>
+              </div>
+            </fieldset>
+            <p id="multi-merchant-status" class="plan-status" role="status"></p>
+            <section id="plan-advice" class="plan-advice print-chrome" aria-labelledby="plan-advice-title" hidden>
+              <h4 id="plan-advice-title">Change one limit to get a plan</h4>
+              <p id="plan-advice-note" class="canvas-note"></p>
+              <div id="plan-advice-choices" class="button-row"></div>
+            </section>
             <div id="multi-merchant-compare" class="table-shell compact print-keep" tabindex="0" role="region" aria-label="Single offer against the multi-merchant plan">
               <table>
                 <caption>Single-offer winner against the bounded multi-merchant plan on identical demand.</caption>
@@ -633,6 +655,23 @@ SOFTWARE.
                 <tbody id="multi-merchant-unserved-rows"></tbody>
               </table>
             </div>
+            <div class="tool-row print-chrome">
+              <button id="keep-plan" type="button">Keep this plan to compare</button>
+              <button id="compare-plan" type="button">Compare with a saved room</button>
+              <input id="compare-plan-file" type="file" accept="application/json,.json" aria-label="Saved room to compare" hidden>
+              <button id="stop-plan-comparison" type="button" hidden>Stop comparing</button>
+            </div>
+            <section id="plan-comparison" class="plan-comparison print-chrome" aria-labelledby="plan-comparison-title" hidden>
+              <h4 id="plan-comparison-title">What changed</h4>
+              <p id="plan-comparison-summary" role="status"></p>
+              <div class="table-shell compact print-private" tabindex="0" role="region" aria-label="Buyers whose result changed">
+                <table>
+                  <caption>Buyers whose offer, quantity or landed total changed. Private labels.</caption>
+                  <thead><tr><th scope="col">Buyer</th><th scope="col">Before</th><th scope="col">Now</th></tr></thead>
+                  <tbody id="plan-comparison-rows"></tbody>
+                </table>
+              </div>
+            </section>
             <div class="tool-row">
             <button id="export-multi-merchant-plan" class="print-chrome" type="button">Export multi-merchant plan (JSON, organizer private)</button>
             <button id="export-multi-merchant-csv" class="print-chrome" type="button">Export multi-merchant plan (CSV, organizer private)</button>

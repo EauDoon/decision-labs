@@ -9,6 +9,7 @@ class Element {
   constructor() {
     this.handlers = {}; this.value = ''; this.disabled = false; this.textContent = '';
     this.dataset = {}; this.children = []; this.colSpan = 0; this.hidden = false;
+    this.classList = { toggle() {} };
   }
   addEventListener(name, fn) { this.handlers[name] = fn; }
   append(...items) { this.children.push(...items); }
@@ -38,6 +39,8 @@ function harness(scenario) {
   const code = [
     sliceFunction(src, 'buyerDisplayLabel'),
     sliceFunction(src, 'money'),
+    sliceFunction(src, 'planSuggestions'),
+    sliceFunction(src, 'renderPlanAdvice'),
     sliceFunction(src, 'renderMultiMerchantPlan'),
     sliceFunction(src, 'clearMultiMerchantPlan'),
   ].join('\n');
@@ -89,5 +92,47 @@ test('multi-merchant panel markup exists with organizer and merchant export cont
   assert.match(html, /id="export-merchant-plan-summary"/);
   assert.match(html, /aggregates only/);
   assert.match(app, /function renderMultiMerchantPlan\(/);
-  assert.match(app, /createMerchantPlanReport\(planMultiMerchant\(scenario\), scenario\)/);
+  assert.match(app, /createMerchantPlanReport\(planPurchases\(scenario\), scenario\)/);
+});
+
+test('an impossible budget names the budget that works, rounded up to the cent', () => {
+  const room = fixture();
+  room.offers = [{ ...room.offers[0], unitPrice: 3.335, minimumUnits: 5 }];
+  room.planning = { maxTotalCost: 10, minimumUnits: 5 };
+  const { nodes, context } = harness(room);
+  vm.runInContext('renderMultiMerchantPlan(scenario)', context);
+  assert.match(nodes.get('#multi-merchant-status').textContent, /No plan meets every purchase limit/);
+  assert.equal(nodes.get('#plan-advice').hidden, false);
+  const choices = nodes.get('#plan-advice-choices').children.map((button) => button.textContent);
+  assert.ok(choices.some((text) => /Raise the budget to .*16\.68/.test(text)), choices.join('; '));
+  for (const { field, value } of vm.runInContext('planSuggestions(planPurchases(scenario), scenario)', context)) {
+    const fixed = { ...room, planning: { ...room.planning, [field]: value } };
+    assert.equal(model.planPurchases(fixed).status, 'optimal', `${field} ${value}`);
+  }
+});
+
+test('a plan that fits offers the next useful budget, and no advice without limits', () => {
+  const room = fixture();
+  room.planning = { maxTotalCost: 10 };
+  const { nodes, context } = harness(room);
+  vm.runInContext('renderMultiMerchantPlan(scenario)', context);
+  assert.equal(nodes.get('#plan-advice-title').textContent, 'Buy more');
+  assert.match(nodes.get('#plan-advice-choices').children[0].textContent, /to buy 3 units/);
+  const open = harness(fixture());
+  vm.runInContext('renderMultiMerchantPlan(scenario)', open.context);
+  assert.equal(open.nodes.get('#plan-advice').hidden, true);
+});
+
+test('limits and advice stay out of printed merchant views', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  for (const id of ['purchase-limits', 'plan-advice']) assert.match(html, new RegExp(`id="${id}" class="[^"]*print-chrome`));
+  assert.match(html, /id="plan-comparison" class="[^"]*print-chrome/);
+  const room = fixture();
+  const { nodes, context } = harness(room);
+  const kept = [];
+  nodes.set('#multi-merchant-status', { textContent: '', classList: { toggle: (name, on) => kept.push([name, on]) } });
+  vm.runInContext('renderMultiMerchantPlan(scenario)', context);
+  room.planning = { maxTotalCost: 10 };
+  vm.runInContext('renderMultiMerchantPlan(scenario)', context);
+  assert.deepEqual(kept, [['print-private', false], ['print-private', true]]);
 });
