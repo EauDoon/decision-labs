@@ -45,6 +45,7 @@ SOFTWARE.
             <option value="open-source">Open Source Policy</option>
             <option value="association-budget">Association Budget</option>
             <option value="protected-access">Protected Access</option>
+            <option value="uncertain-support">Uncertain Support</option>
             <option value="workplace-hybrid">Workplace Hybrid</option>
             <option value="club-constitution">Club Constitution</option>
             <option value="library-quiet-hours">Library Quiet Hours</option>
@@ -283,6 +284,7 @@ SOFTWARE.
           <div id="groups-editor" class="groups-editor"></div>
           <p class="field-note">Weights describe the model you choose. They do not create a right to decide.</p>
           <p id="floor-note" class="field-note">Optional minimum support protects each named group's average across clauses, regardless of weight. Blank means no floor. A floor does not establish consent.</p>
+          <p id="uncertainty-note" class="field-note">Optional downside margin: the points a group's scores could be too high by. The search subtracts it from every score of that group, never below zero, before it checks any requirement. Blank means no margin. It is an assumption you enter, not a confidence interval.</p>
           <p id="veto-note" class="field-note">A veto group must reach the overall threshold (or its higher support floor, if one is set). Old drafts without this mark stay valid. A veto is a numerical constraint, not a legal right.</p>
           <div id="weight-shares"></div>
           <div id="weight-renorm" tabindex="-1"></div>
@@ -353,6 +355,11 @@ SOFTWARE.
           <h2 id="print-heading" class="visually-hidden" tabindex="-1">Facilitator pack</h2>
           <div id="result-alert" class="result-alert" role="status" aria-live="polite"></div>
           <div id="result-summary" class="result-summary"></div>
+          <div class="recommendation-export">
+            <button class="button button-secondary" type="button" id="recommendation-copy" aria-describedby="recommendation-copy-note" disabled>Export locked recommendation</button>
+            <p id="recommendation-copy-note" class="field-note">Downloads the full draft with every recommended choice locked, ready to import or send. Your draft stays unchanged.</p>
+            <p id="recommendation-copy-status" class="field-note" role="status"></p>
+          </div>
           <section class="result-card" aria-labelledby="side-by-side-heading">
             <h3 id="side-by-side-heading">Side-by-side package</h3>
             <p>Pin the current original selections, the solver recommendation, and your custom package in three columns. Each row is one clause. Group scores and overall approval use the same formula as the rest of the workshop. This comparison is a readout, not a vote.</p>
@@ -484,6 +491,25 @@ SOFTWARE.
             <p>Each clause contributes equally to overall approval. The chart shows how the recommended package's clause scores differ from the original options. This is an accounting of the supplied scores, not bargaining power or a forecast.</p>
             <div id="clause-contribution"></div>
           </section>
+          <section class="result-card tradeoff-card" aria-labelledby="tradeoff-heading">
+            <h3 id="tradeoff-heading" tabindex="-1">What would broader agreement cost?</h3>
+            <p id="tradeoff-summary"></p>
+            <button class="button button-secondary" id="tradeoff-run" type="button" hidden>Analyze trade-offs</button>
+            <div id="tradeoff-results" hidden>
+              <div id="tradeoff-chart"></div>
+              <label class="tradeoff-picker-label" for="tradeoff-picker">Package to inspect
+                <select id="tradeoff-picker"></select>
+              </label>
+              <div id="tradeoff-details"></div>
+              <div id="tradeoff-table" class="options-table-wrap"></div>
+              <div class="tradeoff-actions">
+                <button class="button button-secondary" id="tradeoff-copy" type="button" disabled>Export this package, locked</button>
+                <button class="button button-secondary" id="tradeoff-export" type="button" disabled>Export analysis JSON</button>
+              </div>
+              <p id="tradeoff-copy-status" class="field-note" role="status"></p>
+              <p class="field-note">These packages compare cost and overall approval only. A package missing here may still be better for one group. The analysis JSON is a report and cannot be imported as a draft.</p>
+            </div>
+          </section>
           <section class="result-card" aria-labelledby="alternatives-heading"><h3 id="alternatives-heading">Passing packages</h3><div id="passing-alternatives"></div></section>
           <section class="result-card" aria-labelledby="lock-preview-heading">
             <h3 id="lock-preview-heading" tabindex="-1">Try this option</h3>
@@ -517,6 +543,7 @@ SOFTWARE.
               <input id="support-drop" type="number" min="0" max="100" step="any" value="5">
             </div>
             <div id="stress-result" role="status" aria-live="polite"></div>
+            <p id="robustness-result"></p>
           </section>
           <section class="result-card" aria-labelledby="file-compare-heading">
             <h3 id="file-compare-heading">Compare workshop files</h3>
@@ -555,7 +582,8 @@ SOFTWARE.
           <article>
             <p class="eyebrow">Method</p>
             <h2 id="method-heading" tabindex="-1">How it works</h2>
-            <p>Count what changes. For each combination of one option per clause, the workshop computes a weighted average of the group support scores. It selects a passing combination by lowest change cost, then fewest changed clauses, then higher approval, then option ID order.</p>
+            <p>Count what changes. For each combination of one option per clause, the workshop computes a weighted average of the group support scores. It selects a passing combination by lowest change cost, then fewest changed clauses, then higher approval, then option ID order. Costs and approvals count as equal when their first 13 significant digits match, so rounding noise cannot change the winner.</p>
+            <p>A group's downside margin lowers each of its scores, never below zero, before any average, floor, veto or threshold is checked. The trade-off view keeps, for each cost, the package with the highest approval, and drops any package that a cheaper one matches or beats.</p>
             <p>Only combinations meeting every support floor, cost budget, veto, and clause lock can pass. Near misses meet those constraints but miss the overall threshold.</p>
             <p>The search is exhaustive only up to 50,000 lock-permitted combinations. Above that, it stops and tells you to reduce the choice set. The workshop also enumerates passing alternatives for comparison, even when the original already passes.</p>
           </article>

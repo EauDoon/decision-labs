@@ -57,6 +57,20 @@ input[type="range"] { width: 100%; accent-color: var(--brick); }
 .group-row label { font-size: .75rem; color: var(--ink-soft); }
 .group-row input { min-width: 0; }
 .group-floor { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) 6rem; gap: .5rem; align-items: center; padding-bottom: .35rem; }
+.recommendation-export { margin-top: 1rem; }
+.tradeoff-chart { display: block; width: 100%; height: auto; margin-top: .9rem; }
+.tradeoff-grid { stroke: var(--line); stroke-width: 1; }
+.tradeoff-tick, .tradeoff-threshold-label { fill: var(--ink-soft); font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+.tradeoff-threshold { stroke: var(--brick); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.tradeoff-threshold-label { fill: var(--brick); }
+.tradeoff-line { fill: none; stroke: var(--ink); stroke-width: 2; }
+.tradeoff-point { fill: var(--card); stroke: var(--ink); stroke-width: 2; }
+.tradeoff-point.is-passing { fill: var(--ink); }
+.tradeoff-point.is-selected { stroke-width: 3; }
+/* The chart scales down on phones, so its labels scale up to stay readable. */
+@media (max-width: 600px) { .tradeoff-tick, .tradeoff-threshold-label { font-size: 21px; } }
+.tradeoff-picker-label { display: grid; gap: .35rem; margin: .9rem 0; }
+.tradeoff-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
 .group-veto { grid-column: 1 / -1; display: flex; align-items: center; gap: .5rem; font-size: .82rem; padding-bottom: .65rem; border-bottom: 1px solid var(--line); }
 .group-veto input { width: auto; }
 .veto-groups-filter { display: flex; align-items: center; gap: .5rem; margin: .5rem 0 0; font-size: .82rem; }
