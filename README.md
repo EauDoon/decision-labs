@@ -8,20 +8,24 @@
 
 Four offline browser tools help a team test an assumption before deciding. Change one input, compare the result and export the evidence for discussion.
 
+![The Decision Labs catalog. A worked case shows a deal that still earns 2,100 a month after a 5% fee cut while one partner drops below its profit floor.](.github/assets/catalog.jpg)
+
 ## Quick start
 
-Download one standalone HTML file from [Releases](https://github.com/EauDoon/decision-labs/releases) and open it in your browser. No install or network connection is needed to run it. Choose the built-in example, change an assumption, and use **Export JSON** to keep or share the result.
+1. Pick a tool in the table below, open its **Get the file** link and select **Download raw file**. Each tool is one HTML file. Packaged copies with checksums are in [Releases](https://github.com/EauDoon/decision-labs/releases), which can be older than this page.
+2. Open the file in your browser. No install, account or network connection is needed. Every tool opens on a built-in example with its answer on screen.
+3. Change an assumption, read what moved, and use **Export JSON** to keep or share the result.
 
 From a checkout, open `index.html` to browse all four tools. To serve the catalog on your own computer, run `npm start` with Node.js 20 or newer. No `npm install` step is needed.
 
 ## Choose a workbench
 
-| Workbench | Version | What you can test | Model |
-| --- | --- | --- | --- |
-| [Partnership Breakpoint](apps/partnership-breakpoint/) | 1.9.3 | Which partner drops below its profit floor first if fees, costs or volume change? | [Formulas](apps/partnership-breakpoint/MODEL.md) |
-| [Common Cart](apps/common-cart/) | 1.11.20 | Which merchant offer fits a buyer group's constraints without exposing individual records in the merchant view? | [Formulas](apps/common-cart/MODEL.md) |
-| [The Smallest Agreement](apps/smallest-agreement/) | 1.8.0 | Which affordable clause changes can reach the approval threshold without breaking a locked condition? | [Formulas](apps/smallest-agreement/MODEL.md) |
-| [Weekend Gap](apps/weekend-gap/) | 1.9.2 | How much fictional AUD redemption demand stays in the queue while banks are closed? | [Formulas](apps/weekend-gap/MODEL.md) |
+| Workbench | Version | What you can test | Model | Download |
+| --- | --- | --- | --- | --- |
+| [Partnership Breakpoint](apps/partnership-breakpoint/) | 1.10.0 | Which partner drops below its profit floor first if fees, costs or volume change? | [Formulas](apps/partnership-breakpoint/MODEL.md) | [Get the file](apps/partnership-breakpoint/standalone.html) |
+| [Common Cart](apps/common-cart/) | 1.12.0 | Which merchant offer fits a buyer group's constraints without exposing individual records in the merchant view? | [Formulas](apps/common-cart/MODEL.md) | [Get the file](apps/common-cart/standalone.html) |
+| [The Smallest Agreement](apps/smallest-agreement/) | 1.10.0 | Which affordable clause changes can reach the approval threshold without breaking a locked condition? | [Formulas](apps/smallest-agreement/MODEL.md) | [Get the file](apps/smallest-agreement/standalone.html) |
+| [Weekend Gap](apps/weekend-gap/) | 1.10.0 | How much fictional AUD redemption demand stays in the queue while banks are closed? | [Formulas](apps/weekend-gap/MODEL.md) | [Get the file](apps/weekend-gap/standalone.html) |
 
 [Worked example: a profitable deal with a failing partner](docs/CASE_STUDY.md)
 

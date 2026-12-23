@@ -1,6 +1,6 @@
 {
   "name": "decision-labs",
-  "version": "2.25.0",
+  "version": "2.28.0",
   "private": true,
   "type": "module",
   "description": "Four offline workbenches and a local, cross-workbench decision workshop.",
@@ -14,6 +14,7 @@
     "check": "node scripts/check-hub.mjs && node scripts/run-apps.mjs check",
     "test:browser": "node scripts/browser-smoke.mjs",
     "build:standalone": "node scripts/run-apps.mjs build:standalone",
+    "previews": "node scripts/previews.mjs write",
     "versions:sync": "node scripts/versions.mjs sync",
     "versions:check": "node scripts/versions.mjs check"
   },

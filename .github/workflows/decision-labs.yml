@@ -42,7 +42,8 @@ jobs:
   apps:
     name: App / ${{ matrix.app }}
     runs-on: ubuntu-latest
-    # Weekend Gap alone takes about ten minutes on hosted runners.
+    # Each app finishes in about a minute on hosted runners. The budget covers
+    # a slow runner and stops a hung test.
     timeout-minutes: 20
     strategy:
       fail-fast: false

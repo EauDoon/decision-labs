@@ -35,7 +35,6 @@ SOFTWARE.
   <a class="skip-link" href="#workspace">Skip to workspace</a>
   <dialog id="coach-dialog" aria-labelledby="coach-title">
     <form method="dialog" class="coach-card">
-      <p class="section-number">First run</p>
       <h2 id="coach-title">How this pooled-purchase room works</h2>
       <ol class="coach-steps">
         <li>
@@ -51,13 +50,12 @@ SOFTWARE.
           Open the offer inspector for price, delivery, variant, budget, and capacity reasons. The merchant table still shows aggregates only.
         </li>
       </ol>
-      <p class="canvas-note">This is a local planning aid, not a checkout. You can reopen this guide from the header.</p>
+      <p class="canvas-note">This is a local planning aid, not a checkout. You can reopen this guide from the Help menu.</p>
       <button id="coach-dismiss" class="primary" value="dismiss" type="submit">Got it</button>
     </form>
   </dialog>
   <dialog id="shortcut-help" aria-labelledby="shortcut-help-title">
     <div class="coach-card">
-      <p class="section-number">Keyboard</p>
       <h2 id="shortcut-help-title">Shortcuts</h2>
                         <ul class="shortcut-list">
           <li><kbd>?</kbd> Open this help</li>
@@ -87,7 +85,7 @@ SOFTWARE.
           <li><kbd>x</kbd> Focus Export private buyer report (organizer private)</li>
           <li><kbd>y</kbd> Copy leftover fill evidence (organizer private)</li>
           <li><kbd>z</kbd> Focus leftover fill, or leftover heading if none</li>
-          <li><kbd>Esc</kbd> Close help or the first-run guide</li>
+          <li><kbd>Esc</kbd> Close help, a menu, or the guide</li>
                         </ul>
       <p class="canvas-note">Shortcuts are ignored while you type in a field, list, or dialog.</p>
       <button id="shortcut-help-close" class="primary" type="button">Close</button>
@@ -101,24 +99,35 @@ SOFTWARE.
         <p class="brand-name">Common Cart</p>
       </div>
     </div>
+    
     <nav class="header-actions" aria-label="Scenario actions">
-      <button class="quiet" id="show-coach" type="button">How this room works</button>
       <button class="quiet" id="undo-button" type="button" disabled>Undo</button>
       <button class="quiet" id="redo-button" type="button" disabled>Redo</button>
       <button class="quiet" id="import-button" type="button">Import</button>
       <input id="import-file" type="file" accept="application/json" hidden>
-      <button class="quiet" id="export-button" type="button">Export</button>
-      <button class="quiet" id="screenshot-mode" type="button" aria-pressed="false">Screenshot mode</button>
-      <button class="quiet" id="export-redacted" type="button">Export redacted JSON</button>
-      <button class="quiet" id="share-button" type="button">Copy share link</button>
-      <button class="quiet" id="share-redacted-button" type="button">Copy redacted share link</button>
+      <button class="accent" id="export-button" type="button">Export</button>
+      <details class="menu">
+        <summary>Share</summary>
+        <div class="menu-body">
+          <button id="share-button" type="button">Copy share link</button>
+          <button id="share-redacted-button" type="button">Copy redacted share link</button>
+          <button id="export-redacted" type="button">Export redacted JSON</button>
+          <button id="screenshot-mode" type="button" aria-pressed="false">Screenshot mode</button>
+        </div>
+      </details>
+      <details class="menu">
+        <summary>Help</summary>
+        <div class="menu-body">
+          <button id="show-coach" type="button">How this room works</button>
+          <button id="show-shortcuts" type="button">Keyboard shortcuts</button>
+        </div>
+      </details>
     </nav>
   </header>
 
   <main id="workspace">
     <section class="hero print-keep" aria-labelledby="page-title">
       <div>
-        <p class="kicker">Demand is more useful when buyers can combine it.</p>
         <h1 id="page-title">Find the offer a group can actually unlock.</h1>
       </div>
       <p class="lede">Common Cart matches private buyer constraints to synthetic merchant offers. It reveals only cohort totals, so you can test pooled purchasing without accounts, payments, or individual targeting.</p>
@@ -133,61 +142,66 @@ SOFTWARE.
           <button class="preset" data-preset="pantry" type="button">Pantry staples</button>
           <button class="preset" data-preset="officePantry" type="button">Office pantry</button>
           <button class="preset" data-preset="hardware" type="button">Hardware tools</button>
-          <button class="preset" data-preset="garden" type="button">Garden seed</button>
-          <button class="preset" data-preset="schoolFete" type="button">School fete</button>
-          <button class="preset" data-preset="officeFruit" type="button">Office fruit</button>
-          <button class="preset" data-preset="libraryPaper" type="button">Library paper</button>
-          <button class="preset" data-preset="sportsKit" type="button">Sports kit</button>
-          <button class="preset" data-preset="surfFirstAid" type="button">Surf first-aid</button>
-          <button class="preset" data-preset="theatreWardrobe" type="button">Theatre wardrobe</button>
-          <button class="preset" data-preset="choirFolders" type="button">Choir folders</button>
-          <button class="preset" data-preset="scoutCamp" type="button">Scout camp</button>
-          <button class="preset" data-preset="schoolExcursionLunch" type="button">School excursion</button>
-          <button class="preset" data-preset="netballCanteen" type="button">Netball canteen</button>
-          <button class="preset" data-preset="swimmingCarnivalLunch" type="button">Swimming carnival</button>
-          <button class="preset" data-preset="athleticsCarnivalLunch" type="button">Athletics carnival</button>
-          <button class="preset" data-preset="cricketCarnivalLunch" type="button">Cricket carnival</button>
-          <button class="preset" data-preset="tennisCarnivalLunch" type="button">Tennis carnival</button>
-          <button class="preset" data-preset="basketballCarnivalLunch" type="button">Basketball carnival</button>
-          <button class="preset" data-preset="volleyballCarnivalLunch" type="button">Volleyball carnival</button>
-          <button class="preset" data-preset="soccerCarnivalLunch" type="button">Soccer carnival</button>
-          <button class="preset" data-preset="rugbyCarnivalLunch" type="button">Rugby carnival</button>
-          <button class="preset" data-preset="hockeyCarnivalLunch" type="button">Hockey carnival</button>
-          <button class="preset" data-preset="baseballCarnivalLunch" type="button">Baseball carnival</button>
-          <button class="preset" data-preset="softballCarnivalLunch" type="button">Softball carnival</button>
-          <button class="preset" data-preset="waterPoloCarnivalLunch" type="button">Water polo carnival</button>
-          <button class="preset" data-preset="rowingCarnivalLunch" type="button">Rowing carnival</button>
-          <button class="preset" data-preset="sailingCarnivalLunch" type="button">Sailing carnival</button>
-          <button class="preset" data-preset="canoeingCarnivalLunch" type="button">Canoeing carnival</button>
-          <button class="preset" data-preset="kayakingCarnivalLunch" type="button">Kayaking carnival</button>
-          <button class="preset" data-preset="dragonBoatCarnivalLunch" type="button">Dragon boat carnival</button>
-          <button class="preset" data-preset="surfCarnivalLunch" type="button">Surf carnival</button>
-          <button class="preset" data-preset="triathlonCarnivalLunch" type="button">Triathlon carnival</button>
-          <button class="preset" data-preset="cyclingCarnivalLunch" type="button">Cycling carnival</button>
-          <button class="preset" data-preset="mountainBikeCarnivalLunch" type="button">Mountain bike carnival</button>
-          <button class="preset" data-preset="bmxCarnivalLunch" type="button">BMX carnival</button>
-          <button class="preset" data-preset="cycloCrossCarnivalLunch" type="button">Cyclo-cross carnival</button>
-          <button class="preset" data-preset="trackCyclingCarnivalLunch" type="button">Track cycling carnival</button>
-          <button class="preset" data-preset="gravelCyclingCarnivalLunch" type="button">Gravel cycling carnival</button>
-          <button class="preset" data-preset="roadCyclingCarnivalLunch" type="button">Road cycling carnival</button>
-          <button class="preset" data-preset="criteriumCyclingCarnivalLunch" type="button">Criterium cycling carnival</button>
-          <button class="preset" data-preset="timeTrialCyclingCarnivalLunch" type="button">Time-trial cycling carnival</button>
-          <button class="preset" data-preset="hillClimbCyclingCarnivalLunch" type="button">Hill-climb cycling carnival</button>
-          <button class="preset" data-preset="keirinCyclingCarnivalLunch" type="button">Keirin cycling carnival</button>
-          <button class="preset" data-preset="madisonCyclingCarnivalLunch" type="button">Madison cycling carnival</button>
-          <button class="preset" data-preset="omniumCyclingCarnivalLunch" type="button">Omnium cycling carnival</button>
-          <button class="preset" data-preset="pointsRaceCyclingCarnivalLunch" type="button">Points-race cycling carnival</button>
-          <button class="preset" data-preset="scratchCyclingCarnivalLunch" type="button">Scratch cycling carnival</button>
-          <button class="preset" data-preset="individualPursuitCyclingCarnivalLunch" type="button">Individual-pursuit cycling carnival</button>
-          <button class="preset" data-preset="teamPursuitCyclingCarnivalLunch" type="button">Team-pursuit cycling carnival</button>
-          <button class="preset" data-preset="teamSprintCyclingCarnivalLunch" type="button">Team-sprint cycling carnival</button>
-          <button class="preset" data-preset="firstAidCyclingCarnivalLunch" type="button">First-aid cycling carnival</button>
-          <button class="preset" data-preset="feedZoneCyclingCarnivalLunch" type="button">Feed-zone cycling carnival</button>
-          <button class="preset" data-preset="leadOutCyclingCarnivalLunch" type="button">Lead-out cycling carnival</button>
-          <button class="preset" data-preset="soigneurCyclingCarnivalLunch" type="button">Soigneur cycling carnival</button>
-          <button class="preset" data-preset="domestiqueCyclingCarnivalLunch" type="button">Domestique cycling carnival</button>
-          <button class="preset" data-preset="bottleHandCyclingCarnivalLunch" type="button">Bottle-hand cycling carnival</button>
-          <button class="preset" data-preset="tiers" type="button">Price ladder</button>
+          <details class="menu wide">
+            <summary>More examples (55)</summary>
+            <div class="menu-body">
+              <button class="preset" data-preset="garden" type="button">Garden seed</button>
+              <button class="preset" data-preset="schoolFete" type="button">School fete</button>
+              <button class="preset" data-preset="officeFruit" type="button">Office fruit</button>
+              <button class="preset" data-preset="libraryPaper" type="button">Library paper</button>
+              <button class="preset" data-preset="sportsKit" type="button">Sports kit</button>
+              <button class="preset" data-preset="surfFirstAid" type="button">Surf first-aid</button>
+              <button class="preset" data-preset="theatreWardrobe" type="button">Theatre wardrobe</button>
+              <button class="preset" data-preset="choirFolders" type="button">Choir folders</button>
+              <button class="preset" data-preset="scoutCamp" type="button">Scout camp</button>
+              <button class="preset" data-preset="schoolExcursionLunch" type="button">School excursion</button>
+              <button class="preset" data-preset="netballCanteen" type="button">Netball canteen</button>
+              <button class="preset" data-preset="swimmingCarnivalLunch" type="button">Swimming carnival</button>
+              <button class="preset" data-preset="athleticsCarnivalLunch" type="button">Athletics carnival</button>
+              <button class="preset" data-preset="cricketCarnivalLunch" type="button">Cricket carnival</button>
+              <button class="preset" data-preset="tennisCarnivalLunch" type="button">Tennis carnival</button>
+              <button class="preset" data-preset="basketballCarnivalLunch" type="button">Basketball carnival</button>
+              <button class="preset" data-preset="volleyballCarnivalLunch" type="button">Volleyball carnival</button>
+              <button class="preset" data-preset="soccerCarnivalLunch" type="button">Soccer carnival</button>
+              <button class="preset" data-preset="rugbyCarnivalLunch" type="button">Rugby carnival</button>
+              <button class="preset" data-preset="hockeyCarnivalLunch" type="button">Hockey carnival</button>
+              <button class="preset" data-preset="baseballCarnivalLunch" type="button">Baseball carnival</button>
+              <button class="preset" data-preset="softballCarnivalLunch" type="button">Softball carnival</button>
+              <button class="preset" data-preset="waterPoloCarnivalLunch" type="button">Water polo carnival</button>
+              <button class="preset" data-preset="rowingCarnivalLunch" type="button">Rowing carnival</button>
+              <button class="preset" data-preset="sailingCarnivalLunch" type="button">Sailing carnival</button>
+              <button class="preset" data-preset="canoeingCarnivalLunch" type="button">Canoeing carnival</button>
+              <button class="preset" data-preset="kayakingCarnivalLunch" type="button">Kayaking carnival</button>
+              <button class="preset" data-preset="dragonBoatCarnivalLunch" type="button">Dragon boat carnival</button>
+              <button class="preset" data-preset="surfCarnivalLunch" type="button">Surf carnival</button>
+              <button class="preset" data-preset="triathlonCarnivalLunch" type="button">Triathlon carnival</button>
+              <button class="preset" data-preset="cyclingCarnivalLunch" type="button">Cycling carnival</button>
+              <button class="preset" data-preset="mountainBikeCarnivalLunch" type="button">Mountain bike carnival</button>
+              <button class="preset" data-preset="bmxCarnivalLunch" type="button">BMX carnival</button>
+              <button class="preset" data-preset="cycloCrossCarnivalLunch" type="button">Cyclo-cross carnival</button>
+              <button class="preset" data-preset="trackCyclingCarnivalLunch" type="button">Track cycling carnival</button>
+              <button class="preset" data-preset="gravelCyclingCarnivalLunch" type="button">Gravel cycling carnival</button>
+              <button class="preset" data-preset="roadCyclingCarnivalLunch" type="button">Road cycling carnival</button>
+              <button class="preset" data-preset="criteriumCyclingCarnivalLunch" type="button">Criterium cycling carnival</button>
+              <button class="preset" data-preset="timeTrialCyclingCarnivalLunch" type="button">Time-trial cycling carnival</button>
+              <button class="preset" data-preset="hillClimbCyclingCarnivalLunch" type="button">Hill-climb cycling carnival</button>
+              <button class="preset" data-preset="keirinCyclingCarnivalLunch" type="button">Keirin cycling carnival</button>
+              <button class="preset" data-preset="madisonCyclingCarnivalLunch" type="button">Madison cycling carnival</button>
+              <button class="preset" data-preset="omniumCyclingCarnivalLunch" type="button">Omnium cycling carnival</button>
+              <button class="preset" data-preset="pointsRaceCyclingCarnivalLunch" type="button">Points-race cycling carnival</button>
+              <button class="preset" data-preset="scratchCyclingCarnivalLunch" type="button">Scratch cycling carnival</button>
+              <button class="preset" data-preset="individualPursuitCyclingCarnivalLunch" type="button">Individual-pursuit cycling carnival</button>
+              <button class="preset" data-preset="teamPursuitCyclingCarnivalLunch" type="button">Team-pursuit cycling carnival</button>
+              <button class="preset" data-preset="teamSprintCyclingCarnivalLunch" type="button">Team-sprint cycling carnival</button>
+              <button class="preset" data-preset="firstAidCyclingCarnivalLunch" type="button">First-aid cycling carnival</button>
+              <button class="preset" data-preset="feedZoneCyclingCarnivalLunch" type="button">Feed-zone cycling carnival</button>
+              <button class="preset" data-preset="leadOutCyclingCarnivalLunch" type="button">Lead-out cycling carnival</button>
+              <button class="preset" data-preset="soigneurCyclingCarnivalLunch" type="button">Soigneur cycling carnival</button>
+              <button class="preset" data-preset="domestiqueCyclingCarnivalLunch" type="button">Domestique cycling carnival</button>
+              <button class="preset" data-preset="bottleHandCyclingCarnivalLunch" type="button">Bottle-hand cycling carnival</button>
+              <button class="preset" data-preset="tiers" type="button">Price ladder</button>
+            </div>
+          </details>
         </div>
       </div>
       <label class="title-field">Room name
@@ -206,15 +220,7 @@ SOFTWARE.
       </label>
     </div>
     <p id="entry-cap-warning" class="status-short print-chrome" hidden></p>
-    <p id="save-state" class="canvas-note" role="status" aria-live="polite"></p>
-    <section class="snapshot-bar print-chrome" aria-label="Saved room workspace">
-      <label>Saved rooms <select id="saved-rooms" aria-describedby="snapshot-help"></select></label>
-      <button id="save-room" type="button">Save named snapshot</button>
-      <button id="duplicate-room" type="button">Duplicate room as snapshot</button>
-      <button id="load-room" type="button">Load snapshot</button>
-      <button id="delete-room" type="button">Delete snapshot</button>
-      <p id="snapshot-help">Up to 12 local snapshots, named by the room title. Export JSON for a portable backup. Browser data can be cleared.</p>
-    </section>
+    <p id="save-state" class="canvas-note save-state" role="status" aria-live="polite"></p>
 
     <section class="scoreboard print-keep" id="winner-summary" tabindex="-1" aria-label="Market summary">
       <article class="metric feature">
@@ -247,41 +253,58 @@ SOFTWARE.
       </div>
 
       <div id="buyer-panel" role="tabpanel" aria-labelledby="buyer-tab">
-        <details class="panel print-chrome cart-review" id="cart-review">
-          <summary>Review buyer coverage and offer resilience</summary>
-          <p>Choose one question, then review the current room. This organizer-only view can contain private buyer labels. It does not change offers or make purchases.</p>
-          <label for="cart-review-tool">Review question</label>
-          <div class="cart-review-controls"><select id="cart-review-tool"></select><button id="cart-review-run" type="button">Run review</button></div>
-          <div class="cart-review-controls"><button id="cart-review-export" type="button" disabled>Export private review</button><button id="cart-review-import" type="button">Inspect review packet</button><input id="cart-review-file" type="file" accept="application/json,.json" hidden></div>
-          <p id="cart-review-origin"></p>
-          <div id="cart-review-output" aria-live="polite"></div>
-        </details>
-        <section class="panel print-chrome" aria-labelledby="comparison-heading">
-          <h2 id="comparison-heading">Compare a decision</h2>
-          <button id="pin-baseline" type="button">Pin current as baseline</button>
-          <button id="clear-baseline" type="button" disabled>Clear baseline</button>
-          <button id="compare-three" type="button">Compare current with two snapshots</button>
-          <label>First snapshot <select id="compare-room-a"></select></label>
-          <label>Second snapshot <select id="compare-room-b"></select></label>
-          <div id="three-room-summary" class="table-shell"></div>
-          <div id="comparison-summary" class="table-shell"></div>
-        </section>
+        <div class="result-grid">
+          <article class="panel chart-panel print-chrome">
+            <div class="panel-heading">
+              <div>
+                <h2>Units each offer unlocks</h2>
+              </div>
+              <span class="legend"><i></i> Qualified units <i class="mark"></i> Units needed to unlock</span>
+            </div>
+            <div class="chart-scroll" tabindex="0" role="region" aria-label="Scrollable offer chart, equivalent values follow in the ranked table">
+              <canvas id="offer-chart" height="280" aria-hidden="true"></canvas>
+            </div>
+                <p class="canvas-note">The chart and table report the same fulfilled-unit result.</p>
+          </article>
+          <article class="panel print-private">
+            <div class="panel-heading">
+              <div>
+                <h2>What the room can choose</h2>
+              </div>
+            </div>
+            <div class="table-shell compact">
+              <table>
+                <caption class="sr-only">Ranked offer outcomes</caption>
+                <thead><tr><th scope="col">Offer</th><th scope="col">Status</th><th scope="col">Units</th><th scope="col">Item price</th><th scope="col">Landed / unit</th><th scope="col">Base-price discount</th><th scope="col">Headroom</th><th scope="col">Included locally</th></tr></thead>
+                <tbody id="result-rows"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+
         <div class="section-heading print-chrome">
           <div>
-            <p class="section-number">01 / buyers</p>
             <h2>Describe acceptable purchases</h2>
             <p>Labels stay inside this browser. Merchant-facing views use grouped ranges only. Empty or invalid fields are named in the status line until they are corrected.</p>
           </div>
           <div class="button-row print-chrome">
             <button id="add-buyer" class="primary" type="button">Add buyer</button>
+            <button id="restore-removed-buyer" type="button" disabled>Restore last removed buyer</button>
+            <details class="menu end">
+              <summary>Import and export</summary>
+              <div class="menu-body">
             <button id="import-buyers" type="button">Import buyer CSV</button>
             <button id="export-buyers-csv" type="button">Export organizer buyer CSV</button>
-            <button id="restore-removed-buyer" type="button" disabled>Restore last removed buyer</button>
             <button id="buyer-csv-template" type="button">Download CSV template</button>
+              </div>
+            </details>
             <input id="import-buyers-file" type="file" accept=".csv,text/csv,text/plain" hidden>
           </div>
         </div>
-        <div class="snapshot-bar print-chrome" aria-label="Buyer list order">
+        <details class="disclosure print-chrome" data-count-active>
+          <summary>Sort and filter the list</summary>
+          <div class="disclosure-body">
+        <div class="snapshot-bar" aria-label="Buyer list order">
           <label>Sort buyers
             <select id="buyer-sort-mode">
               <option value="label">Label A-Z</option>
@@ -292,7 +315,7 @@ SOFTWARE.
           <button id="apply-buyer-sort" type="button">Apply sort</button>
           <p>Preview changes the list on screen only. Apply rewrites saved order and is undoable. Buyer IDs stay the same.</p>
         </div>
-        <div class="snapshot-bar print-chrome" aria-label="Buyer accepted variant filter">
+        <div class="snapshot-bar" aria-label="Buyer accepted variant filter">
           <label>Accepted variant
             <select id="buyer-variant-filter">
               <option value="">All buyers</option>
@@ -376,6 +399,8 @@ SOFTWARE.
           </label>
           <p id="buyer-variant-filter-note">The filter hides rows on screen. Saved buyers and matching stay unchanged. Merchant views still show counts only. The last hide-excluded, hide-fully-filled, hide-buyers-with-leftover, hide-unserved-buyers, hide-leftover-only-buyers, hide-winner-allocated-buyers, hide-buyers-filled-by-leftover-fill, edge-leftover-fill, edge-tertiary-fill, edge-unserved, edge-leftover-only, edge-winner-allocated, and edge-uncovered-leftover choices are kept in this browser's workspace file. Older workspace files without them still show every buyer; files with the retired first/last checkbox pairs map onto the matching edge select.</p>
         </div>
+          </div>
+        </details>
         <div class="table-shell print-private" id="buyers-list" tabindex="-1" role="region" aria-label="Buyer constraints list">
           <table>
             <caption class="sr-only">Editable buyer constraints</caption>
@@ -398,18 +423,26 @@ SOFTWARE.
           <p>This room has no buyers. There is no demand to match, so every offer stays locked. Add a buyer, import a CSV, or restore the neighbourhood example. Restore is undoable.</p>
           <button id="restore-neighbourhood" type="button">Restore neighbourhood example</button>
         </div>
-        <p id="variants-help" class="canvas-note print-chrome">Accepted variants are a comma-separated list. Type <code>Large\, blue, Green</code> for two names, “Large, blue” and “Green”. Use <code>\\</code> for a literal backslash. At least one name is required. Buyer CSV columns: label, category, quantity, max unit price, latest delivery days, variants, and optional max order total and id. Keep the id column when editing an exported roster. If its header says variants json, keep each cell as a JSON array so names containing commas stay together.</p>
-        <div class="snapshot-bar print-chrome" aria-label="Paste buyers from a spreadsheet">
+
+        <div class="disclosure-row print-chrome">
+        <details class="disclosure print-chrome">
+          <summary>Paste buyers from a spreadsheet</summary>
+          <div class="disclosure-body">
+        <div class="snapshot-bar" aria-label="Paste buyers from a spreadsheet">
           <label>Paste buyer CSV or TSV
             <textarea id="paste-buyers" rows="6" spellcheck="false" aria-describedby="paste-buyers-help" placeholder="label, category, quantity, max unit price, latest delivery days, variants"></textarea>
           </label>
           <button id="paste-buyers-apply" type="button">Replace buyers from paste</button>
           <p id="paste-buyers-help">Same columns and validation as buyer CSV import. A tab in the first non-blank line is read as TSV. Valid paste replaces buyers, keeps offers, and is undoable.</p>
         </div>
-        <article class="panel print-chrome" aria-labelledby="buyer-variant-counts-title">
+          </div>
+        </details>
+        <details class="disclosure print-chrome">
+          <summary>Buyers grouped by accepted variant</summary>
+          <div class="disclosure-body">
+        <article class="compare-block" aria-labelledby="buyer-variant-counts-title">
           <div class="panel-heading">
             <div>
-              <p class="section-number">Accepted variants</p>
               <h3 id="buyer-variant-counts-title">Buyers grouped by variant</h3>
             </div>
           </div>
@@ -422,42 +455,19 @@ SOFTWARE.
             </table>
           </div>
         </article>
-
-        <div class="result-grid">
-          <article class="panel chart-panel print-chrome">
-            <div class="panel-heading">
-              <div>
-                <p class="section-number">Offer comparison</p>
-                <h3>Units a cohort can unlock</h3>
-              </div>
-              <span class="legend"><i></i> Qualified units</span>
-            </div>
-            <div class="chart-scroll" tabindex="0" role="region" aria-label="Scrollable offer chart, equivalent values follow in the ranked table">
-              <canvas id="offer-chart" height="280" aria-hidden="true"></canvas>
-            </div>
-                <p class="canvas-note">The chart and table report the same fulfilled-unit result.</p>
-          </article>
-          <article class="panel print-private">
-            <div class="panel-heading">
-              <div>
-                <p class="section-number">Ranked result</p>
-                <h3>What the room can choose</h3>
-              </div>
-            </div>
-            <div class="table-shell compact">
-              <table>
-                <caption class="sr-only">Ranked offer outcomes</caption>
-                <thead><tr><th scope="col">Offer</th><th scope="col">Status</th><th scope="col">Units</th><th scope="col">Item price</th><th scope="col">Landed / unit</th><th scope="col">Base-price discount</th><th scope="col">Headroom</th><th scope="col">Included locally</th></tr></thead>
-                <tbody id="result-rows"></tbody>
-              </table>
-            </div>
-          </article>
+          </div>
+        </details>
+        <details class="disclosure print-chrome">
+          <summary>How to type variants and CSV columns</summary>
+          <div class="disclosure-body">
+        <p id="variants-help" class="canvas-note">Accepted variants are a comma-separated list. Type <code>Large\, blue, Green</code> for two names, “Large, blue” and “Green”. Use <code>\\</code> for a literal backslash. At least one name is required. Buyer CSV columns: label, category, quantity, max unit price, latest delivery days, variants, and optional max order total and id. Keep the id column when editing an exported roster. If its header says variants json, keep each cell as a JSON array so names containing commas stay together.</p>
+          </div>
+        </details>
         </div>
 
         <article class="panel inspector-panel" id="merchant-inspector-region" tabindex="-1" aria-labelledby="inspector-title">
           <div class="panel-heading inspector-heading">
             <div>
-              <p class="section-number">Offer inspector</p>
               <h3 id="inspector-title">Why each order is included or excluded</h3>
               <p id="inspector-summary" class="inspector-summary" tabindex="-1"></p>
             </div>
@@ -465,8 +475,6 @@ SOFTWARE.
               <select id="offer-inspector"></select>
             </label>
           </div>
-          <button id="copy-winner-inspector" class="print-chrome" type="button">Copy winner inspector summary (organizer private)</button>
-          <p class="canvas-note print-chrome">Organizer-private Markdown of the winning offer label, leftover buyers and units, and residual coverage. Buyer identities stay out. This is not a merchant export.</p>
           <div class="table-shell compact print-private">
             <table>
               <caption class="sr-only">Buyer outcomes for the inspected offer</caption>
@@ -482,157 +490,15 @@ SOFTWARE.
               <tbody id="exclusion-groups"></tbody>
             </table>
           </div>
-          <button id="copy-exclusion-counts" class="print-chrome" type="button">Copy exclusion counts</button>
-          <p class="canvas-note print-chrome">Merchant-safe reason counts only. Labels, IDs, budgets, and allocations stay out.</p>
           <p class="canvas-note print-chrome">This buyer-level explanation stays in the buyer room. The merchant table continues to show aggregate ranges only.</p>
-          <article class="panel residual-panel print-keep" aria-labelledby="residual-title">
-            <div class="panel-heading">
-              <div>
-                <p class="section-number">Unfilled after winner</p>
-                <h3 id="residual-title" tabindex="-1">Residual coverage on leftover demand</h3>
-              </div>
-            </div>
-            <p id="residual-note" class="canvas-note"></p>
-            <div id="residual-summary" class="residual-summary"></div>
-            <p id="leftover-headroom" class="canvas-note leftover-headroom" tabindex="-1">Unspent item headroom after winner: none yet</p>
-            <button id="copy-leftover-headroom" class="print-chrome" type="button">Copy leftover unspent item headroom (organizer private)</button>
-            <p class="canvas-note print-chrome">Organizer-private one-line Markdown of leftover unspent item headroom. Currency and counts only. Not a rebate. This is not a merchant export.</p>
-            <p id="leftover-print-winner" class="canvas-note leftover-print-winner print-leftover-keep">Winner merchant: None unlocked</p>
-            <pre id="leftover-print-fill-evidence" class="canvas-note leftover-print-fill-evidence print-leftover-keep" tabindex="-1">Leftover fill evidence: none</pre>
-            <pre id="leftover-print-tertiary-evidence" class="canvas-note leftover-print-tertiary-evidence print-leftover-keep">Tertiary fill evidence: none</pre>
-            <pre id="leftover-print-uncovered-evidence" class="canvas-note leftover-print-uncovered-evidence print-leftover-keep">Uncovered leftover evidence: none</pre>
-            <p id="leftover-print-requested" class="canvas-note leftover-print-requested print-leftover-keep">Requested units: 0</p>
-            <button id="copy-requested-units" class="print-chrome" type="button">Copy requested units (organizer private)</button>
-            <p class="canvas-note print-chrome">Organizer-private one-line Markdown of requested units. Count only. This is not a merchant export.</p>
-            <button id="copy-winning-offer-evidence" class="print-chrome" type="button">Copy winning offer evidence</button>
-            <p class="canvas-note print-chrome">Copies the winning merchant label, fulfillment mode, and remaining capacity. Honest empty when none unlocked. Buyer identities stay out.</p>
-            <div id="leftover-print-overlap" class="table-shell compact print-leftover-keep">
-              <table>
-                <caption>Merchant-safe variant overlap counts. Buyer counts only. Labels, IDs, budgets, and allocations are omitted.</caption>
-                <thead><tr><th scope="col">Variant</th><th scope="col">Offers</th><th scope="col">Buyers</th><th scope="col">Units</th></tr></thead>
-                <tbody id="leftover-print-overlap-rows"></tbody>
-              </table>
-            </div>
-            <div id="leftover-coverage" class="table-shell compact print-leftover-keep">
-              <table>
-                <caption>Organizer leftover coverage. Buyer counts and units after the winner, including leftover fill and tertiary fill. Merchant labels only. This table is organizer-private.</caption>
-                <thead><tr><th scope="col">Stage</th><th scope="col">Merchant</th><th scope="col">Buyers</th><th scope="col">Units</th></tr></thead>
-                <tbody id="leftover-coverage-rows"></tbody>
-              </table>
-            </div>
-            <label class="checkbox-field print-chrome">
-              <input id="hide-covered-leftover-rows" type="checkbox">
-              Hide leftover rows that are fully covered
-            </label>
-            <p id="hide-covered-leftover-note" class="canvas-note print-chrome">Display only. Saved leftover matching stays unchanged. Merchant views still show counts only. The last hide-covered leftover choice is kept in this browser's workspace file. Older workspace files without it still show every leftover row.</p>
-            <label class="checkbox-field print-chrome">
-              <input id="hide-tertiary-leftover-row" type="checkbox">
-              Hide the tertiary leftover coverage row
-            </label>
-            <p id="hide-tertiary-leftover-note" class="canvas-note print-chrome">Display only. Saved leftover matching stays unchanged. Merchant views still show counts only. The last hide-tertiary leftover choice is kept in this browser's workspace file. Older workspace files without it still show every leftover row.</p>
-            <label class="checkbox-field print-chrome">
-              <input id="hide-leftover-fill-row" type="checkbox">
-              Hide the leftover fill coverage row
-            </label>
-            <p id="hide-leftover-fill-note" class="canvas-note print-chrome">Display only. Saved leftover matching stays unchanged. Merchant views still show counts only. The last hide leftover fill choice is kept in this browser's workspace file. Older workspace files without it still show every leftover row.</p>
-            <div id="leftover-buyer-list" class="table-shell compact print-private">
-              <table>
-                <caption>Organizer leftover buyers after the winner. Private labels. This list is organizer-private and is not a merchant export.</caption>
-                <thead><tr><th scope="col">Private label</th><th scope="col">Units</th><th scope="col">Coverage</th></tr></thead>
-                <tbody id="leftover-buyer-rows"></tbody>
-              </table>
-            </div>
-            <button id="copy-leftover-coverage" class="print-chrome" type="button">Copy leftover coverage (organizer private)</button>
-            <button id="copy-leftover-fill-evidence" class="print-chrome" type="button">Copy leftover fill evidence (organizer private)</button>
-            <button id="copy-tertiary-fill-evidence" class="print-chrome" type="button">Copy tertiary fill evidence (organizer private)</button>
-            <button id="copy-uncovered-leftover-evidence" class="print-chrome" type="button">Copy uncovered leftover evidence (organizer private)</button>
-            <button id="copy-leftover-only-evidence" class="print-chrome" type="button">Copy leftover-only evidence (organizer private)</button>
-            <p class="canvas-note print-chrome">Organizer-private Markdown of leftover buyer counts and units. Clipboard copies when allowed; otherwise a textarea is shown. This is not a merchant export.</p>
-            <p class="canvas-note print-chrome">Leftover fill evidence combines the fill summary with units, merchant, offer, capacity, fulfillment, delivery, pickup, minimum, and maximum. Organizer-private. This is not a merchant export.</p>
-            <p class="canvas-note print-chrome">Tertiary fill evidence combines remaining and offer capacity. Organizer-private. This is not a merchant export.</p>
-            <p class="canvas-note print-chrome">Uncovered leftover evidence combines the counts document with units, remaining, count, and leftover-fill capacity facts. Organizer-private. This is not a merchant export.</p>
-            <p class="canvas-note print-chrome">Leftover-only evidence combines count, units, quantities, headroom, capacity, and unit price. Organizer-private. This is not a merchant export.</p>
-          </article>
-          <article class="panel multi-merchant-panel print-keep" aria-labelledby="multi-merchant-title">
-            <div class="panel-heading">
-              <div>
-                <p class="section-number">Planned together</p>
-                <h3 id="multi-merchant-title" tabindex="-1">Multi-merchant plan</h3>
-              </div>
-            </div>
-            <p id="multi-merchant-note" class="canvas-note"></p>
-            <p id="multi-merchant-status" class="canvas-note" role="status"></p>
-            <div id="multi-merchant-compare" class="table-shell compact print-keep">
-              <table>
-                <caption>Single-offer winner against the bounded multi-merchant plan on identical demand.</caption>
-                <thead><tr><th scope="col">Approach</th><th scope="col">Fulfilled units</th><th scope="col">Landed total</th><th scope="col">Merchants used</th></tr></thead>
-                <tbody id="multi-merchant-compare-rows"></tbody>
-              </table>
-            </div>
-            <div id="multi-merchant-assignments" class="table-shell compact print-private">
-              <table>
-                <caption>Organizer order assignments. Private labels. This table is organizer-private and is not a merchant export.</caption>
-                <thead><tr><th scope="col">Merchant</th><th scope="col">Offer</th><th scope="col">Buyers</th><th scope="col">Units</th><th scope="col">Unit price</th><th scope="col">Shipping</th><th scope="col">Order total</th></tr></thead>
-                <tbody id="multi-merchant-assignment-rows"></tbody>
-              </table>
-            </div>
-            <div id="multi-merchant-unserved" class="table-shell compact print-keep">
-              <table>
-                <caption>Unmet demand with the reason each order stays uncovered.</caption>
-                <thead><tr><th scope="col">Private label</th><th scope="col">Units</th><th scope="col">Why uncovered</th></tr></thead>
-                <tbody id="multi-merchant-unserved-rows"></tbody>
-              </table>
-            </div>
-            <button id="export-multi-merchant-plan" class="print-chrome" type="button">Export multi-merchant plan (JSON, organizer private)</button>
-            <button id="export-multi-merchant-csv" class="print-chrome" type="button">Export multi-merchant plan (CSV, organizer private)</button>
-            <button id="export-merchant-plan-summary" class="print-chrome" type="button">Export merchant plan summary (aggregates only)</button>
-            <p class="canvas-note print-chrome">Organizer exports carry buyer labels and individual allocations. The merchant summary carries per-merchant aggregates only: no buyer records. This is a planning projection, not an order.</p>
-          </article>
-          <article class="panel contingency-panel print-keep" aria-labelledby="contingency-title">
-            <div class="panel-heading">
-              <div>
-                <p class="section-number">If a supplier changes</p>
-                <h3 id="contingency-title" tabindex="-1">Supplier contingency</h3>
-              </div>
-            </div>
-            <p class="canvas-note">One declared supplier change replanned against identical buyer demand. Lost orders were covered before and are not after. This is a planning experiment, not a forecast of supplier behavior.</p>
-            <div class="contingency-builder print-chrome">
-              <label for="contingency-type">Change</label>
-              <select id="contingency-type">
-                <option value="withdraw">Withdraw offer</option>
-                <option value="capacity">Reduce capacity</option>
-                <option value="price">Raise prices</option>
-                <option value="delay">Delay delivery</option>
-              </select>
-              <label for="contingency-offer">Offer</label>
-              <select id="contingency-offer"></select>
-              <label for="contingency-value">New value</label>
-              <input id="contingency-value" type="number" min="0" step="any" value="">
-              <p id="contingency-value-hint" class="canvas-note">Capacity units, price multiplier above zero, or delivery days. Withdrawal ignores this field.</p>
-              <button id="run-contingency" type="button">Run experiment</button>
-              <button id="run-standard-contingencies" type="button">Withdraw each planned merchant</button>
-            </div>
-            <p id="contingency-status" class="canvas-note" role="status"></p>
-            <div id="contingency-results" class="table-shell compact print-keep">
-              <table>
-                <caption>Contingency experiments against identical demand.</caption>
-                <thead><tr><th scope="col">Experiment</th><th scope="col">Baseline units</th><th scope="col">Contingency units</th><th scope="col">Lost units</th><th scope="col">Newly feasible</th><th scope="col">Cost delta</th></tr></thead>
-                <tbody id="contingency-result-rows"></tbody>
-              </table>
-            </div>
-            <div id="contingency-orders" class="table-shell compact print-private">
-              <table>
-                <caption>Organizer order movements. Private labels. This table is organizer-private and is not a merchant export.</caption>
-                <thead><tr><th scope="col">Experiment</th><th scope="col">Lost orders</th><th scope="col">Newly feasible orders</th></tr></thead>
-                <tbody id="contingency-order-rows"></tbody>
-              </table>
-            </div>
-            <button id="export-contingency-plan" class="print-chrome" type="button">Export contingency experiments (JSON, organizer private)</button>
-            <button id="export-merchant-contingency-summary" class="print-chrome" type="button">Export merchant contingency summary (aggregates only)</button>
-            <p class="canvas-note print-chrome">Organizer exports carry buyer labels for lost and newly feasible orders. The merchant summary carries aggregate deltas only: no buyer records. These are planning experiments, not orders.</p>
-          </article>
-          <button id="buyer-report" class="print-chrome" type="button">Export private buyer report (CSV)</button>
-          <button id="organizer-briefing" class="print-chrome" type="button">Export organizer briefing</button>
+          <div class="tool-row print-chrome">
+            <button id="buyer-report" type="button">Export private buyer report (CSV)</button>
+            <button id="organizer-briefing" type="button">Export organizer briefing</button>
+            <button id="copy-winner-inspector" type="button">Copy winner inspector summary (organizer private)</button>
+            <button id="copy-exclusion-counts" type="button">Copy exclusion counts</button>
+          </div>
+          <p class="canvas-note print-chrome">Organizer-private Markdown of the winning offer label, leftover buyers and units, and residual coverage. Buyer identities stay out. This is not a merchant export.</p>
+          <p class="canvas-note print-chrome">Merchant-safe reason counts only. Labels, IDs, budgets, and allocations stay out.</p>
           <p class="canvas-note print-chrome">This export is organizer-private. It includes the inspected offer, buyer labels, exclusions, and individual costs. Keep this report private. Formula-like text is escaped for spreadsheet safety.</p>
           <p class="canvas-note print-chrome">The item ceiling excludes shipping. Set an optional maximum order total to require the whole order, including shipping, to fit a budget. Blank means no total budget. A budget applies independently at every price tier.</p>
           <div class="print-chrome">
@@ -652,41 +518,236 @@ SOFTWARE.
           </div>
           </div>
         </article>
+          <article class="panel residual-panel print-keep" aria-labelledby="residual-title">
+            <div class="panel-heading">
+              <div>
+                <h3 id="residual-title" tabindex="-1">Residual coverage on leftover demand</h3>
+              </div>
+            </div>
+            <p id="residual-note" class="canvas-note"></p>
+            <div id="residual-summary" class="residual-summary"></div>
+            <p id="leftover-headroom" class="canvas-note leftover-headroom" tabindex="-1">Unspent item headroom after winner: none yet</p>
+            <div id="leftover-print-overlap" class="table-shell compact print-leftover-keep">
+              <table>
+                <caption>Merchant-safe variant overlap counts. Buyer counts only. Labels, IDs, budgets, and allocations are omitted.</caption>
+                <thead><tr><th scope="col">Variant</th><th scope="col">Offers</th><th scope="col">Buyers</th><th scope="col">Units</th></tr></thead>
+                <tbody id="leftover-print-overlap-rows"></tbody>
+              </table>
+            </div>
+            <div id="leftover-coverage" class="table-shell compact print-leftover-keep">
+              <table>
+                <caption>Organizer leftover coverage. Buyer counts and units after the winner, including leftover fill and tertiary fill. Merchant labels only. This table is organizer-private.</caption>
+                <thead><tr><th scope="col">Stage</th><th scope="col">Merchant</th><th scope="col">Buyers</th><th scope="col">Units</th></tr></thead>
+                <tbody id="leftover-coverage-rows"></tbody>
+              </table>
+            </div>
+            <div id="leftover-buyer-list" class="table-shell compact print-private">
+              <table>
+                <caption>Organizer leftover buyers after the winner. Private labels. This list is organizer-private and is not a merchant export.</caption>
+                <thead><tr><th scope="col">Private label</th><th scope="col">Units</th><th scope="col">Coverage</th></tr></thead>
+                <tbody id="leftover-buyer-rows"></tbody>
+              </table>
+            </div>
+            <details class="disclosure print-chrome" data-count-active>
+          <summary>Choose which leftover rows to show</summary>
+          <div class="disclosure-body">
+            <label class="checkbox-field">
+              <input id="hide-covered-leftover-rows" type="checkbox">
+              Hide leftover rows that are fully covered
+            </label>
+            <p id="hide-covered-leftover-note" class="canvas-note">Display only. Saved leftover matching stays unchanged. Merchant views still show counts only. The last hide-covered leftover choice is kept in this browser's workspace file. Older workspace files without it still show every leftover row.</p>
+            <label class="checkbox-field">
+              <input id="hide-tertiary-leftover-row" type="checkbox">
+              Hide the tertiary leftover coverage row
+            </label>
+            <p id="hide-tertiary-leftover-note" class="canvas-note">Display only. Saved leftover matching stays unchanged. Merchant views still show counts only. The last hide-tertiary leftover choice is kept in this browser's workspace file. Older workspace files without it still show every leftover row.</p>
+            <label class="checkbox-field">
+              <input id="hide-leftover-fill-row" type="checkbox">
+              Hide the leftover fill coverage row
+            </label>
+            <p id="hide-leftover-fill-note" class="canvas-note">Display only. Saved leftover matching stays unchanged. Merchant views still show counts only. The last hide leftover fill choice is kept in this browser's workspace file. Older workspace files without it still show every leftover row.</p>
+          </div>
+        </details>
+            <details class="disclosure print-evidence">
+          <summary>Read the evidence that prints on the one-pager</summary>
+          <div class="disclosure-body">
+            <p id="leftover-print-winner" class="canvas-note leftover-print-winner print-leftover-keep">Winner merchant: None unlocked</p>
+            <pre id="leftover-print-fill-evidence" class="canvas-note leftover-print-fill-evidence print-leftover-keep" tabindex="-1">Leftover fill evidence: none</pre>
+            <pre id="leftover-print-tertiary-evidence" class="canvas-note leftover-print-tertiary-evidence print-leftover-keep">Tertiary fill evidence: none</pre>
+            <pre id="leftover-print-uncovered-evidence" class="canvas-note leftover-print-uncovered-evidence print-leftover-keep">Uncovered leftover evidence: none</pre>
+            <p id="leftover-print-requested" class="canvas-note leftover-print-requested print-leftover-keep">Requested units: 0</p>
+          </div>
+        </details>
+            <details class="disclosure print-chrome">
+          <summary>Copy leftover evidence</summary>
+          <div class="disclosure-body">
+            <div class="tool-row">
+              <button id="copy-leftover-coverage" type="button">Copy leftover coverage (organizer private)</button>
+              <button id="copy-leftover-fill-evidence" type="button">Copy leftover fill evidence (organizer private)</button>
+              <button id="copy-tertiary-fill-evidence" type="button">Copy tertiary fill evidence (organizer private)</button>
+              <button id="copy-uncovered-leftover-evidence" type="button">Copy uncovered leftover evidence (organizer private)</button>
+              <button id="copy-leftover-only-evidence" type="button">Copy leftover-only evidence (organizer private)</button>
+              <button id="copy-leftover-headroom" type="button">Copy leftover unspent item headroom (organizer private)</button>
+              <button id="copy-requested-units" type="button">Copy requested units (organizer private)</button>
+              <button id="copy-winning-offer-evidence" type="button">Copy winning offer evidence</button>
+            </div>
+            <ul class="note-list">
+              <li>Organizer-private Markdown of leftover buyer counts and units. Clipboard copies when allowed; otherwise a textarea is shown. This is not a merchant export.</li>
+              <li>Leftover fill evidence combines the fill summary with units, merchant, offer, capacity, fulfillment, delivery, pickup, minimum, and maximum. Organizer-private. This is not a merchant export.</li>
+              <li>Tertiary fill evidence combines remaining and offer capacity. Organizer-private. This is not a merchant export.</li>
+              <li>Uncovered leftover evidence combines the counts document with units, remaining, count, and leftover-fill capacity facts. Organizer-private. This is not a merchant export.</li>
+              <li>Leftover-only evidence combines count, units, quantities, headroom, capacity, and unit price. Organizer-private. This is not a merchant export.</li>
+              <li>Organizer-private one-line Markdown of leftover unspent item headroom. Currency and counts only. Not a rebate. This is not a merchant export.</li>
+              <li>Organizer-private one-line Markdown of requested units. Count only. This is not a merchant export.</li>
+              <li>Copies the winning merchant label, fulfillment mode, and remaining capacity. Honest empty when none unlocked. Buyer identities stay out.</li>
+            </ul>
+          </div>
+        </details>
+          </article>
+          <article class="panel multi-merchant-panel print-keep" aria-labelledby="multi-merchant-title">
+            <div class="panel-heading">
+              <div>
+                <h3 id="multi-merchant-title" tabindex="-1">Multi-merchant plan</h3>
+              </div>
+            </div>
+            <p id="multi-merchant-note" class="canvas-note"></p>
+            <p id="multi-merchant-status" class="canvas-note" role="status"></p>
+            <div id="multi-merchant-compare" class="table-shell compact print-keep">
+              <table>
+                <caption>Single-offer winner against the bounded multi-merchant plan on identical demand.</caption>
+                <thead><tr><th scope="col">Approach</th><th scope="col">Fulfilled units</th><th scope="col">Landed total</th><th scope="col">Merchants used</th></tr></thead>
+                <tbody id="multi-merchant-compare-rows"></tbody>
+              </table>
+            </div>
+            <div id="multi-merchant-assignments" class="table-shell compact print-private">
+              <table>
+                <caption>Organizer order assignments. Private labels. This table is organizer-private and is not a merchant export.</caption>
+                <thead><tr><th scope="col">Merchant</th><th scope="col">Offer</th><th scope="col">Buyers</th><th scope="col">Units</th><th scope="col">Unit price</th><th scope="col">Shipping</th><th scope="col">Order total</th></tr></thead>
+                <tbody id="multi-merchant-assignment-rows"></tbody>
+              </table>
+            </div>
+            <div id="multi-merchant-unserved" class="table-shell compact print-private">
+              <table>
+                <caption>Unmet demand with the reason each order stays uncovered.</caption>
+                <thead><tr><th scope="col">Private label</th><th scope="col">Units</th><th scope="col">Why uncovered</th></tr></thead>
+                <tbody id="multi-merchant-unserved-rows"></tbody>
+              </table>
+            </div>
+            <div class="tool-row">
+            <button id="export-multi-merchant-plan" class="print-chrome" type="button">Export multi-merchant plan (JSON, organizer private)</button>
+            <button id="export-multi-merchant-csv" class="print-chrome" type="button">Export multi-merchant plan (CSV, organizer private)</button>
+            <button id="export-merchant-plan-summary" class="print-chrome" type="button">Export merchant plan summary (aggregates only)</button>
+            </div>
+            <p class="canvas-note print-chrome">Organizer exports carry buyer labels and individual allocations. The merchant summary carries per-merchant aggregates only: no buyer records. This is a planning projection, not an order.</p>
+          </article>
+          <article class="panel contingency-panel print-keep" aria-labelledby="contingency-title">
+            <div class="panel-heading">
+              <div>
+                <h3 id="contingency-title" tabindex="-1">Supplier contingency</h3>
+              </div>
+            </div>
+            <p class="canvas-note">One declared supplier change replanned against identical buyer demand. Lost orders were covered before and are not after. This is a planning experiment, not a forecast of supplier behavior.</p>
+            <div class="contingency-builder print-chrome">
+              <div class="field"><label for="contingency-type">Change</label>
+              <select id="contingency-type">
+                <option value="withdraw">Withdraw offer</option>
+                <option value="capacity">Reduce capacity</option>
+                <option value="price">Raise prices</option>
+                <option value="delay">Delay delivery</option>
+              </select>
+              </div>
+              <div class="field"><label for="contingency-offer">Offer</label>
+              <select id="contingency-offer"></select>
+              </div>
+              <div class="field"><label for="contingency-value">New value</label>
+              <input id="contingency-value" type="number" min="0" step="any" value="">
+              </div>
+              <p id="contingency-value-hint" class="canvas-note">Capacity units, price multiplier above zero, or delivery days. Withdrawal ignores this field.</p>
+              <button id="run-contingency" type="button">Run experiment</button>
+              <button id="run-standard-contingencies" type="button">Withdraw each planned merchant</button>
+            </div>
+            <p id="contingency-status" class="canvas-note" role="status"></p>
+            <div id="contingency-results" class="table-shell compact print-keep" hidden>
+              <table>
+                <caption>Contingency experiments against identical demand.</caption>
+                <thead><tr><th scope="col">Experiment</th><th scope="col">Baseline units</th><th scope="col">Contingency units</th><th scope="col">Lost units</th><th scope="col">Newly feasible</th><th scope="col">Cost delta</th></tr></thead>
+                <tbody id="contingency-result-rows"></tbody>
+              </table>
+            </div>
+            <div id="contingency-orders" class="table-shell compact print-private" hidden>
+              <table>
+                <caption>Organizer order movements. Private labels. This table is organizer-private and is not a merchant export.</caption>
+                <thead><tr><th scope="col">Experiment</th><th scope="col">Lost orders</th><th scope="col">Newly feasible orders</th></tr></thead>
+                <tbody id="contingency-order-rows"></tbody>
+              </table>
+            </div>
+            <div class="tool-row">
+            <button id="export-contingency-plan" class="print-chrome" type="button">Export contingency experiments (JSON, organizer private)</button>
+            <button id="export-merchant-contingency-summary" class="print-chrome" type="button">Export merchant contingency summary (aggregates only)</button>
+            </div>
+            <p class="canvas-note print-chrome">Organizer exports carry buyer labels for lost and newly feasible orders. The merchant summary carries aggregate deltas only: no buyer records. These are planning experiments, not orders.</p>
+          </article>
+        <details class="panel print-chrome cart-review" id="cart-review">
+          <summary>Review buyer coverage and offer resilience</summary>
+          <p>Choose one question, then review the current room. This organizer-only view can contain private buyer labels. It does not change offers or make purchases.</p>
+          <label for="cart-review-tool">Review question</label>
+          <div class="cart-review-controls"><select id="cart-review-tool"></select><button id="cart-review-run" type="button">Run review</button></div>
+          <div class="cart-review-controls"><button id="cart-review-export" type="button" disabled>Export private review</button><button id="cart-review-import" type="button">Inspect review packet</button><input id="cart-review-file" type="file" accept="application/json,.json" hidden></div>
+          <p id="cart-review-origin"></p>
+          <div id="cart-review-output" aria-live="polite"></div>
+        </details>
+        <details class="disclosure print-chrome" id="compare-tools">
+          <summary>Compare a decision</summary>
+          <div class="disclosure-body">
+        <section class="compare-block" aria-label="Compare a decision">
+          <div class="tool-row">
+          <button id="pin-baseline" type="button">Pin current as baseline</button>
+          <button id="clear-baseline" type="button" disabled>Clear baseline</button>
+          <button id="compare-three" type="button">Compare current with two snapshots</button>
+          <label>First snapshot <select id="compare-room-a"></select></label>
+          <label>Second snapshot <select id="compare-room-b"></select></label>
+          </div>
+          <div id="three-room-summary" class="table-shell"></div>
+          <div id="comparison-summary" class="table-shell"></div>
+        </section>
+          </div>
+        </details>
       </div>
 
       <div id="merchant-panel" role="tabpanel" aria-labelledby="merchant-tab" tabindex="-1" hidden>
-        <div class="snapshot-bar print-chrome">
-          <button id="merchant-report" type="button">Export aggregate merchant report</button>
-          <button id="merchant-residual-report" type="button">Export residual coverage (aggregate)</button>
-          <button id="copy-winner-aggregates" type="button">Copy winner aggregates</button>
-          <p>This JSON report contains offer outcomes and group totals. Buyer labels, IDs, budgets, and allocations are excluded. Small groups can still reveal information. Winner markdown is aggregates only.</p>
-        </div>
-        <div class="snapshot-bar print-chrome" aria-label="Compare two room JSON files by offer identity">
-          <label>Left room JSON
-            <input id="compare-offer-json-left" type="file" accept="application/json,application/json,.json">
-          </label>
-          <label>Right room JSON
-            <input id="compare-offer-json-right" type="file" accept="application/json,application/json,.json">
-          </label>
-          <button id="compare-offer-identity" type="button">Compare rooms by offer id</button>
-          <p>Merchant-facing counts only. Matching offer ids are compared. Missing ids are listed and are not filled with zeros. The open room stays in place.</p>
-          <pre id="offer-identity-compare" class="compare-pre" hidden></pre>
-        </div>
         <div class="section-heading print-chrome">
           <div>
-            <p class="section-number">02 / merchants</p>
             <h2>Test conditional offers</h2>
             <p>Each bid is evaluated against the cohort without revealing any buyer's record. Offer CSV columns: name, capacity, unit price, shipping, fulfillment, and variants. Category, minimum, and delivery default from this room when omitted. Optional tiers (<code>10@24; 18@20</code>) and id columns keep quantity tiers and offer IDs, and the export writes every column.</p>
           </div>
           <div class="button-row">
             <button id="add-offer" class="primary" type="button">Add offer</button>
+            <details class="menu end">
+              <summary>Import and export</summary>
+              <div class="menu-body">
             <button id="import-offers" type="button">Import offer CSV</button>
             <button id="export-offers-csv" type="button">Export offer CSV</button>
             <button id="offer-csv-template" type="button">Download offer CSV template</button>
+              </div>
+            </details>
             <input id="import-offers-file" type="file" accept=".csv,text/csv,text/plain" hidden>
           </div>
         </div>
-        <div class="snapshot-bar print-chrome" aria-label="Offer fulfillment filter">
+        <details class="disclosure print-chrome" data-count-active>
+          <summary>Sort and filter the list</summary>
+          <div class="disclosure-body">
+        <div class="snapshot-bar" aria-label="Offer list order">
+          <label>Sort offers
+            <select id="offer-sort-mode">
+              <option value="unitPrice">Unit price low-high</option>
+              <option value="capacity">Capacity high-low</option>
+            </select>
+          </label>
+          <button id="preview-offer-sort" type="button">Preview sort</button>
+          <button id="apply-offer-sort" type="button">Apply sort</button>
+          <p>Preview changes the list on screen only. Apply rewrites saved order and is undoable. Offer IDs stay the same.</p>
+        </div>
+        <div class="snapshot-bar" aria-label="Offer fulfillment filter">
           <label>Fulfillment
             <select id="offer-fulfillment-filter">
               <option value="all">All</option>
@@ -711,17 +772,8 @@ SOFTWARE.
           <button id="restore-offers-with-remaining-capacity" type="button">Restore remaining-capacity-positive offers</button>
           <p id="offer-filter-note">The filter hides rows on screen. Saved offers and matching stay unchanged. The last fulfillment, hide-unwinnable, hide-zero-remaining-capacity, and hide-offers-with-remaining-capacity choices are kept in this browser's workspace file. Older workspace files without it still open. Hide-unwinnable, hide-zero-remaining-capacity, and hide-offers-with-remaining-capacity are display only. Merchant views still show counts only.</p>
         </div>
-        <div class="snapshot-bar print-chrome" aria-label="Offer list order">
-          <label>Sort offers
-            <select id="offer-sort-mode">
-              <option value="unitPrice">Unit price low-high</option>
-              <option value="capacity">Capacity high-low</option>
-            </select>
-          </label>
-          <button id="preview-offer-sort" type="button">Preview sort</button>
-          <button id="apply-offer-sort" type="button">Apply sort</button>
-          <p>Preview changes the list on screen only. Apply rewrites saved order and is undoable. Offer IDs stay the same.</p>
-        </div>
+          </div>
+        </details>
         <div class="table-shell print-chrome" id="offers-list" tabindex="-1" role="region" aria-label="Merchant offers list">
           <table>
             <caption class="sr-only">Editable merchant offers</caption>
@@ -753,7 +805,7 @@ SOFTWARE.
 
         <div class="result-grid demand-grid">
           <article class="panel">
-            <div class="panel-heading"><div><p class="section-number">Aggregate signal</p><h3>Demand merchants may see</h3></div></div>
+            <div class="panel-heading"><div><h3>Demand merchants may see</h3></div></div>
             <div id="demand-groups" class="demand-groups"></div>
             <h4>Delivery deadline heatmap</h4>
             <p id="delivery-heatmap-text" class="canvas-note"></p>
@@ -775,7 +827,6 @@ SOFTWARE.
             </div>
           </article>
           <article class="panel privacy-panel">
-            <p class="section-number">Privacy boundary</p>
             <h3>Deliberately withheld</h3>
             <ul>
               <li>Buyer labels and individual budgets</li>
@@ -785,19 +836,39 @@ SOFTWARE.
             </ul>
           </article>
         </div>
+        <div class="snapshot-bar print-chrome">
+          <button id="merchant-report" type="button">Export aggregate merchant report</button>
+          <button id="merchant-residual-report" type="button">Export residual coverage (aggregate)</button>
+          <button id="copy-winner-aggregates" type="button">Copy winner aggregates</button>
+          <p>This JSON report contains offer outcomes and group totals. Buyer labels, IDs, budgets, and allocations are excluded. Small groups can still reveal information. Winner markdown is aggregates only.</p>
+        </div>
+        <details class="disclosure print-chrome">
+          <summary>Compare two room files by offer id</summary>
+          <div class="disclosure-body">
+        <div class="snapshot-bar" aria-label="Compare two room JSON files by offer identity">
+          <label>Left room JSON
+            <input id="compare-offer-json-left" type="file" accept="application/json,application/json,.json">
+          </label>
+          <label>Right room JSON
+            <input id="compare-offer-json-right" type="file" accept="application/json,application/json,.json">
+          </label>
+          <button id="compare-offer-identity" type="button">Compare rooms by offer id</button>
+          <p>Merchant-facing counts only. Matching offer ids are compared. Missing ids are listed and are not filled with zeros. The open room stays in place.</p>
+          <pre id="offer-identity-compare" class="compare-pre" hidden></pre>
+        </div>
+          </div>
+        </details>
       </div>
 
       <div id="method-panel" class="print-chrome" role="tabpanel" aria-labelledby="method-tab" hidden>
         <div class="method-grid">
           <article>
-            <p class="section-number">03 / method</p>
             <h2>One transparent matching rule</h2>
             <p>An offer is compatible when its category and variant are accepted, its unit price is within the buyer's ceiling, and delivery is no later than the buyer's limit. Pickup offers still carry a stored shipping amount, but matching charges 0 shipping.</p>
             <p>Whole buyer quantities are selected within merchant capacity. The offer unlocks only if those units meet its minimum. Qualified offers rank by fulfilled units, group headroom, buyers included, landed cost, then offer ID. Leftover whole orders may be shown against a second offer as a planning aid, not a dual checkout.</p>
             <p>For quantity discounts, each price is tested inside its own unit range. The next tier's minimum ends the preceding band. Only actually allocated whole orders count toward a tier. The feasible band with the most units wins.</p>
           </article>
           <article>
-            <p class="section-number">Limits</p>
             <h2>A simulator, not a marketplace</h2>
             <ul>
               <li>No real inventory, checkout, payments, identity, or delivery.</li>
@@ -808,18 +879,30 @@ SOFTWARE.
             </ul>
           </article>
           <article class="local-note">
-            <p class="section-number">Local by design</p>
             <h2>Your scenario stays here</h2>
             <p>Common Cart makes no network requests. Autosave uses this browser's local storage. Export and share actions happen only when you request them.</p>
             <button id="reset-button" class="danger" type="button">Reset this room</button>
           </article>
         </div>
       </div>
+      <details class="disclosure print-chrome" id="room-tools">
+        <summary>Saved rooms on this device</summary>
+        <div class="disclosure-body">
+    <section class="snapshot-bar" aria-label="Saved room workspace">
+      <label>Saved rooms <select id="saved-rooms" aria-describedby="snapshot-help"></select></label>
+      <button id="save-room" type="button">Save named snapshot</button>
+      <button id="duplicate-room" type="button">Duplicate room as snapshot</button>
+      <button id="load-room" type="button">Load snapshot</button>
+      <button id="delete-room" type="button">Delete snapshot</button>
+      <p id="snapshot-help">Up to 12 local snapshots, named by the room title. Export JSON for a portable backup. Browser data can be cleared.</p>
+    </section>
+        </div>
+      </details>
     </section>
   </main>
 
   <footer class="print-chrome">
-    <p>Open-source educational simulator. Synthetic examples only. Press ? for keyboard shortcuts. Use the browser print dialog for a one-page copy that hides coach, help, and private buyer rows.</p>
+    <p>Open-source educational simulator. Synthetic examples only. Press ? for keyboard shortcuts. Use the browser print dialog for a one-page copy that hides help and private buyer rows.</p>
     <p><a href="./MODEL.md">Model notes</a> <span aria-hidden="true">·</span> <a href="./SECURITY.md">Security</a></p>
   </footer>
 

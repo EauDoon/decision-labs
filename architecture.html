@@ -6,22 +6,22 @@
   <meta name="description" content="Trace four offline decision workbenches from model code to browser and analyst CLI.">
   <title>Workbench architecture | Decision Labs</title>
   <style>
-    :root { color-scheme: light; --ink: #142b2a; --muted: #425c57; --accent: #126551; --line: #bacdc1; --paper: #f6f8ef; font: 17px/1.52 'Segoe UI', system-ui, sans-serif; color: var(--ink); background: var(--paper); }
+    :root { color-scheme: light; --ink: #102126; --muted: #3f5760; --accent: #0f5a4b; --line: #c9d5d6; --paper: #f3f7f6; font: 17px/1.52 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--paper); }
     * { box-sizing: border-box; }
-    body { margin: 0; border-top: 6px solid var(--accent); }
+    body { margin: 0; }
     main, header { max-width: 1200px; margin: auto; padding-inline: clamp(16px, 5vw, 64px); }
     header { padding-block: 12px; border-bottom: 1px solid var(--line); }
-    a { color: #005744; text-underline-offset: 3px; }
+    a { color: #0a4439; text-underline-offset: 3px; }
     header a { font-weight: 700; }
     main { padding-bottom: 4rem; }
     h1, h2, h3, p { margin: 0; }
-    h1, h2 { font: 500 clamp(2rem, 4.5vw, 3.7rem)/1.02 Georgia, serif; letter-spacing: -.045em; }
+    h1, h2 { font: 500 clamp(2rem, 4.5vw, 3.7rem)/1.02 Georgia, serif; letter-spacing: -.015em; }
     h2 { font-size: clamp(1.8rem, 4vw, 2.8rem); }
     h3 { line-height: 1.2; }
     .intro { padding: clamp(1.3rem, 3vw, 2.4rem) 0 1.2rem; }
     .intro p { max-width: 62ch; margin-top: .55rem; color: var(--muted); }
     [hidden] { display: none !important; }
-    button, select { font: inherit; min-height: 44px; border: 1px solid var(--line); color: var(--ink); background: #fff; border-radius: .3rem; padding: .3rem .7rem; }
+    button, select { font: inherit; min-height: 44px; border: 1px solid var(--line); color: var(--ink); background: #fff; border-radius: .5rem; padding: .3rem .7rem; }
     button { cursor: pointer; }
     button:hover { background: #e3eee3; }
     :focus-visible { outline: 3px solid #a84b06; outline-offset: 3px; }
@@ -32,7 +32,7 @@
     .field { display: grid; gap: .24rem; min-width: 0; }
     .field label { font-size: .83rem; color: var(--muted); }
     .field select { width: 100%; }
-    #open { justify-self: end; align-self: end; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 44px; padding: .4rem .9rem; background: #0c5947; color: white; text-decoration: none; font-weight: 650; border-radius: .3rem; }
+    #open { justify-self: end; align-self: end; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 44px; padding: .4rem .9rem; background: #0c5947; color: white; text-decoration: none; font-weight: 650; border-radius: .5rem; }
     #open:hover { background: #074232; }
     label { font-weight: 650; }
     select { max-width: 100%; }

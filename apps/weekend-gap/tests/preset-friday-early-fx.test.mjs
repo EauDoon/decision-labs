@@ -193,7 +193,7 @@ test("Friday early FX open is available as a preset button and is not an FX feed
   assert.ok(middayPreset > fridayPreset);
   assert.ok(sundayPreset > middayPreset);
   assert.ok(afternoonPreset > sundayPreset);
-  assert.match(html, /Friday early FX open \(synthetic\)/);
+  assert.match(html, />Friday early FX open<\/button>/);
   assert.match(html, /id="fridayEarlyFxOpen"/);
   assert.match(html, /Keep Friday FX open 08:00 to 10:00/);
   assert.match(html, /Keep Thursday FX open 16:00 to 18:00/);
