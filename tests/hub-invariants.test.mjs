@@ -62,10 +62,10 @@ test('catalog and 404 keep local-only, model, and privacy boundaries visible', (
 
 test('404 is a small static navigation page and remains outside the public allowlist', () => {
   assert.ok(notFound.split(/\r?\n/).length < 120);
-  assert.match(notFound, /href="\/"/);
+  assert.match(notFound, /href="\/decision-labs\/"/);
   assert.match(notFound, /That page is not in the catalog/);
   assert.doesNotMatch(notFound, /<script\b|keydown|preventDefault|copy-|Keyboard shortcuts|What's new/i);
-  for (const entry of APP_PATHS) assert.match(notFound, new RegExp(`href="${entry.replaceAll('/', '\\/')}"`));
+  for (const entry of APP_PATHS) assert.ok(notFound.includes(`href="/decision-labs${entry}"`), `hosted link to ${entry}`);
   assert.match(serve, /PUBLIC_PATHS = Object\.freeze\(\[/);
   assert.doesNotMatch(serve, /['"]\/404\.html['"]/);
 });

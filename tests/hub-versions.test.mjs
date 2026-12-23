@@ -26,7 +26,8 @@ test('catalogVersionLine reads each current package version and the 404 repeats 
   const line = catalogVersionLine();
   for (const { label } of APPS) assert.match(line, new RegExp(label));
   assert.equal(notFound.includes(line), true);
-  assert.equal(notFoundPage(), notFound);
+  // The launcher serves the same page with the hosted path taken off its links.
+  assert.equal(notFoundPage(), notFound.replaceAll('href="/decision-labs/', 'href="/'));
 });
 
 test('versioned workbench links are exactly four and remain standalone entrypoints', () => {
