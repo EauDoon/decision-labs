@@ -122,6 +122,7 @@ test('404 is concise, current, and links only to the catalog and four workbenche
   assert.equal(page.split(/\r?\n/).length < 120, true);
   assert.match(page, /That page is not in the catalog/);
   assert.match(page, /href="\/"/);
+  assert.doesNotMatch(page, /href="\/decision-labs\//, 'the launcher serves from the root');
   assert.equal(page.includes(catalogVersionLine()), true);
   assert.equal([...page.matchAll(/href="\/apps\/[^\"]+\/standalone\.html"/g)].length, 4);
   assert.doesNotMatch(page, /<script\b|fetch\s*\(|XMLHttpRequest|copy-|Keyboard shortcuts|What's new/i);

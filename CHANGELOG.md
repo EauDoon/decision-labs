@@ -10,6 +10,14 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+### Added
+
+- The README links the hosted catalog at https://eaudoon.github.io/decision-labs/.
+
+### Fixed
+
+- Links on the hosted 404 page pointed outside the catalog. They now open the catalog and the four workbenches there, and still work through the local launcher.
+
 ## [2.28.0] - 2026-12-23
 
 ### Added

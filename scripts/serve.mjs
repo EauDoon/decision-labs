@@ -22,10 +22,14 @@ export function publicFile(pathname) {
 
 export { catalogVersionLine };
 
+// 404.html is written for the hosted copy, which lives under this path. A
+// missing address can be at any depth, so its links must start at the root.
+export const HOSTED_PATH = '/decision-labs/';
+
 export function notFoundPage() {
   try {
     const target = realpathSync.native(new URL('404.html', root));
-    if (target === resolve(realRoot, '404.html')) return readFileSync(target, 'utf8');
+    if (target === resolve(realRoot, '404.html')) return readFileSync(target, 'utf8').replaceAll(`href="${HOSTED_PATH}`, 'href="/');
   } catch {
     // A missing or unreadable error page must not crash the request handler.
   }

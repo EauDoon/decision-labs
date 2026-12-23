@@ -12,6 +12,10 @@ Four offline browser tools help a team test an assumption before deciding. Chang
 
 ## Quick start
 
+Use the tools now at **[eaudoon.github.io/decision-labs](https://eaudoon.github.io/decision-labs/)**. Nothing to install, and what you enter stays in your browser.
+
+To keep a copy that works offline:
+
 1. Pick a tool in the table below, open its **Get the file** link and select **Download raw file**. Each tool is one HTML file. Packaged copies with checksums are in [Releases](https://github.com/EauDoon/decision-labs/releases), which can be older than this page.
 2. Open the file in your browser. No install, account or network connection is needed. Every tool opens on a built-in example with its answer on screen.
 3. Change an assumption, read what moved, and use **Export JSON** to keep or share the result.
