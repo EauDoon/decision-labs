@@ -6924,6 +6924,7 @@ document.addEventListener("keydown", (event) => {
   const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
   if (key === "?") {
     event.preventDefault();
+    if (coachOpen) return;
     setShortcutOpen(true);
     return;
   }

@@ -1054,6 +1054,7 @@ function handleShortcut(event) {
   if (isTypingTarget(event.target) && event.key !== "Escape") return;
   if (event.key === "?" || (event.shiftKey && event.key === "/")) {
     event.preventDefault();
+    if (coachOpen) return;
     openShortcutHelp();
     return;
   }
