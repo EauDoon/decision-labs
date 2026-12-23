@@ -9661,9 +9661,11 @@ function rememberDialogOpener(node) {
 function restoreDialogOpener() {
   const opener = dialogOpener;
   dialogOpener = null;
-  // Rendering replaces the opener, so find the same command on the new page.
-  const action = opener?.dataset?.action;
-  focusOrMenu(opener?.isConnected === false && action ? app.querySelector(`[data-action="${action}"]`) : opener);
+  if (opener?.isConnected !== false) { focusOrMenu(opener); return; }
+  // Rendering replaces the opener. Every row repeats the same commands, so
+  // return only to the control that carries the same command and row.
+  const identity = (node) => JSON.stringify({ ...node.dataset });
+  if (opener.dataset?.action) focusOrMenu([...app.querySelectorAll('[data-action]')].find((node) => identity(node) === identity(opener)));
 }
 
 function closeHelp() {

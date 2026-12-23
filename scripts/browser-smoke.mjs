@@ -20,7 +20,7 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 const AXE_PAGES = ['index.html', '404.html', 'architecture.html', ...APP_ROUTES];
 const cases = [
   { id: 'common-cart', field: 'input[data-field="quantity"]', value: '3', alternate: '4', metric: '#metric-units', result: /^15$/, tour: '#show-coach', dismiss: '#coach-dismiss', export: '#export-button', import: '#import-file', status: '#status', counted: ['#hide-zero-remaining-capacity-offers', '#restore-zero-remaining-capacity-offers'], share: '#share-button' },
-  { id: 'partnership-breakpoint', field: '[data-path="deal.feePerTransaction"]', value: '0.19', alternate: '0.18', metric: '.status-line', result: /exit|fail|not|break/i, jump: { key: '#', target: '[data-action="hide-last-over-capacity-participant"]' }, tour: '[data-action="show-coach"]', dismiss: '[data-action="dismiss-coach"]', export: '[data-action="export"]', import: '[data-action="import"]', status: '#notice' },
+  { id: 'partnership-breakpoint', field: '[data-path="deal.feePerTransaction"]', value: '0.19', alternate: '0.18', metric: '.status-line', result: /exit|fail|not|break/i, row: '[data-action="duplicate-participant"]', jump: { key: '#', target: '[data-action="hide-last-over-capacity-participant"]' }, tour: '[data-action="show-coach"]', dismiss: '[data-action="dismiss-coach"]', export: '[data-action="export"]', import: '[data-action="import"]', status: '#notice' },
   { id: 'smallest-agreement', field: '#threshold-number', value: '75', alternate: '76', metric: '#result-summary', result: /recommended approval\s+76\.4%/i, tour: '#coach-again', dismiss: '#coach-skip', export: '#export-button', import: '#import-file', status: '#autosave-status', share: '#share-button' },
   { id: 'weekend-gap', field: '#reserveCashAud', value: '0', alternate: '100', metric: '#settled-total-value', result: /^A\$0$/, tour: '#coach-replay-method', dismiss: '#coach-dismiss', export: '#export-button', import: '#import-file', status: '#input-message', share: '#share-button' },
 ];
@@ -61,11 +61,22 @@ async function keyboardTour(page, item) {
   await summary.press('Space');
   await page.locator(item.tour).first().press('Enter');
   const dismiss = page.locator(item.dismiss).first();
+  // The shortcut list stays shut while the tour is open: one dialog at a time.
+  await page.keyboard.press('?');
+  assert.equal(await page.locator('[role="dialog"]:visible, dialog[open]').count(), 1, `${item.id}: one dialog at a time`);
   await dismiss.press('Enter');
   assert.ok(await dismiss.isHidden(), `${item.id}: tour closes`);
   await page.waitForFunction(() => document.activeElement !== document.body, null, { timeout: 2000 }).catch(() => {});
   assert.ok(await visibleFocus(), `${item.id}: focus is lost after the tour`);
   assert.equal(await page.locator('details.menu[open]').count(), 0, `${item.id}: the menu closes after use`);
+  if (item.row) {
+    const row = page.locator(item.row).nth(1);
+    await row.evaluate(node => { for (let panel = node.closest('details'); panel; panel = panel.parentElement.closest('details')) panel.open = true; });
+    await row.focus();
+    await page.keyboard.press('?');
+    await page.keyboard.press('Escape');
+    assert.ok(await page.locator(item.row).nth(1).evaluate(node => node === document.activeElement), `${item.id}: closing help returns to the same row`);
+  }
   if (item.jump) {
     await page.keyboard.press(item.jump.key);
     assert.ok(await page.locator(item.jump.target).evaluate(node => node === document.activeElement && node.checkVisibility()), `${item.id}: ${item.jump.key} reaches a control in a closed panel`);
