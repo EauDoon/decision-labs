@@ -10,6 +10,17 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.27.0] - 2026-12-23
+
+### Added
+
+- Common Cart 1.13.0 plans a group purchase inside a budget, a minimum number of units or buyers, a maximum number of offers and a list of buyers who must be included. When no plan fits, it says which single limit to change.
+- Common Cart compares two plans buyer by buyer and opens files from its earlier standalone edition.
+
+### Changed
+
+- Common Cart's multi-merchant plan proves the best answer for many rooms that used to stop at the search bound.
+
 ## [2.26.0] - 2026-12-23
 
 ### Added
@@ -518,6 +529,7 @@ Common Cart 1.8.0, The Smallest Agreement 1.7.0 and Weekend Gap 1.9.0.
   contact that CODEOWNERS does not list.
 
 [2.11.0]: docs/RECHECK_AMENDMENTS.md
+[2.27.0]: apps/common-cart/CHANGELOG.md
 [2.26.0]: apps/weekend-gap/CHANGELOG.md
 [2.25.0]: docs/SWEEPS.md
 [2.24.0]: docs/TASK_TRANSFERS.md
