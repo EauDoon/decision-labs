@@ -152,6 +152,8 @@ test('recipient inbox orders by proposed deadlines and keeps accepted work separ
   assert.deepEqual(result.owned.map(task=>task.id),['owned']);
   assert.deepEqual(result.incoming.map(task=>[task.id,task.status,task.daysOverdue]),
     [['late','overdue',2],['audit','upcoming',0]]);
+  assert.deepEqual(result.incoming.map(t=>[t.currentStatus,t.currentDaysOverdue,t.deadlineChange,t.deadlineShiftDays]),
+    [['upcoming',0,'acceleration',-31],['overdue',2,'extension',4]]);
   assert.equal(result.incoming[0].currentDue,'2028-03-31');
   assert.equal(result.incoming[0].offerRevision,offer.revision);
   assert.equal((await ws('task-inbox',day,'Lead')).owned[1].offeredTo,recipient);
@@ -159,6 +161,7 @@ test('recipient inbox orders by proposed deadlines and keeps accepted work separ
   await assert.rejects(ws('task-inbox',day,' '), /owner or recipient/);
   await assert.rejects(ws('task-inbox','2027-02-29',recipient), /calendar/);
   await ws('answer-task','late',offer.revision,day,recipient,'accept','Confirmed.');
+  assert.deepEqual((await ws('task-inbox',day,recipient)).incoming.map(row=>row.id),['audit']);
   assert.deepEqual((await ws('task-inbox',day,recipient)).owned.map(row=>row.id),['late','owned']);
   await ws('complete','late','Done.');
   assert.deepEqual((await ws('task-inbox',day,recipient)).owned.map(row=>row.id),['owned']);
@@ -177,6 +180,7 @@ test('the offering owner can track earlier proposed deadlines without moving the
   assert.deepEqual(result.outgoing.map(row=>[row.id,row.to,row.proposedDue,row.status,row.daysOverdue]),
     [['later','Night shift','2028-02-29','overdue',2],['audit','Day shift','2028-03-04','upcoming',0]]);
   assert.equal(result.outgoing[0].offerRevision,offer.revision);
+  assert.deepEqual(result.outgoing.map(t=>[t.currentStatus,t.deadlineShiftDays]),[['upcoming',-31],['overdue',4]]);
   assert.equal(result.outgoing[0].currentDue,'2028-03-31');
   assert.equal(result.outgoing[0].reason,'Expedite.');
   assert.deepEqual((await ws('task-inbox',day,'Night shift')).outgoing,[]);
@@ -186,6 +190,13 @@ test('the offering owner can track earlier proposed deadlines without moving the
   assert.deepEqual(current.outgoing.map(row=>row.id),['audit']);
   assert.equal(current.owned[1].offeredTo,null);
   assert.deepEqual(await ws('task-inbox',day,'Analyst',offer.revision),result);
+});
+
+test('matching due dates preserve the binding deadline on a pending offer', async t => {
+  const {ws,creation} = await fixture(t);
+  await ws('offer-task','audit',creation,'2028-02-28','Analyst','Billing','2028-02-29','Handoff.');
+  const [offer] = (await ws('task-inbox','2028-02-29','Billing')).incoming;
+  assert.deepEqual([offer.deadlineShiftDays,offer.deadlineChange,offer.currentStatus],[0,'unchanged','due-today']);
 });
 
 test('a withdrawn basis stays visible to both sides of a pending handoff', async t => {

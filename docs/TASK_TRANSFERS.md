@@ -167,3 +167,12 @@ to compare with the latest revision. Check the event sequence for offers
 and responses between the snapshots. An offer alone keeps the original
 owner and due date. New tasks have a null before value. The report
 includes transfer reasons and completion notes, so review it before sharing.
+
+## Review a deadline change
+
+On both sides of a pending offer, `task-inbox` shows the binding deadline
+in `currentDue`, `currentStatus` and `currentDaysOverdue`. The proposed
+date has its own `status` and `daysOverdue`. A positive `deadlineShiftDays`
+means an extension, a negative value means an acceleration and zero leaves
+the date unchanged. A later proposed date can hide an overdue commitment
+if you only read the proposed status. Acceptance ends the pending comparison.
