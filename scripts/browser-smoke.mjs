@@ -19,8 +19,8 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
 const AXE_PAGES = ['index.html', '404.html', 'architecture.html', ...APP_ROUTES];
 const cases = [
-  { id: 'common-cart', field: 'input[data-field="quantity"]', value: '3', alternate: '4', metric: '#metric-units', result: /^15$/, tour: '#show-coach', dismiss: '#coach-dismiss', export: '#export-button', import: '#import-file', status: '#status', share: '#share-button' },
-  { id: 'partnership-breakpoint', field: '[data-path="deal.feePerTransaction"]', value: '0.19', alternate: '0.18', metric: '.status-line', result: /exit|fail|not|break/i, tour: '[data-action="show-coach"]', dismiss: '[data-action="dismiss-coach"]', export: '[data-action="export"]', import: '[data-action="import"]', status: '#notice' },
+  { id: 'common-cart', field: 'input[data-field="quantity"]', value: '3', alternate: '4', metric: '#metric-units', result: /^15$/, tour: '#show-coach', dismiss: '#coach-dismiss', export: '#export-button', import: '#import-file', status: '#status', counted: ['#hide-zero-remaining-capacity-offers', '#restore-zero-remaining-capacity-offers'], share: '#share-button' },
+  { id: 'partnership-breakpoint', field: '[data-path="deal.feePerTransaction"]', value: '0.19', alternate: '0.18', metric: '.status-line', result: /exit|fail|not|break/i, jump: { key: '#', target: '[data-action="hide-last-over-capacity-participant"]' }, tour: '[data-action="show-coach"]', dismiss: '[data-action="dismiss-coach"]', export: '[data-action="export"]', import: '[data-action="import"]', status: '#notice' },
   { id: 'smallest-agreement', field: '#threshold-number', value: '75', alternate: '76', metric: '#result-summary', result: /recommended approval\s+76\.4%/i, tour: '#coach-again', dismiss: '#coach-skip', export: '#export-button', import: '#import-file', status: '#autosave-status', share: '#share-button' },
   { id: 'weekend-gap', field: '#reserveCashAud', value: '0', alternate: '100', metric: '#settled-total-value', result: /^A\$0$/, tour: '#coach-replay-method', dismiss: '#coach-dismiss', export: '#export-button', import: '#import-file', status: '#input-message', share: '#share-button' },
 ];
@@ -48,6 +48,39 @@ async function choose(page, selector) {
   const target = page.locator(selector).first();
   if (!await target.isVisible()) await page.locator('details.menu', { has: page.locator(selector) }).locator('summary').first().click();
   await target.click();
+}
+
+// The same trip without a pointer: Space opens a menu, Enter chooses, and
+// closing what opened returns focus to something the reader can see.
+async function keyboardTour(page, item) {
+  const visibleFocus = () => page.evaluate(() => {
+    const node = document.activeElement;
+    return node !== document.body && node.checkVisibility();
+  });
+  const summary = page.locator('details.menu', { has: page.locator(item.tour) }).locator('summary').first();
+  await summary.press('Space');
+  await page.locator(item.tour).first().press('Enter');
+  const dismiss = page.locator(item.dismiss).first();
+  await dismiss.press('Enter');
+  assert.ok(await dismiss.isHidden(), `${item.id}: tour closes`);
+  await page.waitForFunction(() => document.activeElement !== document.body, null, { timeout: 2000 }).catch(() => {});
+  assert.ok(await visibleFocus(), `${item.id}: focus is lost after the tour`);
+  assert.equal(await page.locator('details.menu[open]').count(), 0, `${item.id}: the menu closes after use`);
+  if (item.jump) {
+    await page.keyboard.press(item.jump.key);
+    assert.ok(await page.locator(item.jump.target).evaluate(node => node === document.activeElement && node.checkVisibility()), `${item.id}: ${item.jump.key} reaches a control in a closed panel`);
+  }
+}
+
+// A closed filter panel says how many of its filters are in use.
+async function activeCount(page, item) {
+  const [filter, restore] = item.counted;
+  const label = page.locator('details[data-count-active]', { has: page.locator(filter) }).locator('summary').first();
+  // These controls can sit on a tab that is not showing.
+  await page.locator(filter).evaluate(node => node.click());
+  assert.match(await label.textContent(), /1 active/, `${item.id}: a filter in use is counted`);
+  await page.locator(restore).evaluate(node => node.click());
+  assert.doesNotMatch(await label.textContent(), /active/, `${item.id}: a restored filter leaves the count`);
 }
 
 async function edit(page, item, value) {
@@ -214,11 +247,10 @@ try {
       const dismiss = page.locator(item.dismiss).first();
       assert.ok(await dismiss.isHidden(), `${item.id}: no tour on first load`);
       assert.equal(await page.locator('details.menu[open]').count(), 0, `${item.id}: menus start closed`);
-      await choose(page, item.tour);
-      await dismiss.click();
-      assert.ok(await dismiss.isHidden(), `${item.id}: tour closes`);
+      await keyboardTour(page, item);
       if (mode === 'file') await menuBounds(page, item.id);
       await openPanels(page);
+      if (item.counted) await activeCount(page, item);
       if (mode === 'file') initialScenario = await exportJson(page, item.export);
       const before = await page.locator(item.metric).first().innerText();
       await edit(page, item, item.value);

@@ -6834,6 +6834,21 @@ function updateActiveCounts() {
   }
 }
 
+// A dialog hands focus back to the control that opened it, or to that
+// control's menu when the menu has closed since.
+let dialogOpener = null;
+
+function rememberOpener() {
+  dialogOpener ??= document.activeElement;
+}
+
+function restoreOpener() {
+  const opener = dialogOpener;
+  dialogOpener = null;
+  const menu = opener?.closest?.("details.menu:not([open])");
+  (menu?.querySelector("summary") ?? opener)?.focus?.();
+}
+
 function wireDisclosures() {
   document.addEventListener("click", (event) => {
     const menu = event.target.closest?.("details.menu");
@@ -6870,20 +6885,24 @@ const coachOverlay = document.querySelector("#coach-overlay");
 const shortcutOverlay = document.querySelector("#shortcut-overlay");
 function closeCoach() {
   coachOverlay.hidden = true;
+  restoreOpener();
 }
 function closeShortcutHelp() {
   shortcutOverlay.hidden = true;
+  restoreOpener();
 }
 function openShortcutHelp() {
+  rememberOpener();
   shortcutOverlay.hidden = false;
   document.querySelector("#shortcut-dismiss").focus();
 }
 function openCoach() {
+  rememberOpener();
   coachOverlay.hidden = false;
   document.querySelector("#coach-dismiss").focus();
 }
 function replayCoach() {
-  closeShortcutHelp();
+  shortcutOverlay.hidden = true;
   openCoach();
 }
 function isEditableTarget(target) {
@@ -6922,6 +6941,8 @@ document.addEventListener("keydown", (event) => {
   }
   if (!shortcutOverlay.hidden || !coachOverlay.hidden) return;
   if (event.key === " ") {
+    // Space already presses a focused button and opens a focused menu or panel.
+    if (event.target?.closest?.("summary, button, a[href]")) return;
     event.preventDefault();
     setPlaying(!playing);
     return;

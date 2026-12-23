@@ -1357,10 +1357,13 @@ function openAncestors(node) {
   }
 }
 
-function focusTarget(selector) {
-  const node = document.querySelector(selector);
+function focusNode(node) {
   openAncestors(node);
   node?.focus();
+}
+
+function focusTarget(selector) {
+  focusNode(document.querySelector(selector));
 }
 
 function closeMenus(except = null) {
@@ -1399,14 +1402,24 @@ function updateActiveCounts() {
 }
 
 function wireDisclosures() {
+  let dialogMenu = null;
   document.addEventListener("click", (event) => {
     const menu = event.target.closest?.("details.menu");
     closeMenus(menu);
     if (menu && event.target.closest(".menu-body button")) {
       menu.open = false;
-      if (!document.querySelector("dialog[open]") && menu.contains(document.activeElement)) menu.querySelector("summary").focus();
+      if (document.querySelector("dialog[open]")) dialogMenu = menu;
+      else if (menu.contains(document.activeElement)) menu.querySelector("summary").focus();
     }
   });
+  // The button that opened a dialog is hidden again once its menu closes, so
+  // return focus to the menu itself.
+  for (const dialog of document.querySelectorAll("dialog")) {
+    dialog.addEventListener("close", () => {
+      dialogMenu?.querySelector("summary").focus();
+      dialogMenu = null;
+    });
+  }
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
     const closed = closeMenus();
@@ -1643,6 +1656,7 @@ function applyOfferFulfillmentFilter(activeEditor = null) {
   if (hidePositiveRemainingControl) hidePositiveRemainingControl.checked = hideOffersWithRemainingCapacity;
   const restorePositiveRemaining = document.querySelector("#restore-offers-with-remaining-capacity");
   if (restorePositiveRemaining) restorePositiveRemaining.disabled = !hideOffersWithRemainingCapacity;
+  updateActiveCounts();
   const note = document.querySelector("#offer-filter-note");
   if (!note) return { shown, error };
   const hiddenCount = scenario.offers.length - shown;
@@ -1888,7 +1902,7 @@ function focusVisibleRow(body, filter, order = []) {
   const visible = [...body.querySelectorAll("tr[data-id]:not([hidden])")];
   const byId = new Map(visible.map(item => [item.dataset.id, item]));
   const target = byId.get(order.find(id => byId.has(id))) ?? visible[0];
-  (target?.querySelector("input") ?? document.querySelector(filter))?.focus();
+  focusNode(target?.querySelector("input") ?? document.querySelector(filter));
 }
 
 // Keep the existing inputs and filters when a committed edit changes the preview order.
@@ -2026,7 +2040,7 @@ function focusAfterTierRemoval(offerIndex, tierIndex) {
   // Removing a discount can make the entire offer disappear under a filter.
   const neighbor = cards.slice(offerIndex + 1).find(item => !item.hidden)
     ?? cards.slice(0, offerIndex).reverse().find(item => !item.hidden);
-  (neighbor?.querySelector("input, button:enabled") ?? document.querySelector("#offer-fulfillment-filter")).focus();
+  focusNode(neighbor?.querySelector("input, button:enabled") ?? document.querySelector("#offer-fulfillment-filter"));
 }
 
 function updateTierLabels(card, offer) {
