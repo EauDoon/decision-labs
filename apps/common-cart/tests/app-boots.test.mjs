@@ -63,6 +63,7 @@ class Element {
   }
   querySelectorAll() { return []; }
   setAttribute(name, value) { this.attributes[name] = value; }
+  removeAttribute(name) { delete this.attributes[name]; }
   getAttribute(name) { return this.attributes[name] ?? null; }
   getBoundingClientRect() { return { width: 900, height: 300 }; }
   getContext() { return new Proxy({}, { get: (target, key) => target[key] ?? (() => {}), set: (target, key, value) => (target[key] = value, true) }); }
