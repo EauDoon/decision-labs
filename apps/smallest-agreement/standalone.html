@@ -11194,19 +11194,19 @@ function updateActiveCounts() {
   }
 }
 
-// A dialog hands focus back to the control that opened it, or to that
-// control's menu when the menu has closed since.
+// A dialog hands focus back to the control that opened it. A command in a
+// menu is hidden once the menu closes, so the menu itself stands in for it.
 let dialogOpener = null;
 
 function rememberOpener() {
-  dialogOpener ??= document.activeElement;
+  const active = document.activeElement;
+  dialogOpener ??= active?.closest?.("details.menu")?.querySelector("summary") ?? active;
 }
 
 function restoreOpener() {
   const opener = dialogOpener;
   dialogOpener = null;
-  const menu = opener?.closest?.("details.menu:not([open])");
-  (menu?.querySelector("summary") ?? opener)?.focus?.();
+  opener?.focus?.();
 }
 
 function wireDisclosures() {

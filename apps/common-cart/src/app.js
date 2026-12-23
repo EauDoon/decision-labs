@@ -1038,8 +1038,7 @@ function openShortcutHelp() {
     dialog.close();
     return;
   }
-  if (typeof dialog.showModal === "function") dialog.showModal();
-  else dialog.setAttribute("open", "");
+  showDialog(dialog);
   document.querySelector("#shortcut-help-close")?.focus();
 }
 
@@ -1403,24 +1402,14 @@ function updateActiveCounts() {
 }
 
 function wireDisclosures() {
-  let dialogMenu = null;
   document.addEventListener("click", (event) => {
     const menu = event.target.closest?.("details.menu");
     closeMenus(menu);
     if (menu && event.target.closest(".menu-body button")) {
       menu.open = false;
-      if (document.querySelector("dialog[open]")) dialogMenu = menu;
-      else if (menu.contains(document.activeElement)) menu.querySelector("summary").focus();
+      if (menu.contains(document.activeElement)) menu.querySelector("summary").focus();
     }
   });
-  // The button that opened a dialog is hidden again once its menu closes, so
-  // return focus to the menu itself.
-  for (const dialog of document.querySelectorAll("dialog")) {
-    dialog.addEventListener("close", () => {
-      dialogMenu?.querySelector("summary").focus();
-      dialogMenu = null;
-    });
-  }
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
     const closed = closeMenus();
@@ -1444,10 +1433,21 @@ function wireDisclosures() {
   });
 }
 
-function openCoach() {
-  const dialog = document.querySelector("#coach-dialog");
+// A closing dialog returns focus to the control that opened it. A command in a
+// menu is hidden once the menu closes, so move to the menu itself first.
+function showDialog(dialog) {
+  const menu = document.activeElement?.closest?.("details.menu");
+  if (menu) {
+    menu.open = false;
+    menu.querySelector("summary").focus();
+  }
   if (typeof dialog.showModal === "function") dialog.showModal();
   else dialog.setAttribute("open", "");
+}
+
+function openCoach() {
+  const dialog = document.querySelector("#coach-dialog");
+  showDialog(dialog);
   document.querySelector("#coach-dismiss")?.focus();
 }
 
