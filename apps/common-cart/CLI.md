@@ -91,6 +91,21 @@ A room above the search bound reports status `too_large` with the best plan
 found, never a claimed optimum. See MODEL.md for the full rules. This is a
 planning projection, not an order, split invoice or verified saving.
 
+### Add purchase limits
+
+```sh
+node scripts/analyze.mjs plan --input scenario.json --limits '{"maxTotalCost":500,"minimumBuyers":3,"maxOffers":2,"requiredBuyerIds":["B01"]}'
+```
+
+`--limits` replaces the limits stored in the room; leave out a field for no
+limit. When no plan meets them all, the status is `infeasible` and
+`plan.advice` gives the nearest budget, unit target, buyer target or offer
+count that works, and which must-include buyers to make optional. An answer
+listed in `advice.unchecked` was not settled, so treat it as unknown.
+
+`--against before.json` replans a second room and adds `comparison`: both
+totals and each buyer whose result changed. It includes private buyer labels.
+
 ## Test a supplier contingency
 
 ```sh

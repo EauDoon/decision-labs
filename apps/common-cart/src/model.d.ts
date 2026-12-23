@@ -13,7 +13,7 @@ export interface Buyer {
   quantity: number;
   /** Item-price ceiling from 0 to 1,000,000; does not include shipping. */
   maxUnitPrice: number;
-  /** Optional ceiling for the complete order including shipping. */
+  /** Optional ceiling for the complete order including shipping. Input may use the older name `maxLandedCost`. */
   maxOrderTotal?: number;
   /** Inclusive latest delivery in whole days from 0 to 365. */
   latestDeliveryDays: number;
@@ -48,6 +48,21 @@ export interface Scenario {
   currency: string;
   buyers: Buyer[];
   offers: Offer[];
+  /** Purchase limits for the multi-merchant plan. Absent when no limit is set. */
+  planning?: PurchaseLimits;
+}
+
+/** Every field is optional. Zero is an active limit. */
+export interface PurchaseLimits {
+  /** Most the whole group can pay, shipping included. */
+  maxTotalCost?: number;
+  minimumUnits?: number;
+  /** Whole orders that must be filled, 0 to 40. */
+  minimumBuyers?: number;
+  /** Offers the plan may use, 0 to 40. */
+  maxOffers?: number;
+  /** Buyers who must be served, stored in id order. */
+  requiredBuyerIds?: string[];
 }
 
 export type IncompatibilityReason = "category" | "variant" | "price" | "delivery" | "budget";
@@ -227,7 +242,7 @@ export interface PlanUnserved {
 }
 
 export interface MultiMerchantPlan {
-  status: 'optimal' | 'too_large';
+  status: 'optimal' | 'infeasible' | 'too_large';
   optimal: boolean;
   objective: string;
   evaluatedNodes: number;
@@ -240,10 +255,46 @@ export interface MultiMerchantPlan {
   merchantCount: number;
 }
 
+/** What changing one limit alone would do. Null or empty means that change cannot help. */
+export interface PlanAdvice {
+  /** For a plan that fits: the lowest total that buys more units. */
+  nextBudget: { totalCost: number; fulfilledUnits: number } | null;
+  /** Lowest group budget that works. */
+  budget: number | null;
+  /** Highest unit target that works. */
+  units: number | null;
+  /** Fewest offers that work. */
+  offers: number | null;
+  /** Highest buyer target that works. */
+  buyers: number | null;
+  /** Buyers any one of whom could become optional. */
+  releaseAnyOne: string[];
+  /** Smallest group of must-include buyers to make optional together. */
+  releaseTogether: string[];
+  /** Answers not settled within the node budget. */
+  unchecked: string[];
+}
+
+export interface PurchasePlan extends MultiMerchantPlan {
+  limits: PurchaseLimits | null;
+  /** Null without limits, or when the plan itself was not settled. */
+  advice: PlanAdvice | null;
+}
+
+export interface PlanPlacement { offerId: string | null; merchant: string | null; quantity: number; totalCost: number }
+export interface PlanTotals { status: MultiMerchantPlan['status']; fulfilledUnits: number; totalCost: number; merchantCount: number }
+export interface PlanComparison {
+  currency: string;
+  saved: PlanTotals;
+  current: PlanTotals;
+  /** Null means the buyer is not in that room. A null offerId means unserved. */
+  changes: { buyerId: string; label: string; before: PlanPlacement | null; after: PlanPlacement | null }[];
+}
+
 export interface MerchantPlanSummary {
   currency: string;
   optimal: boolean;
-  status: 'optimal' | 'too_large';
+  status: 'optimal' | 'infeasible' | 'too_large';
   merchants: { merchant: string; offers: number; buyers: number; units: number; totalCost: number }[];
   fulfilledUnits: number;
   unservedUnits: number;
@@ -254,6 +305,10 @@ export interface MerchantPlanSummary {
 export function offerBuyerCompatibility(rawScenario: unknown, rawOffer: unknown): { buyerId: string; reasons: string[] }[];
 export const MAX_PLAN_NODES: number;
 export function planMultiMerchant(rawScenario: unknown, options?: unknown): MultiMerchantPlan;
+export function planPurchases(rawScenario: unknown, options?: { nodeBudget?: number }): PurchasePlan;
+export function comparePlans(rawSaved: unknown, rawCurrent: unknown): PlanComparison;
+export function scenarioFromFile(parsed: unknown): Scenario;
+export function planningForBuyers(planning: PurchaseLimits | undefined, buyers: { id: string }[]): PurchaseLimits | undefined;
 export function createMerchantPlanReport(plan: unknown, rawScenario: unknown): MerchantPlanSummary;
 export function multiMerchantPlanCsv(rawScenario: unknown): string;
 
