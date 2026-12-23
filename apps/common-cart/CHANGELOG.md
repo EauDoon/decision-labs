@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.13.0 - 2026-12-23
+
+### Added
+
+- The multi-merchant plan accepts purchase limits: a group budget, minimum units, minimum buyers, a maximum number of offers and buyers who must be included. Limits are saved with the room and in its JSON export. Merchant reports, printed pages and redacted files leave them out.
+- When no plan fits, the app names each single limit that would allow one and applies it with one click. When a plan fits its budget, the app shows the next total that buys more units.
+- Keep a plan, or choose a saved room file, and see which buyers' offers, quantities and totals changed.
+- `plan --limits` and `plan --against` in the CLI.
+- Rooms and purchase plan files from the earlier standalone Common Cart open here.
+
+### Changed
+
+- The multi-merchant plan uses a faster exact search, so it proves the best plan for many rooms that used to stop at the search bound. Rooms still too large to settle say so. Saved review packets replay as before.
+
+### Fixed
+
+- A change made just before the page is hidden or closed is now saved.
+- `npm run launch` waits for the server's complete address before it opens a browser, and accepts port 80.
+
 ## 1.12.0 - 2026-12-23
 
 ### Changed

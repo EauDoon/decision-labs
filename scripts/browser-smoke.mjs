@@ -91,6 +91,31 @@ async function keyboardTour(page, item) {
 }
 
 // A closed filter panel says how many of its filters are in use.
+// An impossible budget names one that works, one click applies it, and the
+// comparison lists who changed. The room is left as it was found.
+async function purchaseLimits(page, item, saved) {
+  const budget = page.locator('[data-limit="maxTotalCost"]');
+  const status = page.locator('#multi-merchant-status');
+  await page.locator('#keep-plan').click();
+  await page.locator('[data-limit="minimumUnits"]').fill('6');
+  await budget.fill('60');
+  assert.match(await status.innerText(), /No plan meets every purchase limit/);
+  await page.waitForFunction(() => document.querySelectorAll('#plan-comparison-rows tr').length > 1);
+  await page.locator('#plan-advice-choices button', { hasText: 'Raise the budget' }).click();
+  assert.match(await status.innerText(), /Optimal plan within your limits/);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'multi-merchant-title', 'focus stays in the plan');
+  assert.equal((await exportJson(page, item.export)).planning.maxTotalCost, Number(await budget.inputValue()));
+  await budget.fill('-1');
+  assert.equal(await budget.getAttribute('aria-invalid'), 'true');
+  assert.match(await page.locator(item.status).innerText(), /Group budget/);
+  await budget.fill('');
+  await page.locator('#must-include-buyers input').first().evaluate(box => box.click());
+  assert.equal((await exportJson(page, item.export)).planning.requiredBuyerIds.length, 1);
+  await page.locator('#clear-limits').click();
+  await page.locator('#stop-plan-comparison').click();
+  assert.deepEqual(await exportJson(page, item.export), saved, 'cleared limits leave no trace in the room');
+}
+
 async function activeCount(page, item) {
   const [filter, restore] = item.counted;
   const label = page.locator('details[data-count-active]', { has: page.locator(filter) }).locator('summary').first();
@@ -301,6 +326,7 @@ try {
           }
         } else assert.equal(await page.locator('[data-action="copy-share-url"]').count(), 0);
       }
+      if (item.id === 'common-cart') await purchaseLimits(page, item, saved);
       if (item.id === 'common-cart' && mode !== 'storage-unavailable') {
         const compound = structuredClone(saved);
         compound.buyers[0].allowedVariants = ['Large, blue', 'Back\\slash', 'End\\', 'Line\nbreak'];

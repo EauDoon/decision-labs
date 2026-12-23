@@ -8,7 +8,7 @@ import { CART_REVIEW_TOOLS, analyzeCartReview } from '../src/model.js';
 import { createCartReviewPacket, replayCartReviewPacket } from '../src/model.js';
 import { compareScenarios, compareRoomsByOfferIdentity } from '../src/model.js';
 import { validateScenario, validateWorkspace } from '../src/model.js';
-import { planMultiMerchant, createMerchantPlanReport } from '../src/model.js';
+import { planPurchases, comparePlans, scenarioFromFile, createMerchantPlanReport } from '../src/model.js';
 import { planContingency, planContingencies, createMerchantContingencyReport } from '../src/model.js';
 import { importBuyersFromCsv, importOffersFromCsv } from '../src/model.js';
 
@@ -28,6 +28,8 @@ Usage: node scripts/analyze.mjs market --input scenario.json [--output result.js
        node scripts/analyze.mjs import --input scenario.json --kind offers --csv offers.csv --output updated-offers.json
        node scripts/analyze.mjs rooms --input workspace.json
        node scripts/analyze.mjs plan --input scenario.json
+       node scripts/analyze.mjs plan --input scenario.json --limits '{"maxTotalCost":500,"maxOffers":2}'
+       node scripts/analyze.mjs plan --input after.json --against before.json
        node scripts/analyze.mjs contingency --input scenario.json --experiment '{"type":"withdraw","offerId":"O01"}'
        node scripts/analyze.mjs market --input workspace.json --room 2
        node scripts/analyze.mjs compare --input workspace.json --room 1 --against workspace.json --against-room 2
@@ -99,7 +101,7 @@ function json(text) {
 }
 
 function selectScenario(candidate, room) {
-  if (room === undefined) return validateScenario(candidate);
+  if (room === undefined) return scenarioFromFile(candidate);
   if (!/^[1-9]\d?$/.test(room)) throw new Error('--room and --against-room must be positive whole-number indices.');
   const workspace = validateWorkspace(candidate);
   const selected = workspace.rooms[Number(room) - 1];
@@ -126,7 +128,7 @@ async function main() {
     against: { type: 'string' },
     field: { type: 'string' }, values: { type: 'string' },
     kind: { type: 'string' }, csv: { type: 'string' },
-    room: { type: 'string' }, 'against-room': { type: 'string' }, experiment: { type: 'string' },
+    room: { type: 'string' }, 'against-room': { type: 'string' }, experiment: { type: 'string' }, limits: { type: 'string' },
   } });
   const names = tokens.filter(token => token.kind === 'option').map(token => token.name);
   if (new Set(names).size !== names.length) throw new Error('Duplicate options are not allowed.');
@@ -139,7 +141,7 @@ async function main() {
   }
   if (values.help) { process.stdout.write(help); return; }
   const [command] = positionals;
-  const allowed = { market: [], offer: ['offer'], merchant: [], tools: [], review: ['tool'], packet: ['tool'], replay: [], compare: ['against', 'against-room'], sweep: ['offer', 'field', 'values'], batch: [], import: ['kind', 'csv'], rooms: [], plan: [], contingency: ['experiment'] };
+  const allowed = { market: [], offer: ['offer'], merchant: [], tools: [], review: ['tool'], packet: ['tool'], replay: [], compare: ['against', 'against-room'], sweep: ['offer', 'field', 'values'], batch: [], import: ['kind', 'csv'], rooms: [], plan: ['limits', 'against', 'against-room'], contingency: ['experiment'] };
   if (positionals.length !== 1 || !Object.hasOwn(allowed, command)) throw new Error('Choose a supported command. Use --help for usage.');
   for (const name of names) {
     if (name === 'room' && !['tools', 'batch', 'replay', 'rooms'].includes(command)) continue;
@@ -205,8 +207,20 @@ async function main() {
   }
   if (command === 'merchant') result = { market: createMerchantReport(scenario), residual: createMerchantResidualReport(scenario) };
   if (command === 'plan') {
-    const multiMerchant = planMultiMerchant(scenario);
-    result = { plan: multiMerchant, merchant: createMerchantPlanReport(multiMerchant, scenario) };
+    let room = scenario;
+    if (values.limits) {
+      let limits;
+      try { limits = json(values.limits); }
+      catch { throw new Error('--limits must contain valid JSON.'); }
+      room = validateScenario({ ...scenario, planning: limits });
+    }
+    if (values['against-room'] && !values.against) throw new Error('--against-room needs --against.');
+    const multiMerchant = planPurchases(room);
+    result = { plan: multiMerchant, merchant: createMerchantPlanReport(multiMerchant, room) };
+    if (values.against) {
+      const other = selectScenario(json(await readText(values.against)), values['against-room']);
+      result.comparison = comparePlans(other, room);
+    }
   }
   if (command === 'contingency') {
     if (!values.experiment) throw new Error('--experiment is required as JSON, for example \'{"type":"withdraw","offerId":"O01"}\'.');

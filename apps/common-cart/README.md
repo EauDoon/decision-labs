@@ -33,6 +33,8 @@ For an offer with quantity tiers, each price is tested inside its own quantity b
 - **Bring your own list.** Import buyers or offers from CSV, or paste rows from a spreadsheet. An exported offer CSV keeps every term and imports back without changing the result.
 - **See the next price.** The inspector shows how many units reach the next cheaper tier and which excluded buyers could supply them.
 - **Fill what is left.** Test leftover demand against a second and third offer, or plan all merchants together in **Multi-merchant plan**.
+- **Set purchase limits.** Give the multi-merchant plan a budget, a minimum number of units or buyers, a maximum number of offers, or buyers who must be included. If no plan fits, the app says which single limit to change.
+- **See who a change affects.** Keep a plan, or choose a saved room file, and compare it buyer by buyer.
 - **Test a supplier failure.** **Supplier contingency** withdraws an offer, cuts capacity, scales prices or delays delivery, then shows which orders lose coverage.
 - **Compare decisions.** Pin a baseline, save rooms on this device, or export the experiment as organizer-private JSON.
 - **Hide names.** Screenshot mode, redacted JSON and the redacted share link replace labels with Buyer 1 through N.

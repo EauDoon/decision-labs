@@ -45,7 +45,10 @@ import {
   compareScenarios,
   compareThreeRooms,
   computeResidualCoverage,
-  planMultiMerchant,
+  comparePlans,
+  planningForBuyers,
+  planPurchases,
+  scenarioFromFile,
   createMerchantPlanReport,
   multiMerchantPlanCsv,
   planContingency,
@@ -170,6 +173,9 @@ let importSequence = 0;
 let offerComparisonSequence = 0;
 let scenarioRevision = 0;
 let contingencyRuns = [];
+let comparedRoom = null;
+let comparisonTimer;
+let planFileSequence = 0;
 renderEditor();
 refresh();
 bindStaticEvents();
@@ -322,9 +328,10 @@ function bindStaticEvents() {
       setStatus("Residual coverage exported as aggregates. Buyer IDs and labels are omitted. This is not a dual checkout.", true);
     } catch (error) { setStatus(`Report failed: ${messageOf(error)}`); }
   });
+  bindPurchaseLimits();
   document.querySelector("#export-multi-merchant-plan").addEventListener("click", () => {
     try {
-      downloadFile(`${JSON.stringify(planMultiMerchant(scenario), null, 2)}\n`, "common-cart-multi-merchant-plan.json", "application/json");
+      downloadFile(`${JSON.stringify(planPurchases(scenario), null, 2)}\n`, "common-cart-multi-merchant-plan.json", "application/json");
       setStatus("Multi-merchant plan exported (organizer private). It contains buyer IDs and allocations. This is not a merchant export.", true);
     } catch (error) { setStatus(`Plan export failed: ${messageOf(error)}`); }
   });
@@ -336,7 +343,7 @@ function bindStaticEvents() {
   });
   document.querySelector("#export-merchant-plan-summary").addEventListener("click", () => {
     try {
-      downloadFile(`${JSON.stringify(createMerchantPlanReport(planMultiMerchant(scenario), scenario), null, 2)}\n`, "common-cart-merchant-plan-summary.json", "application/json");
+      downloadFile(`${JSON.stringify(createMerchantPlanReport(planPurchases(scenario), scenario), null, 2)}\n`, "common-cart-merchant-plan-summary.json", "application/json");
       setStatus("Merchant plan summary exported. Per-merchant aggregates only; buyer IDs, labels, and allocations are omitted.", true);
     } catch (error) { setStatus(`Plan export failed: ${messageOf(error)}`); }
   });
@@ -1016,7 +1023,12 @@ function bindStaticEvents() {
   window.addEventListener("resize", () => {
     try { drawChart(evaluateMarket(scenario)); } catch { /* Invalid edits already have a visible message. */ }
   });
+  // A phone can close a hidden page without warning, before the save timer runs.
+  const saveBeforeLeaving = () => { if (savedState === "pending" && !invalidDraft) saveNow(scenario); };
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveBeforeLeaving(); });
+  window.addEventListener("pagehide", saveBeforeLeaving);
   window.addEventListener("beforeunload", event => {
+    saveBeforeLeaving();
     if (invalidDraft || savedState === "failed" || savedState === "pending") {
       event.preventDefault(); event.returnValue = "";
     }
@@ -1470,6 +1482,7 @@ function activateTab(active) {
 function renderEditor() {
   elements.title.value = scenario.title;
   elements.currency.value = scenario.currency;
+  renderPurchaseLimits(scenario);
   if (buyerSortPreviewIds) {
     const current = new Set(scenario.buyers.map((buyer) => buyer.id));
     if (buyerSortPreviewIds.length !== scenario.buyers.length || buyerSortPreviewIds.some((id) => !current.has(id))) {
@@ -1973,6 +1986,7 @@ function renderBuyerRow(entry) {
     const removed = scenario.buyers.find(({ id }) => id === row.dataset.id);
     if (removed) lastRemovedBuyer = JSON.parse(JSON.stringify(removed));
     scenario.buyers = scenario.buyers.filter(({ id }) => id !== row.dataset.id);
+    if (scenario.planning) scenario.planning = planningForBuyers(scenario.planning, scenario.buyers);
     buyerSortPreviewIds = null;
     renderEditor();
     refresh();
@@ -2144,7 +2158,9 @@ function refresh() {
     renderInspector(market);
     if (!deferBuyerFilters) applyBuyerDisplayFilters();
     renderResidualCoverage(market.scenario);
+    renderPurchaseLimits(market.scenario, true);
     renderMultiMerchantPlan(market.scenario);
+    scheduleComparison();
     contingencyRuns = [];
     renderContingencyOffers();
     renderContingencyResults();
@@ -2178,7 +2194,9 @@ function refresh() {
       residualEmpty.textContent = "Residual coverage will appear once every field is valid.";
       residualSummary.append(residualEmpty);
     }
+    markInvalidLimits();
     clearMultiMerchantPlan();
+    scheduleComparison();
     clearContingencyResults();
     const leftoverRows = document.querySelector("#leftover-coverage-rows");
     if (leftoverRows) leftoverRows.replaceChildren();
@@ -2966,17 +2984,20 @@ function scheduleSave(cleanScenario) {
   }
   savedState = "pending";
   document.querySelector("#save-state").textContent = "Saving locally…";
-  saveTimer = setTimeout(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(cleanScenario));
-      savedState = "saved";
-      document.querySelector("#save-state").textContent = "Current valid room saved in this browser.";
-    } catch {
-      savedState = "failed";
-      document.querySelector("#save-state").textContent = "Autosave unavailable. Export JSON before closing this page.";
-      setStatus("This browser could not autosave the room.");
-    }
-  }, 180);
+  saveTimer = setTimeout(() => saveNow(cleanScenario), 180);
+}
+
+function saveNow(cleanScenario) {
+  clearTimeout(saveTimer);
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(cleanScenario));
+    savedState = "saved";
+    document.querySelector("#save-state").textContent = "Current valid room saved in this browser.";
+  } catch {
+    savedState = "failed";
+    document.querySelector("#save-state").textContent = "Autosave unavailable. Export JSON before closing this page.";
+    setStatus("This browser could not autosave the room.");
+  }
 }
 
 async function importScenario(event) {
@@ -2997,7 +3018,7 @@ async function importScenario(event) {
     } catch (error) {
       return setStatus(`Import failed: the file is not valid JSON${appJsonSyntaxHint(error)}.`);
     }
-    const imported = validateScenario(parsed);
+    const imported = scenarioFromFile(parsed);
     if (beforeRead !== JSON.stringify(scenario) && !window.confirm("The room changed while the file was read. Replace it with the imported room? Undo keeps the previous valid room.")) return;
     if (!allowReplaceDraft()) return;
     scenario = imported;
@@ -3029,7 +3050,7 @@ async function readRoomJsonFile(file, label) {
   } catch (error) {
     throw new ScenarioError(`${label} is not valid JSON${appJsonSyntaxHint(error)}.`);
   }
-  return validateScenario(parsed);
+  return scenarioFromFile(parsed);
 }
 
 function clearOfferComparison() {
@@ -3318,6 +3339,208 @@ function appJsonSyntaxHint(error) {
 }
 
 
+function currentLimits() {
+  return scenario.planning ?? {};
+}
+
+function setPurchaseLimits(planning) {
+  if (Object.keys(planning).length) scenario.planning = planning;
+  else delete scenario.planning;
+  refresh();
+}
+
+function setPurchaseLimit(field, value) {
+  const planning = { ...currentLimits() };
+  if (value === "") delete planning[field];
+  else planning[field] = value;
+  setPurchaseLimits(planning);
+}
+
+function renderPurchaseLimits(room, keepTyping = false) {
+  const form = document.querySelector("#purchase-limits");
+  if (!form) return;
+  const planning = room.planning ?? {};
+  for (const input of form.querySelectorAll("[data-limit]")) {
+    if (!keepTyping || input !== document.activeElement) input.value = planning[input.dataset.limit] ?? "";
+    input.removeAttribute("aria-invalid");
+  }
+  const required = new Set(planning.requiredBuyerIds ?? []);
+  const list = document.querySelector("#must-include-buyers");
+  const labels = JSON.stringify(room.buyers.map((buyer) => [buyer.id, buyerDisplayLabel(buyer)]));
+  if (list.dataset.labels !== labels) {
+    list.dataset.labels = labels;
+    list.replaceChildren(...room.buyers.map((buyer) => {
+      const label = document.createElement("label");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.value = buyer.id;
+      label.append(box, buyerDisplayLabel(buyer));
+      return label;
+    }));
+  }
+  for (const box of list.querySelectorAll("input")) box.checked = required.has(box.value);
+  document.querySelector("#must-include-count").textContent = required.size ? `${required.size} of ${room.buyers.length}` : "None";
+  document.querySelector("#clear-limits").disabled = Object.keys(planning).length === 0;
+}
+
+function markInvalidLimits() {
+  for (const input of document.querySelectorAll("#purchase-limits [data-limit]")) {
+    if (!input.checkValidity()) input.setAttribute("aria-invalid", "true");
+  }
+}
+
+/** Each suggestion changes one limit and leaves the others as they are. */
+function planSuggestions(plan, room) {
+  const { advice } = plan;
+  if (!advice) return [];
+  const formatter = money(room.currency);
+  const names = new Map(room.buyers.map((buyer) => [buyer.id, buyerDisplayLabel(buyer)]));
+  const release = (ids) => ({
+    text: `Make ${ids.map((id) => names.get(id)).join(" and ")} optional`,
+    field: "requiredBuyerIds",
+    value: plan.limits.requiredBuyerIds.filter((id) => !ids.includes(id))
+  });
+  // Round a budget up to the cent, or the suggested value could fall just short.
+  const cents = (value) => Math.ceil(value * 100 - 1e-6) / 100;
+  const found = [];
+  if (advice.nextBudget) {
+    const total = cents(advice.nextBudget.totalCost);
+    found.push({ text: `Raise the budget to ${formatter.format(total)} to buy ${advice.nextBudget.fulfilledUnits} units`, field: "maxTotalCost", value: total });
+  }
+  if (advice.budget !== null) found.push({ text: `Raise the budget to ${formatter.format(cents(advice.budget))}`, field: "maxTotalCost", value: cents(advice.budget) });
+  if (advice.offers !== null) found.push({ text: `Allow ${advice.offers} offers`, field: "maxOffers", value: advice.offers });
+  // Zero units or buyers would only allow a plan that buys nothing.
+  if (advice.units) found.push({ text: `Lower minimum units to ${advice.units}`, field: "minimumUnits", value: advice.units });
+  if (advice.buyers) found.push({ text: `Lower minimum buyers to ${advice.buyers}`, field: "minimumBuyers", value: advice.buyers });
+  if (advice.releaseAnyOne.length) found.push(...advice.releaseAnyOne.map((id) => release([id])));
+  else if (advice.releaseTogether.length) found.push(release(advice.releaseTogether));
+  return found;
+}
+
+function renderPlanAdvice(plan, room) {
+  const panel = document.querySelector("#plan-advice");
+  if (!panel) return;
+  const suggestions = planSuggestions(plan, room);
+  const unsettled = plan.advice?.unchecked.length ?? 0;
+  const blocked = plan.status === "infeasible";
+  panel.hidden = !blocked && !suggestions.length;
+  panel.classList.toggle("blocked", blocked);
+  document.querySelector("#plan-advice-title").textContent = blocked ? "Change one limit to get a plan" : "Buy more";
+  document.querySelector("#plan-advice-note").textContent = [
+    blocked && !suggestions.length && !unsettled ? "No single limit is enough. Relax two or more of them." : "",
+    blocked && suggestions.length ? `${suggestions.length === 1 ? "This change" : "Each change"} is enough alone and keeps your other limits.` : "",
+    unsettled ? "Some limits could not be checked in a room this large, so they may help too." : ""
+  ].filter(Boolean).join(" ");
+  document.querySelector("#plan-advice-choices").replaceChildren(...suggestions.map(({ text, field, value }) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = text;
+    button.addEventListener("click", () => {
+      const planning = { ...currentLimits(), [field]: value };
+      if (field === "requiredBuyerIds" && !value.length) delete planning[field];
+      setPurchaseLimits(planning);
+      document.querySelector("#multi-merchant-title").focus();
+      setStatus(`Limit changed: ${text}. Undo restores the previous limit.`, true);
+    });
+    return button;
+  }));
+}
+
+function placementText(place, formatter) {
+  if (!place) return "Not in room";
+  return place.offerId === null ? "Not served" : `${place.merchant}, ${place.quantity} for ${formatter.format(place.totalCost)}`;
+}
+
+// Comparing replans both rooms, so typing does not wait for it.
+function scheduleComparison() {
+  clearTimeout(comparisonTimer);
+  if (comparedRoom) comparisonTimer = setTimeout(renderPlanComparison, 200);
+}
+
+function startComparison(room, name) {
+  comparedRoom = { room, name };
+  clearTimeout(comparisonTimer);
+  renderPlanComparison();
+}
+
+function renderPlanComparison() {
+  const panel = document.querySelector("#plan-comparison");
+  panel.hidden = !comparedRoom;
+  document.querySelector("#stop-plan-comparison").hidden = !comparedRoom;
+  if (!comparedRoom) return;
+  const summary = document.querySelector("#plan-comparison-summary");
+  const rows = document.querySelector("#plan-comparison-rows");
+  if (invalidDraft) {
+    summary.textContent = "The comparison returns once every field is valid.";
+    rows.replaceChildren();
+    return;
+  }
+  try {
+    const { saved, current, changes, currency } = comparePlans(comparedRoom.room, scenario);
+    const formatter = money(currency);
+    const describe = (plan) => plan.status === "infeasible" ? "no plan within its limits"
+      : `${plan.fulfilledUnits} units for ${formatter.format(plan.totalCost)}${plan.status === "too_large" ? " (not proven best)" : ""}`;
+    summary.textContent = `${comparedRoom.name}: ${describe(saved)}. Now: ${describe(current)}. ${changes.length === 0 ? "No buyer's result changed." : `${changes.length} ${changes.length === 1 ? "buyer" : "buyers"} changed.`}`;
+    rows.replaceChildren(...changes.map(({ buyerId, label, before, after }) => {
+      const row = document.createElement("tr");
+      const shown = after ? buyerDisplayLabel({ id: buyerId, label }) : screenshotMode ? "Removed buyer" : label;
+      for (const text of [shown, placementText(before, formatter), placementText(after, formatter)]) addCell(row, text);
+      return row;
+    }));
+    if (!changes.length) setEmptyState(rows, 3, "Every buyer has the same offer, quantity and total.");
+  } catch (error) {
+    summary.textContent = `This room cannot be compared: ${messageOf(error)}`;
+    rows.replaceChildren();
+  }
+}
+
+async function comparePlanFile(event) {
+  const file = event.target.files?.[0];
+  event.target.value = "";
+  if (!file) return;
+  const sequence = ++planFileSequence;
+  try {
+    const room = await readRoomJsonFile(file, "The saved room file");
+    if (sequence !== planFileSequence) return;
+    if (room.currency !== scenario.currency) throw new ScenarioError(`it uses ${room.currency} and this room uses ${scenario.currency}.`);
+    startComparison(room, room.title);
+    setStatus("Compared with the saved room. The open room was not replaced.", true);
+  } catch (error) {
+    if (sequence === planFileSequence) setStatus(`Comparison failed: ${messageOf(error)}`);
+  }
+}
+
+function bindPurchaseLimits() {
+  for (const input of document.querySelectorAll("#purchase-limits [data-limit]")) {
+    // A number field reports unreadable text as empty, which would drop the limit.
+    input.addEventListener("input", () => setPurchaseLimit(input.dataset.limit, input.validity.badInput ? "unreadable" : input.value));
+  }
+  document.querySelector("#must-include-buyers").addEventListener("change", (event) => {
+    const list = event.currentTarget;
+    const ids = [...list.querySelectorAll("input:checked")].map((box) => box.value);
+    setPurchaseLimit("requiredBuyerIds", ids.length ? ids : "");
+  });
+  document.querySelector("#clear-limits").addEventListener("click", () => {
+    setPurchaseLimits({});
+    document.querySelector("#multi-merchant-title").focus();
+    setStatus("Purchase limits cleared. Undo restores them.", true);
+  });
+  document.querySelector("#keep-plan").addEventListener("click", () => {
+    if (invalidDraft) return setStatus("Correct invalid inputs before you keep this plan.");
+    startComparison(validateScenario(scenario), "Kept plan");
+    setStatus("Plan kept until this page closes. Change the room or its limits to see who is affected.", true);
+  });
+  document.querySelector("#compare-plan").addEventListener("click", () => document.querySelector("#compare-plan-file").click());
+  document.querySelector("#compare-plan-file").addEventListener("change", comparePlanFile);
+  document.querySelector("#stop-plan-comparison").addEventListener("click", () => {
+    planFileSequence++;
+    comparedRoom = null;
+    clearTimeout(comparisonTimer);
+    renderPlanComparison();
+    document.querySelector("#keep-plan").focus();
+    setStatus("Comparison closed.", true);
+  });
+}
 
 function renderMultiMerchantPlan(rawScenario) {
   const note = document.querySelector("#multi-merchant-note");
@@ -3327,12 +3550,21 @@ function renderMultiMerchantPlan(rawScenario) {
   const unservedRows = document.querySelector("#multi-merchant-unserved-rows");
   if (!note || !status || !compareRows || !assignmentRows || !unservedRows) return;
   const market = evaluateMarket(rawScenario);
-  const plan = planMultiMerchant(rawScenario);
+  const plan = planPurchases(rawScenario);
   const formatter = money(rawScenario.currency);
+  const infeasible = plan.status === "infeasible";
+  const limited = plan.limits ? " within your limits" : "";
   note.textContent = "Bounded exact plan on identical demand: maximum fulfilled units, then minimum landed cost, then fewest merchants, then deterministic order. This is a planning projection, not an order and not a fairness optimum.";
-  status.textContent = plan.optimal
-    ? `Optimal plan over ${plan.evaluatedNodes} searched assignments. Every used merchant meets its minimum order and capacity with tiers repriced from actual units.`
-    : `Room exceeds the ${plan.nodeBudget} assignment bound after ${plan.evaluatedNodes} searched assignments, so this is the best plan found, not a proven optimum. Narrow buyers or offers to finish the exact search.`;
+  status.textContent = infeasible
+    ? "No plan meets every purchase limit. Nothing is assigned until a limit changes."
+    : plan.optimal && plan.limits && !plan.fulfilledUnits
+      ? "These limits leave no room for any whole order, so the plan buys nothing."
+    : plan.optimal
+      ? `Optimal plan${limited}, proven over ${plan.evaluatedNodes} partial plans. Every used merchant meets its minimum order and capacity with tiers repriced from actual units.`
+      : `Best plan found${limited} after ${plan.evaluatedNodes} partial plans, not a proven optimum. Remove buyers or offers to finish the exact search.`;
+  // A printed one-pager can reach a merchant, so it leaves out any line about limits.
+  status.classList.toggle("print-private", Boolean(plan.limits));
+  renderPlanAdvice(plan, rawScenario);
   compareRows.replaceChildren();
   const winnerRow = document.createElement("tr");
   for (const value of ["Single-offer winner", market.winner ? String(market.winner.fulfilledUnits) : "None",
@@ -3342,7 +3574,8 @@ function renderMultiMerchantPlan(rawScenario) {
     winnerRow.append(cell);
   }
   const planRow = document.createElement("tr");
-  for (const value of ["Multi-merchant plan", String(plan.fulfilledUnits), formatter.format(plan.totalCost), String(plan.merchantCount)]) {
+  for (const value of ["Multi-merchant plan", infeasible ? "None" : String(plan.fulfilledUnits),
+    infeasible ? "None" : formatter.format(plan.totalCost), String(plan.merchantCount)]) {
     const cell = document.createElement("td");
     cell.textContent = value;
     planRow.append(cell);
@@ -3365,7 +3598,7 @@ function renderMultiMerchantPlan(rawScenario) {
     const row = document.createElement("tr");
     const cell = document.createElement("td");
     cell.colSpan = 7;
-    cell.textContent = "No merchant meets its minimum order on these whole orders.";
+    cell.textContent = infeasible ? "No plan meets every purchase limit." : "No merchant meets its minimum order on these whole orders.";
     row.append(cell);
     assignmentRows.append(row);
   }
@@ -3399,6 +3632,8 @@ function clearMultiMerchantPlan() {
     const body = document.querySelector(id);
     if (body) body.replaceChildren();
   }
+  const advice = document.querySelector("#plan-advice");
+  if (advice) advice.hidden = true;
 }
 
 function contingencyExperimentFromBuilder() {
