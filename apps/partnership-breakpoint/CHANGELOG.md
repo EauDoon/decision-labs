@@ -10,6 +10,7 @@
 
 ### Fixed
 
+- The tornado chart can be scrolled with the keyboard when it is wider than the window.
 - A menu near the right edge of the window opened partly off screen. Menus now move to stay inside the window at every width.
 - The case review questions sit in their own landmark, so screen reader users can jump to them.
 

@@ -11,6 +11,7 @@
 
 ### Fixed
 
+- The gate calendar table can be scrolled with the keyboard.
 - A baseline with a different horizon was stretched across the whole queue chart, so its hours did not line up with the current scenario. Both lines now share one hour axis.
 - The last hour label on the queue chart was cut off, and captions named 72 hours for every horizon.
 - The printed baseline comparison was cut off at the right edge.
