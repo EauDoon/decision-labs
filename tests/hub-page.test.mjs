@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 import { APPS } from '../scripts/apps.mjs';
+import { PREVIEWS, renderPage } from '../scripts/previews.mjs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
@@ -34,7 +35,9 @@ test('catalog presents four app entrypoints with jobs, samples, review prompts, 
     ['4', 'Weekend Gap', 'Follow synthetic AUD redemption demand from Friday to Monday and see how reserves and settlement windows change the queue when banking is closed.', 'apps/weekend-gap/standalone.html'],
   ]);
   assert.equal([...html.matchAll(/class="open"[^>]*>Open workbench<\/a>/g)].length, 4);
-  assert.equal([...html.matchAll(/class="how" href="#how-it-works">How it works<\/a>/g)].length, 4);
+  for (const { id, label } of APPS) {
+    assert.ok(html.includes(`<a class="how" href="https://github.com/EauDoon/decision-labs/blob/main/apps/${id}/MODEL.md">Read the model<span class="visually-hidden"> for ${label}</span></a>`), `${id} model link`);
+  }
   assert.match(html, /<strong>Balanced<\/strong>/);
   assert.match(html, /synthetic <strong>coffee<\/strong>/);
   assert.match(html, /<strong>Neighbourhood Plan<\/strong>/);
@@ -59,6 +62,44 @@ test('README keeps direct links to each source model document', () => {
   for (const { id } of APPS) {
     assert.match(readme, new RegExp(`\\]\\(apps/${id}\\/MODEL\\.md\\)`));
   }
+});
+
+test('each workbench README stays short, shows the tool and links its records', () => {
+  for (const { id, label } of APPS) {
+    const folder = new URL(`../apps/${id}/`, import.meta.url);
+    const text = readFileSync(new URL('README.md', folder), 'utf8');
+    const lines = text.split(/\r?\n/);
+    assert.equal(lines[0], `# ${label}`);
+    assert.ok(lines.length < 140, `${id} README: release history belongs in CHANGELOG.md`);
+    assert.ok(lines.every((line) => line.length < 900), `${id} README: split the long paragraph`);
+    assert.match(text, /^## Start here$/m);
+    assert.match(text, /^## Limits$/m);
+    // Every relative link and image in the README resolves inside the checkout.
+    for (const [, target] of text.matchAll(/\]\((?!https?:)([^)#]+)(?:#[^)]*)?\)/g)) {
+      assert.ok(existsSync(new URL(target, folder)), `${id} README links to missing ${target}`);
+    }
+  }
+});
+
+test('catalog previews are the current output of each model', () => {
+  assert.equal(renderPage(html), html, 'run npm run previews');
+  assert.deepEqual(Object.keys(PREVIEWS), ['hero', ...APPS.map(({ id }) => id)]);
+  // The numbers a reader sees, so a wrong field cannot pass as a fresh build.
+  const text = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  for (const shown of [
+    'the deal still earns 2,100 a month. Liquidity Partner drops below its profit floor.',
+    'Liquidity Partner 50, floor 100',
+    'Liquidity Partner 4.0%',
+    'Harbour Roasters 12, needs 8: unlocked',
+    'Coastline Supply 4, needs 14: locked',
+    'Original wording 68.9%',
+    'Cheapest passing package, change cost 5 76.4%',
+    'Queue peaks at A$1.05m, Mon 08:00',
+  ]) assert.ok(text.includes(shown), shown);
+});
+
+test('a preview page without its markers is refused', () => {
+  assert.throws(() => renderPage(html.replace('<!-- preview:hero -->', '')), /missing the hero preview markers/);
 });
 
 test('catalog leaves normal browser navigation keys alone', () => {

@@ -55,6 +55,6 @@ test("Monday late issuer open keeps the Normal Friday calendar with a one-hour l
 test("Monday late issuer open is available as a preset button and is not a live queue", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /data-preset="mondayLateIssuerOpen"/);
-  assert.match(html, /Monday late issuer open \(synthetic\)/);
+  assert.match(html, />Monday late issuer open<\/button>/);
   assert.doesNotMatch(html, /live queue/i);
 });

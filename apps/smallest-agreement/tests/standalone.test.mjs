@@ -123,7 +123,7 @@ test("standalone artifact is current, self-contained, and LF-normalized", async 
   assert.match(html, /id="find-agreement"/u);
   assert.match(html, /Side-by-side package/u);
   assert.match(html, /Lock recommended package/u);
-  assert.match(html, /Lock this option/u);
+  assert.match(html, /aria-label="\$\{clause\.lockedOptionId === option\.id \? "Unlock" : "Lock"\}/u);
   assert.match(html, /data-action="toggle-clause-lock"/u);
   assert.match(html, /id="clear-locks"/u);
   assert.match(html, /Clear all locks/u);
@@ -242,8 +242,8 @@ test("standalone artifact is current, self-contained, and LF-normalized", async 
   assert.match(html, /a one-line lock count, and the first locked clause option label as one line on the worksheet, plus a one-line below-floor group count, the first below-floor group label as one line, a one-line threshold-group count, the first veto group label as one line, a one-line veto-group count, the first non-veto group label as one line, and the last veto group label as one line/u);
   assert.match(html, /Discussion worksheet/u);
   assert.match(html, /Facilitator note \(optional\)/u);
-  assert.match(html, /Duplicate group/u);
-  assert.match(html, /Reset support to blank/u);
+  assert.match(html, /data-action="duplicate-group"/u);
+  assert.match(html, /data-action="reset-group-support"[^>]*>Clear scores</u);
   assert.match(html, /data-action="reset-group-support"/u);
   assert.match(html, /Duplicate clause/u);
   assert.match(html, /id="worksheet-button"/u);
@@ -375,7 +375,7 @@ test("standalone artifact is current, self-contained, and LF-normalized", async 
   assert.match(html, /id="file-compare-heading"/u);
   assert.match(html, /id="compare-files-button"/u);
   assert.match(html, /id="coach-again"/u);
-  assert.match(html, /Duplicate option/u);
+  assert.match(html, /data-action="duplicate-option"/u);
   assert.match(html, /Move up/u);
   assert.match(html, /id="weight-shares"/u);
   assert.match(html, /id="weight-renorm"/u);
@@ -436,7 +436,10 @@ async function savedWorkbench(storage, hash = "") {
       querySelector: element,
       createElement: (tag) => element(Symbol(tag)),
       querySelectorAll: () => [],
-      addEventListener: (name, callback) => documentEvents.set(name, callback),
+      addEventListener: (name, callback) => {
+        const earlier = documentEvents.get(name);
+        documentEvents.set(name, earlier ? (event) => { earlier(event); return callback(event); } : callback);
+      },
     },
     window: {
       devicePixelRatio: 1,
@@ -456,6 +459,7 @@ async function savedWorkbench(storage, hash = "") {
     message: () => element("#autosave-status").textContent,
     alert: () => element("#result-alert").textContent,
     summary: () => element("#result-summary").innerHTML,
+    approvalMeter: () => element("#approval-meter").innerHTML,
     clauses: () => element("#clauses-editor").innerHTML,
     clauseDensityClass: () => element("#clauses-editor").className || "",
     setDensity: (value) => {
@@ -5965,15 +5969,27 @@ test("keyboard l jumps to the first locked clause unless an input is active", as
   assert.equal(app.focused(), '[data-field="clause-lock"][data-clause-id="hours"]');
 });
 
-test("show workshop tour reopens the first-run coach after it was dismissed", async () => {
-  const storage = new Map([["smallest-agreement:coach:v1", "dismissed"]]);
+test("the workshop tour stays closed until it is requested, then closes on skip", async () => {
+  const html = await standaloneBytes();
+  assert.match(html, /<div id="coach-overlay" class="coach-overlay" hidden>/u);
+  const storage = new Map();
   const app = await savedWorkbench(storage);
-  assert.equal(app.coachHidden(), true);
+  assert.notEqual(app.coachHidden(), false);
   app.click("#coach-again");
   assert.equal(app.coachHidden(), false);
   app.click("#coach-skip");
   assert.equal(app.coachHidden(), true);
-  assert.equal(storage.get("smallest-agreement:coach:v1"), "dismissed");
+  assert.equal([...storage.keys()].some((key) => key.includes("coach")), false);
+});
+
+test("menus and filter panels start closed and the approval meter shows both packages", async () => {
+  const html = await standaloneBytes();
+  const body = html.slice(html.indexOf("<body>"), html.indexOf('<script type="module">'));
+  assert.doesNotMatch(body, /<details[^>]*\sopen[\s>]/u);
+  const app = await savedWorkbench(new Map());
+  assert.match(app.approvalMeter(), /Original/u);
+  assert.match(app.approvalMeter(), /Recommended/u);
+  assert.match(app.approvalMeter(), /Approval threshold: 68\.0%/u);
 });
 
 test("clause notes persist on the worksheet and can be undone without changing search inputs otherwise", async () => {
@@ -6022,6 +6038,7 @@ test("print facilitator pack keeps pin columns, notes, and veto highlights while
   app.edit("clause-note", "Ask about lighting.", { field: "clause-note", clauseId: "path" });
   assert.match(app.sideBySide(), /Facilitator note: Ask about lighting\./u);
   assert.match(app.ballot(), /Facilitator note: Ask about lighting\./u);
+  app.click("#coach-again");
   assert.equal(app.coachHidden(), false);
 });
 
@@ -6721,7 +6738,7 @@ test("duplicate group copies weight and support scores with a unique id and supp
   assert.equal(copy.name, `${source.name} (copy)`);
   assert.equal(copy.weight, source.weight);
   assert.equal(after.clauses[0].options[0].support[copy.id], before.clauses[0].options[0].support[source.id]);
-  assert.match(app.groups(), /Duplicate group/u);
+  assert.match(app.groups(), /data-action="duplicate-group"[^>]*>Duplicate</u);
   app.clickAction("duplicate-group", { groupId: source.id });
   const names = JSON.parse(storage.get("smallest-agreement:proposal:v1")).groups.map((group) => group.name);
   assert.equal(names.includes(`${source.name} (copy)`), true);
@@ -10530,7 +10547,7 @@ test("clause cards can lock or unlock one option without applying a whole packag
   app.setTitle("Workshop draft for clause lock toggles");
   app.clickAction("toggle-clause-lock", { clauseId: "hours", optionId: "hours-pilot" });
   assert.equal(JSON.parse(storage.get("smallest-agreement:proposal:v1")).clauses.find((clause) => clause.id === "hours").lockedOptionId, "hours-pilot");
-  assert.match(app.clauses(), /Unlock option/u);
+  assert.match(app.clauses(), />Unlock<\/button>/u);
   assert.match(app.message(), /Locked that clause to the selected option/u);
   app.clickAction("toggle-clause-lock", { clauseId: "hours", optionId: "hours-pilot" });
   assert.equal(JSON.parse(storage.get("smallest-agreement:proposal:v1")).clauses.find((clause) => clause.id === "hours").lockedOptionId, undefined);
@@ -12726,9 +12743,9 @@ test("a downside margin is editable, changes the search and shows in the readout
   assert.match(app.groups(), /data-field="group-uncertainty" data-group-id="g"[^>]*value="15"/u);
   assert.match(app.summary(), /Total change cost<\/span><strong>2\.04</u);
   assert.match(app.node("#robustness-result").textContent, /88\.8% as entered and 75\.0% after the declared downside margins\..*up to 5 points beyond those margins/u);
-  app.edit("group-uncertainty", 0);
+  app.edit("group", 0, { field: "group-uncertainty" });
   assert.match(app.alert(), /original proposal crosses the threshold/u);
-  app.edit("group-uncertainty", 101);
+  app.edit("group", 101, { field: "group-uncertainty" });
   assert.match(app.alert(), /supportUncertainty must be from 0 to 100/u);
   assert.equal(app.node("#tradeoff-results").hidden, true);
   assert.equal(app.disabled("#recommendation-copy"), true);
@@ -12737,7 +12754,7 @@ test("a downside margin is editable, changes the search and shows in the readout
 test("the readout names the lowest passing cost when only the budget blocks", async () => {
   const app = await savedWorkbench(new Map([["smallest-agreement:proposal:v1", JSON.stringify(guardedDraft({ maxChangeCost: 1 }))]]));
   assert.match(app.alert(), /lowest passing cost with every other requirement unchanged is 2\.04, over the budget of 1\.0/u);
-  app.edit("group-uncertainty", 90);
+  app.edit("group", 90, { field: "group-uncertainty" });
   assert.match(app.alert(), /larger budget alone does not help/u);
 });
 
@@ -12771,7 +12788,7 @@ test("trade-offs wait for the button when the search is large", async () => {
   app.click("#tradeoff-run");
   assert.equal(app.node("#tradeoff-results").hidden, false);
   assert.match(app.node("#tradeoff-summary").textContent, /7,776 of 7,776 combinations/u);
-  app.edit("group-weight", 2);
+  app.edit("group", 2, { field: "group-weight" });
   assert.equal(app.node("#tradeoff-results").hidden, true);
 });
 

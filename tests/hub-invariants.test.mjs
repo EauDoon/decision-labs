@@ -35,10 +35,12 @@ test('catalog IDs are unique and all local hrefs stay in the intended surface', 
   const hrefs = [...html.matchAll(/\bhref="([^"]+)"/g)].map(([, href]) => href);
   const repositoryCaseStudy = 'https://github.com/EauDoon/decision-labs/blob/main/docs/CASE_STUDY.md';
   const repositoryReadme = 'https://github.com/EauDoon/decision-labs/blob/main/README.md';
-  const repositoryDocs = new Set([repositoryCaseStudy, repositoryReadme]);
+  const repositoryModels = APP_ROUTES.map((route) => `https://github.com/EauDoon/decision-labs/blob/main/${route.replace('standalone.html', 'MODEL.md')}`);
+  const repositoryDocs = new Set([repositoryCaseStudy, repositoryReadme, ...repositoryModels]);
   const localRoutes = new Set([...APP_ROUTES, 'architecture.html']);
   assert.equal(hrefs.filter((href) => href === repositoryCaseStudy).length, 2);
   assert.equal(hrefs.filter((href) => href === repositoryReadme).length, 1);
+  for (const model of repositoryModels) assert.equal(hrefs.filter((href) => href === model).length, 1, model);
   for (const href of hrefs) {
     if (href.startsWith('#')) continue;
     if (repositoryDocs.has(href)) continue;

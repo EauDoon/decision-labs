@@ -41,6 +41,6 @@ test("Saturday market burst preset is a synthetic Saturday redemption burst on t
 test("Saturday market burst is available as a preset button", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /data-preset="saturdayMarketBurst"/);
-  assert.match(html, /Saturday market burst \(synthetic\)/);
+  assert.match(html, />Saturday market burst<\/button>/);
   assert.match(html, /value="saturdayBurst"/);
 });

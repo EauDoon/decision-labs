@@ -19,7 +19,7 @@ class Element {
   contains() { return false; }
   setAttribute(name, value) { this.attributes[name] = value; }
   getBoundingClientRect() { return { width: 900, height: 300 }; }
-  getContext() { return new Proxy({}, { get: (target, key) => target[key] ?? (() => {}), set: (target, key, value) => (target[key] = value, true) }); }
+  getContext() { return new Proxy({ measureText: (text) => ({ width: String(text).length * 7 }), createLinearGradient: () => ({ addColorStop() {} }) }, { get: (target, key) => target[key] ?? (() => {}), set: (target, key, value) => (target[key] = value, true) }); }
 }
 
 async function boot(storage = new Map(), { blockedStorage = false, hash = "", reduced = false, canvasAvailable = true } = {}) {
@@ -41,7 +41,11 @@ async function boot(storage = new Map(), { blockedStorage = false, hash = "", re
     handlers: {},
     querySelector(selector) { const node = nodes.get(selector.slice(1)); assert.ok(node, `Missing markup for ${selector}`); return node; },
     getElementById(id) { return this.querySelector("#" + id); },
-    querySelectorAll(selector) { assert.equal(selector, "[data-preset]"); return presets; },
+    querySelectorAll(selector) {
+      if (/^details\b|^\[data-opened-for-print\]/.test(selector)) return [];
+      assert.equal(selector, "[data-preset]");
+      return presets;
+    },
     createElement() { return new Element(); },
     createDocumentFragment() { const node = new Element(); node.fragment = true; return node; },
     addEventListener(type, handler) { (this.handlers[type] ||= []).push(handler); },

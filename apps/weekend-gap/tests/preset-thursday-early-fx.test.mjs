@@ -147,7 +147,7 @@ test("older scenario JSON without thursdayEarlyFxOpen keeps Thursday morning on 
 test("Thursday early FX open is available as a preset button and is not an FX feed", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /data-preset="thursdayEarlyFxOpen"/);
-  assert.match(html, /Thursday early FX open \(synthetic\)/);
+  assert.match(html, />Thursday early FX open<\/button>/);
   assert.match(html, /id="thursdayEarlyFxOpen"/);
   assert.match(html, /Keep Thursday FX open 08:00 to 10:00/);
   assert.match(html, /not an FX feed/i);

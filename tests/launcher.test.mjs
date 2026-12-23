@@ -66,7 +66,7 @@ test('launcher serves the catalog and four standalone workbenches with security 
   const page = await call(server, '/');
   assert.equal(page.status, 200);
   assert.match(page.body, /Decision Labs/);
-  assert.match(page.body, /The workbenches/);
+  assert.match(page.body, /Pick the question you need to answer/);
   assert.equal([...page.body.matchAll(/class="open" href="apps\//g)].length, 4);
   assert.match(page.body, /Trust and limits/);
   const architecture = await call(server, '/architecture.html');

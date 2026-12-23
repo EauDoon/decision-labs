@@ -27,5 +27,5 @@ test("long-weekend Friday start preset is synthetic and distinct from Normal Fri
 test("long-weekend Friday start is available as a preset button", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /data-preset="longWeekendFridayStart"/);
-  assert.match(html, /Long-weekend Friday start \(synthetic\)/);
+  assert.match(html, />Long-weekend Friday start<\/button>/);
 });

@@ -348,7 +348,7 @@ test("Sunday brunch FX open is available as a preset button and is not an FX fee
   const sundayLunchPreset = html.indexOf('data-preset="sundayLunchFxOpen"');
   assert.ok(sundayBreakfastPreset !== -1 && sundayBrunchPreset > sundayBreakfastPreset);
   assert.ok(sundayLunchPreset > sundayBrunchPreset);
-  assert.match(html, /Sunday brunch FX open \(synthetic\)/);
+  assert.match(html, />Sunday brunch FX open<\/button>/);
   assert.match(html, /id="sundayBrunchFxOpen"/);
   assert.match(html, /Keep Sunday FX open 09:00 to 11:00/);
   assert.match(html, /Keep Sunday FX open 10:00 to 12:00/);
