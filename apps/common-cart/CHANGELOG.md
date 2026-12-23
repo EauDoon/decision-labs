@@ -11,6 +11,7 @@
 
 ### Fixed
 
+- Tables that scroll sideways can be reached and scrolled with the keyboard, and each has a name for screen readers.
 - The printed one-pager included the names of unserved buyers from the multi-merchant plan. That list is now left out of print with the other private rows.
 
 ## 1.11.20 - 2026-12-12

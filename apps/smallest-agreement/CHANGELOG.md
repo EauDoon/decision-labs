@@ -15,6 +15,7 @@
 
 ### Fixed
 
+- Tables that scroll sideways can be reached and scrolled with the keyboard, and each has a name for screen readers.
 - The support by group table and the file comparison inputs made the page scroll sideways at 320px.
 
 ## 1.8.0 - 2026-12-11

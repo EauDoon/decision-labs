@@ -150,7 +150,16 @@ async function axePass() {
     const result = await page.evaluate(() => globalThis.axe.run(document, { resultTypes: ['violations'] }));
     const found = result.violations.flatMap(violation => violation.nodes.map(node => `${violation.id} (${violation.impact}): ${node.target.join(' ')}`));
     assert.deepEqual(found, [], `${path}: axe violations`);
-    console.log(`PASS axe ${path}: 0 violations (axe-core ${result.testEngine.version})`);
+    // Again on a phone with every panel open, where wide tables must scroll.
+    await page.setViewportSize({ width: 390, height: 844 });
+    const opened = await page.evaluate(() => {
+      for (const panel of document.querySelectorAll('details:not(.menu)')) panel.open = true;
+      for (const panel of document.querySelectorAll('[role="tabpanel"][hidden]')) panel.hidden = false;
+      return globalThis.axe.run(document, { resultTypes: ['violations'] });
+    });
+    const foundOpen = opened.violations.flatMap(violation => violation.nodes.map(node => `${violation.id} (${violation.impact}): ${node.target.join(' ')}`));
+    assert.deepEqual(foundOpen, [], `${path}: axe violations at 390px with panels open`);
+    console.log(`PASS axe ${path}: 0 violations at 1280px, and at 390px with panels open (axe-core ${result.testEngine.version})`);
     await context.close();
   }
 }
