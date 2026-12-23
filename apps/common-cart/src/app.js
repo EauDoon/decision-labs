@@ -2158,6 +2158,7 @@ function refresh() {
   } catch (error) {
     invalidDraft = true;
     document.querySelector("#save-state").textContent = "Invalid draft, not autosaved. Undo restores the last valid room.";
+    markScrollRegion(document.querySelector("#comparison-summary"));
     document.querySelector("#comparison-summary").textContent = "Correct invalid inputs to compare this room.";
     updateHistoryButtons();
     clearTimeout(saveTimer);
@@ -2216,10 +2217,21 @@ function refresh() {
   }
 }
 
+// A wide table scrolls sideways on its own, so the keyboard must reach it.
+function markScrollRegion(node, label = "") {
+  if (!label) {
+    for (const name of ["tabindex", "role", "aria-label"]) node.removeAttribute(name);
+    return;
+  }
+  node.tabIndex = 0;
+  node.setAttribute("role", "region");
+  node.setAttribute("aria-label", label);
+}
+
 function renderComparison() {
   const summary = document.querySelector("#comparison-summary");
   document.querySelector("#clear-baseline").disabled = !baseline;
-  if (!baseline) { summary.textContent = "Pin this room, then change constraints or load another snapshot to compare winners, participation, and cost. Baselines last until this page closes."; return; }
+  if (!baseline) { markScrollRegion(summary); summary.textContent = "Pin this room, then change constraints or load another snapshot to compare winners, participation, and cost. Baselines last until this page closes."; return; }
   const comparison = compareScenarios(baseline, scenario);
   const { baseline: before, current: after } = comparison;
   const rows = [
@@ -2245,6 +2257,7 @@ function renderComparison() {
   note.textContent = `${comparison.sameDemand ? "Buyer demand is unchanged." : "Buyer demand changed; cost differences are not like-for-like savings."} ${comparison.currencyWarning ?? "Totals may cover different allocated orders."}`;
   if (comparison.currencyWarning) note.className = "status-short";
   summary.replaceChildren(table, note);
+  markScrollRegion(summary, "Pinned room comparison");
 }
 
 function renderThreeRoomComparison(comparison) {
@@ -2288,6 +2301,7 @@ function renderThreeRoomComparison(comparison) {
   }
   table.append(body);
   host.replaceChildren(table);
+  markScrollRegion(host, "Three room comparison");
 }
 
 function addDuplicateAction(row, kind, entry) {

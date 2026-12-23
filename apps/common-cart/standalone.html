@@ -770,7 +770,7 @@ footer {
                 <h2>What the room can choose</h2>
               </div>
             </div>
-            <div class="table-shell compact">
+            <div class="table-shell compact" tabindex="0" role="region" aria-label="Ranked offer outcomes">
               <table>
                 <caption class="sr-only">Ranked offer outcomes</caption>
                 <thead><tr><th scope="col">Offer</th><th scope="col">Status</th><th scope="col">Units</th><th scope="col">Item price</th><th scope="col">Landed / unit</th><th scope="col">Base-price discount</th><th scope="col">Headroom</th><th scope="col">Included locally</th></tr></thead>
@@ -945,7 +945,7 @@ footer {
             </div>
           </div>
           <p class="canvas-note">Organizer counts of who accepts each variant. Labels, IDs, budgets, and allocations stay out. Merchant views still show counts only.</p>
-          <div class="table-shell compact">
+          <div class="table-shell compact" tabindex="0" role="region" aria-label="Buyer counts by accepted variant">
             <table>
               <caption class="sr-only">Buyer counts by accepted variant</caption>
               <thead><tr><th scope="col">Variant</th><th scope="col">Buyers</th><th scope="col">Units</th></tr></thead>
@@ -973,7 +973,7 @@ footer {
               <select id="offer-inspector"></select>
             </label>
           </div>
-          <div class="table-shell compact print-private">
+          <div class="table-shell compact print-private" tabindex="0" role="region" aria-label="Buyer outcomes for the inspected offer">
             <table>
               <caption class="sr-only">Buyer outcomes for the inspected offer</caption>
               <thead><tr><th scope="col">Private label</th><th scope="col">Quantity</th><th scope="col">Outcome</th><th scope="col">Explanation</th><th scope="col">Items</th><th scope="col">Shipping</th><th scope="col">Total</th><th scope="col">Landed / unit</th><th scope="col">Against item ceiling</th></tr></thead>
@@ -981,7 +981,7 @@ footer {
             </table>
           </div>
           <h4 class="print-chrome">Why excluded, grouped</h4>
-          <div class="table-shell compact print-private">
+          <div class="table-shell compact print-private" tabindex="0" role="region" aria-label="Exclusion counts by reason">
             <table>
               <caption class="sr-only">Exclusion counts by reason for the inspected offer</caption>
               <thead><tr><th scope="col">Reason</th><th scope="col">Buyers</th><th scope="col">What this means</th></tr></thead>
@@ -1007,7 +1007,7 @@ footer {
           <div id="next-tier-summary" class="residual-summary"></div>
           <p id="next-tier-buyers" class="canvas-note"></p>
           <h4>Price-band feasibility</h4>
-          <div class="table-shell compact">
+          <div class="table-shell compact" tabindex="0" role="region" aria-label="Price-band feasibility">
             <table>
               <caption>Each tier must qualify at its own allocated quantity, not the total interested demand.</caption>
               <thead><tr><th scope="col">Band</th><th scope="col">Allocated-unit range</th><th scope="col">Item price</th><th scope="col">Compatible demand</th><th scope="col">Whole units fitting band</th><th scope="col">Result</th></tr></thead>
@@ -1025,21 +1025,21 @@ footer {
             <p id="residual-note" class="canvas-note"></p>
             <div id="residual-summary" class="residual-summary"></div>
             <p id="leftover-headroom" class="canvas-note leftover-headroom" tabindex="-1">Unspent item headroom after winner: none yet</p>
-            <div id="leftover-print-overlap" class="table-shell compact print-leftover-keep">
+            <div id="leftover-print-overlap" class="table-shell compact print-leftover-keep" tabindex="0" role="region" aria-label="Merchant-safe variant overlap counts">
               <table>
                 <caption>Merchant-safe variant overlap counts. Buyer counts only. Labels, IDs, budgets, and allocations are omitted.</caption>
                 <thead><tr><th scope="col">Variant</th><th scope="col">Offers</th><th scope="col">Buyers</th><th scope="col">Units</th></tr></thead>
                 <tbody id="leftover-print-overlap-rows"></tbody>
               </table>
             </div>
-            <div id="leftover-coverage" class="table-shell compact print-leftover-keep">
+            <div id="leftover-coverage" class="table-shell compact print-leftover-keep" tabindex="0" role="region" aria-label="Organizer leftover coverage">
               <table>
                 <caption>Organizer leftover coverage. Buyer counts and units after the winner, including leftover fill and tertiary fill. Merchant labels only. This table is organizer-private.</caption>
                 <thead><tr><th scope="col">Stage</th><th scope="col">Merchant</th><th scope="col">Buyers</th><th scope="col">Units</th></tr></thead>
                 <tbody id="leftover-coverage-rows"></tbody>
               </table>
             </div>
-            <div id="leftover-buyer-list" class="table-shell compact print-private">
+            <div id="leftover-buyer-list" class="table-shell compact print-private" tabindex="0" role="region" aria-label="Organizer leftover buyers">
               <table>
                 <caption>Organizer leftover buyers after the winner. Private labels. This list is organizer-private and is not a merchant export.</caption>
                 <thead><tr><th scope="col">Private label</th><th scope="col">Units</th><th scope="col">Coverage</th></tr></thead>
@@ -1110,21 +1110,21 @@ footer {
             </div>
             <p id="multi-merchant-note" class="canvas-note"></p>
             <p id="multi-merchant-status" class="canvas-note" role="status"></p>
-            <div id="multi-merchant-compare" class="table-shell compact print-keep">
+            <div id="multi-merchant-compare" class="table-shell compact print-keep" tabindex="0" role="region" aria-label="Single offer against the multi-merchant plan">
               <table>
                 <caption>Single-offer winner against the bounded multi-merchant plan on identical demand.</caption>
                 <thead><tr><th scope="col">Approach</th><th scope="col">Fulfilled units</th><th scope="col">Landed total</th><th scope="col">Merchants used</th></tr></thead>
                 <tbody id="multi-merchant-compare-rows"></tbody>
               </table>
             </div>
-            <div id="multi-merchant-assignments" class="table-shell compact print-private">
+            <div id="multi-merchant-assignments" class="table-shell compact print-private" tabindex="0" role="region" aria-label="Organizer order assignments">
               <table>
                 <caption>Organizer order assignments. Private labels. This table is organizer-private and is not a merchant export.</caption>
                 <thead><tr><th scope="col">Merchant</th><th scope="col">Offer</th><th scope="col">Buyers</th><th scope="col">Units</th><th scope="col">Unit price</th><th scope="col">Shipping</th><th scope="col">Order total</th></tr></thead>
                 <tbody id="multi-merchant-assignment-rows"></tbody>
               </table>
             </div>
-            <div id="multi-merchant-unserved" class="table-shell compact print-private">
+            <div id="multi-merchant-unserved" class="table-shell compact print-private" tabindex="0" role="region" aria-label="Unmet demand with reasons">
               <table>
                 <caption>Unmet demand with the reason each order stays uncovered.</caption>
                 <thead><tr><th scope="col">Private label</th><th scope="col">Units</th><th scope="col">Why uncovered</th></tr></thead>
@@ -1165,14 +1165,14 @@ footer {
               <button id="run-standard-contingencies" type="button">Withdraw each planned merchant</button>
             </div>
             <p id="contingency-status" class="canvas-note" role="status"></p>
-            <div id="contingency-results" class="table-shell compact print-keep" hidden>
+            <div id="contingency-results" class="table-shell compact print-keep" tabindex="0" role="region" aria-label="Contingency experiments table" hidden>
               <table>
                 <caption>Contingency experiments against identical demand.</caption>
                 <thead><tr><th scope="col">Experiment</th><th scope="col">Baseline units</th><th scope="col">Contingency units</th><th scope="col">Lost units</th><th scope="col">Newly feasible</th><th scope="col">Cost delta</th></tr></thead>
                 <tbody id="contingency-result-rows"></tbody>
               </table>
             </div>
-            <div id="contingency-orders" class="table-shell compact print-private" hidden>
+            <div id="contingency-orders" class="table-shell compact print-private" tabindex="0" role="region" aria-label="Organizer order movements table" hidden>
               <table>
                 <caption>Organizer order movements. Private labels. This table is organizer-private and is not a merchant export.</caption>
                 <thead><tr><th scope="col">Experiment</th><th scope="col">Lost orders</th><th scope="col">Newly feasible orders</th></tr></thead>
@@ -1293,7 +1293,7 @@ footer {
           <p>Optional, up to eight tiers per offer. Each minimum must increase and fit capacity. Each price must decrease. A qualifying tier prices all included units at that price. The original price remains the base band.</p>
           <div id="tier-editors" class="tier-editors"></div>
         </section>
-        <div class="table-shell print-keep">
+        <div class="table-shell print-keep" tabindex="0" role="region" aria-label="Aggregate offer outcomes">
           <table>
             <caption>Aggregate offer outcomes, no buyer labels, IDs, or individual allocations. Next-tier gap uses unit counts only.</caption>
             <thead><tr><th scope="col">Merchant</th><th scope="col">Status</th><th scope="col">Units</th><th scope="col">Buyers</th><th scope="col">Item price</th><th scope="col">Landed total</th><th scope="col">Next-tier gap</th></tr></thead>
@@ -1313,7 +1313,7 @@ footer {
             <div id="variant-overlap-region" tabindex="-1" aria-labelledby="variant-overlap-heading">
             <h5 id="variant-overlap-heading" class="sr-only">Variant overlap counts</h5>
             <p id="variant-overlap-note" class="canvas-note"></p>
-            <div class="table-shell compact">
+            <div class="table-shell compact" tabindex="0" role="region" aria-label="Offered variant overlap">
               <table>
                 <caption>Buyer counts whose accepted variants include each offered variant. Cells are pairwise overlaps. Labels, IDs, budgets, and allocations are omitted.</caption>
                 <thead id="variant-overlap-head"></thead>
@@ -1352,7 +1352,7 @@ footer {
           </label>
           <button id="compare-offer-identity" type="button">Compare rooms by offer id</button>
           <p>Merchant-facing counts only. Matching offer ids are compared. Missing ids are listed and are not filled with zeros. The open room stays in place.</p>
-          <pre id="offer-identity-compare" class="compare-pre" hidden></pre>
+          <pre id="offer-identity-compare" class="compare-pre" tabindex="0" role="region" aria-label="Offer identity comparison" hidden></pre>
         </div>
           </div>
         </details>
@@ -7742,6 +7742,7 @@ function refresh() {
   } catch (error) {
     invalidDraft = true;
     document.querySelector("#save-state").textContent = "Invalid draft, not autosaved. Undo restores the last valid room.";
+    markScrollRegion(document.querySelector("#comparison-summary"));
     document.querySelector("#comparison-summary").textContent = "Correct invalid inputs to compare this room.";
     updateHistoryButtons();
     clearTimeout(saveTimer);
@@ -7800,10 +7801,21 @@ function refresh() {
   }
 }
 
+// A wide table scrolls sideways on its own, so the keyboard must reach it.
+function markScrollRegion(node, label = "") {
+  if (!label) {
+    for (const name of ["tabindex", "role", "aria-label"]) node.removeAttribute(name);
+    return;
+  }
+  node.tabIndex = 0;
+  node.setAttribute("role", "region");
+  node.setAttribute("aria-label", label);
+}
+
 function renderComparison() {
   const summary = document.querySelector("#comparison-summary");
   document.querySelector("#clear-baseline").disabled = !baseline;
-  if (!baseline) { summary.textContent = "Pin this room, then change constraints or load another snapshot to compare winners, participation, and cost. Baselines last until this page closes."; return; }
+  if (!baseline) { markScrollRegion(summary); summary.textContent = "Pin this room, then change constraints or load another snapshot to compare winners, participation, and cost. Baselines last until this page closes."; return; }
   const comparison = compareScenarios(baseline, scenario);
   const { baseline: before, current: after } = comparison;
   const rows = [
@@ -7829,6 +7841,7 @@ function renderComparison() {
   note.textContent = `${comparison.sameDemand ? "Buyer demand is unchanged." : "Buyer demand changed; cost differences are not like-for-like savings."} ${comparison.currencyWarning ?? "Totals may cover different allocated orders."}`;
   if (comparison.currencyWarning) note.className = "status-short";
   summary.replaceChildren(table, note);
+  markScrollRegion(summary, "Pinned room comparison");
 }
 
 function renderThreeRoomComparison(comparison) {
@@ -7872,6 +7885,7 @@ function renderThreeRoomComparison(comparison) {
   }
   table.append(body);
   host.replaceChildren(table);
+  markScrollRegion(host, "Three room comparison");
 }
 
 function addDuplicateAction(row, kind, entry) {
