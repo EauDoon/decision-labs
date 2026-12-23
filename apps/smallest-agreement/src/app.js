@@ -2947,6 +2947,7 @@ function renderGroups(vetoBlocks = new Set()) {
     return;
   }
   $("#weight-shares").innerHTML = `<p class="field-note">Each share is that group's weight divided by the total (${total}). Shares are mixing weights in the approval formula, not voting rights.</p><div class="options-table-wrap"><table class="coalition-table"><thead><tr><th scope="col">Group</th><th scope="col">Weight</th><th scope="col">Share of total</th></tr></thead><tbody>${state.proposal.groups.map((group) => `<tr><th scope="row">${escapeHtml(group.name)}</th><td>${group.weight}</td><td>${Number.isFinite(group.weight) && group.weight > 0 ? `${((group.weight / total) * 100).toFixed(1)}%` : "Invalid"}</td></tr>`).join("")}</tbody></table></div>`;
+  updateActiveCounts();
 }
 
 function renderRelationships() {
@@ -3094,6 +3095,7 @@ function renderClauses() {
       </table></div>
       <button class="text-button add-alternative" type="button" data-action="add-option" data-clause-id="${escapeHtml(clause.id)}" ${clause.options.length >= MAX_OPTIONS_PER_CLAUSE ? "disabled" : ""}>Add alternative</button>
     </article>`).join("");
+  updateActiveCounts();
 }
 
 function renderBallot(vetoBlocks = blockingVetoIds(currentResult())) {
@@ -5637,6 +5639,21 @@ function updateActiveCounts() {
   }
 }
 
+// A dialog hands focus back to the control that opened it, or to that
+// control's menu when the menu has closed since.
+let dialogOpener = null;
+
+function rememberOpener() {
+  dialogOpener ??= document.activeElement;
+}
+
+function restoreOpener() {
+  const opener = dialogOpener;
+  dialogOpener = null;
+  const menu = opener?.closest?.("details.menu:not([open])");
+  (menu?.querySelector("summary") ?? opener)?.focus?.();
+}
+
 function wireDisclosures() {
   document.addEventListener("click", (event) => {
     const menu = event.target.closest?.("details.menu");
@@ -5687,10 +5704,12 @@ function setCoachHighlight(selector) {
 }
 
 function dismissCoach() {
+  const wasOpen = coachOpen;
   coachOpen = false;
   const overlay = $("#coach-overlay");
   if (overlay) overlay.hidden = true;
   setCoachHighlight("");
+  if (wasOpen) restoreOpener();
 }
 
 function showCoachStep() {
@@ -5700,6 +5719,7 @@ function showCoachStep() {
   $("#coach-step").textContent = `Step ${coachIndex + 1} of ${coachSteps.length}`;
   $("#coach-next").textContent = coachIndex === coachSteps.length - 1 ? "Done" : "Next";
   setCoachHighlight(step.highlight);
+  rememberOpener();
   const overlay = $("#coach-overlay");
   overlay.hidden = false;
   coachOpen = true;
@@ -5725,10 +5745,13 @@ function typingInField(target) {
   return tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || target?.isContentEditable === true;
 }
 function setShortcutOpen(open) {
+  const wasOpen = shortcutOpen;
+  if (open) rememberOpener();
   shortcutOpen = open;
   const overlay = $("#shortcut-overlay");
   if (overlay) overlay.hidden = !open;
   if (open) focusNode($("#shortcut-close"));
+  else if (wasOpen) restoreOpener();
 }
 function jumpToLocks() {
   const firstLocked = state.proposal.clauses.find((clause) => clause.lockedOptionId !== undefined);

@@ -363,6 +363,17 @@ function keepMenuInside(menu) {
   if (right > edge) body.style.translate = `${Math.max(edge - right, 8 - left)}px 0`;
 }
 
+// A control inside a closed panel or menu cannot take focus, so open it first.
+function focusNode(node, options) {
+  for (let owner = node?.closest?.('details'); owner; owner = owner.parentElement?.closest?.('details')) owner.open = true;
+  node?.focus?.(options);
+}
+
+function jumpTo(node) {
+  focusNode(node, { preventScroll: false });
+  node?.scrollIntoView?.({ block: 'start' });
+}
+
 function focusOrMenu(node) {
   const owner = node?.closest?.('details.menu');
   if (owner && !owner.open) owner.querySelector('summary')?.focus({ preventScroll: true });
@@ -1959,6 +1970,8 @@ function attachEvents() {
     const inside = event.target?.closest?.('details.menu');
     const acted = event.target?.closest?.('.menu-panel button');
     closeMenus(acted ? null : inside);
+    // Keep the keyboard position when the pressed command closes its own menu.
+    if (acted && !coachVisible && !helpOpen && inside.contains?.(document.activeElement)) inside.querySelector('summary')?.focus();
   });
   // Closed disclosures would leave their tables out of a printed report.
   window.addEventListener?.('beforeprint', () => {
@@ -2106,7 +2119,7 @@ function attachEvents() {
       render();
       return;
     }
-    if (action === 'inspect-stress') { stressPreviewId = button.dataset.scenarioId; render(); document.querySelector('#stress-preview-title')?.focus(); return; }
+    if (action === 'inspect-stress') { stressPreviewId = button.dataset.scenarioId; render(); focusNode(document.querySelector('#stress-preview-title')); return; }
     if (action === 'close-stress-preview') { stressPreviewId = ''; render(); return; }
     if (action === 'solve-share-hold') { previewShareHold(button.dataset.participantId); return; }
     if (action === 'apply-share-hold') { applyShareHold(); return; }
@@ -2594,17 +2607,17 @@ function attachEvents() {
       render();
       return;
     }
-    if (action === 'compare-case') { comparisonId = button.dataset.caseId; render(); document.querySelector('#comparison-title')?.focus(); return; }
+    if (action === 'compare-case') { comparisonId = button.dataset.caseId; render(); focusNode(document.querySelector('#comparison-title')); return; }
     if (action === 'pin-first') {
       pinFirstId = pinFirstId === button.dataset.caseId ? '' : button.dataset.caseId;
       render();
-      document.querySelector('#three-compare-title')?.focus();
+      focusNode(document.querySelector('#three-compare-title'));
       return;
     }
     if (action === 'pin-second') {
       pinSecondId = pinSecondId === button.dataset.caseId ? '' : button.dataset.caseId;
       render();
-      document.querySelector('#three-compare-title')?.focus();
+      focusNode(document.querySelector('#three-compare-title'));
       return;
     }
     if (action === 'clear-three-compare') { pinFirstId = ''; pinSecondId = ''; render(); return; }
@@ -2869,7 +2882,7 @@ function importCompareFile(file) {
       if (!validation.valid) throw new ValidationError(validation.errors);
       importedCompare = { config: withStress(candidate), name: typeof file.name === 'string' && file.name.trim() ? file.name.trim().slice(0, 80) : 'Imported JSON' };
       render();
-      document.querySelector('#imported-compare-title')?.focus();
+      focusNode(document.querySelector('#imported-compare-title'));
       setNotice('Imported JSON compared with the current draft. The current case is unchanged. Different identifiers are labeled, not filled with zeros.');
     } catch (error) {
       if (error instanceof ValidationError) {
@@ -3044,56 +3057,46 @@ function handleShortcut(event) {
   }
   if (key === 's') {
     const target = document.querySelector('#share-hold-title') ?? document.querySelector('#share-hold-jump');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (key === 'c') {
     const target = document.querySelector('#imported-compare-title')
       ?? document.querySelector('#comparison-title')
       ?? document.querySelector('#three-compare-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (key === 'p') printOnePager();
   if (key === 'f') {
     const target = document.querySelector('#first-breakpoint-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (key === 'w') {
     const target = document.querySelector('#waterfall-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (key === 'l') {
     const target = document.querySelector('#participant-ledger-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (key === 'b') {
     const target = document.querySelector('#viability-heading');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (key === 't') {
     const target = document.querySelector('#tornado-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (key === 'd') {
     const target = document.querySelector('#deal-inputs-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (key === 'k') {
     const target = document.querySelector('#compound-title') ?? document.querySelector('#inspect-cases-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (key === 'h') {
     const target = document.querySelector('#least-headroom-participant') ?? document.querySelector('#participant-inputs-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (key === 'a') {
     const add = document.querySelector('#add-participant');
@@ -3107,38 +3110,32 @@ function handleShortcut(event) {
   }
   if (key === 'v') {
     const target = document.querySelector('#viability-card') ?? document.querySelector('#viability-heading');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (key === 'i') {
     const target = document.querySelector('#inspect-cases-title')
       ?? document.querySelector('#imported-compare-title')
       ?? document.querySelector('#comparison-title')
       ?? document.querySelector('#three-compare-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (key === 'o') {
     const target = document.querySelector('#operating-region-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (key === 'j') copyCapacityUtilization();
   if (key === 'q') {
     const target = document.querySelector('#equal-split') ?? document.querySelector('#normalize-shares');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (key === 'x') {
     const target = document.querySelector('#over-capacity-participant') ?? document.querySelector('#participant-inputs-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (key === 'y') copyDealNotesLine();
   if (key === 'z') {
     const target = document.querySelector('#copy-deal-title') ?? document.querySelector('#deal-inputs-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (event.key === ',') copyFirstBreakpointLabel();
   if (event.key === ';') copyLeastHeadroomLabel();
@@ -3156,159 +3153,133 @@ function handleShortcut(event) {
   if (event.key === '4') copyLastUnboundedRemaining();
   if (event.key === '.') {
     const target = document.querySelector('#copy-first-breakpoint-label') ?? document.querySelector('#first-breakpoint-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (event.key === '<') {
     const target = document.querySelector('#copy-first-breakpoint-remaining') ?? document.querySelector('#first-breakpoint-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (event.key === '>') {
     const target = document.querySelector('[data-action="hide-spare-capacity-participants"]')
       ?? document.querySelector('#participant-inputs-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (event.key === '-') {
     const target = document.querySelector('#copy-first-breakpoint-volume') ?? document.querySelector('#first-breakpoint-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (event.key === '_') {
     const target = document.querySelector('#copy-over-capacity-count') ?? document.querySelector('#participant-inputs-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (event.key === '=') {
     const target = document.querySelector('[data-action="hide-least-headroom-participants"]')
       ?? document.querySelector('#participant-inputs-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (event.key === '{') {
     const target = document.querySelector('#hide-within-capacity-participants')
       ?? document.querySelector('#participant-inputs-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (event.key === '+') {
     const target = document.querySelector('#copy-first-over-capacity-label')
       ?? document.querySelector('#first-breakpoint-title')
       ?? document.querySelector('#participant-inputs-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (event.key === '!') {
     const target = document.querySelector('#copy-first-over-capacity-remaining')
       ?? document.querySelector('#first-breakpoint-title')
       ?? document.querySelector('#participant-inputs-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (event.key === '|') {
     const target = document.querySelector('#hide-first-breakpoint-participant')
       ?? document.querySelector('#participant-inputs-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (event.key === '@') {
     const target = document.querySelector('#hide-first-over-capacity-participant')
       ?? document.querySelector('#participant-inputs-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (event.key === ')') {
     const target = document.querySelector('#copy-last-over-capacity-label')
       ?? document.querySelector('#first-breakpoint-title')
       ?? document.querySelector('#participant-inputs-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (event.key === '#') {
     const target = document.querySelector('#hide-last-over-capacity-participant')
       ?? document.querySelector('#participant-inputs-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (event.key === '&') {
     const target = document.querySelector('#copy-last-over-capacity-remaining')
       ?? document.querySelector('#first-breakpoint-title')
       ?? document.querySelector('#participant-inputs-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (event.key === '^') {
     const target = document.querySelector('#copy-first-within-capacity-remaining')
       ?? document.querySelector('#first-breakpoint-title')
       ?? document.querySelector('#participant-inputs-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (event.key === '`') {
     const target = document.querySelector('#hide-first-within-capacity-participant')
       ?? document.querySelector('#participant-inputs-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (event.key === '6') {
     const target = document.querySelector('#copy-last-within-capacity-remaining')
       ?? document.querySelector('#results-start');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (event.key === '7') {
     const target = document.querySelector('#hide-last-spare-capacity-participant')
       ?? document.querySelector('#participant-inputs-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (event.key === '9') {
     const target = document.querySelector('#copy-last-spare-capacity-remaining')
       ?? document.querySelector('#results-start');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (event.key === '0') {
     const target = document.querySelector('#hide-first-spare-capacity-participant')
       ?? document.querySelector('#participant-inputs-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (event.key === '2') {
     const target = document.querySelector('#copy-first-spare-capacity-remaining')
       ?? document.querySelector('#results-start');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (event.key === '3') {
     const target = document.querySelector('#hide-last-without-capacity-participant')
       ?? document.querySelector('#participant-inputs-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (event.key === '%') {
     const target = document.querySelector('#hide-last-breakpoint-participant')
       ?? document.querySelector('#participant-inputs-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (event.key === '[') {
     const target = document.querySelector('#copy-viability-label')
       ?? document.querySelector('#first-breakpoint-title')
       ?? document.querySelector('#results-start');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (event.key === ']') {
     const target = document.querySelector('#print-report') ?? document.querySelector('#print-one-pager-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
   if (key === '/' && !event.shiftKey) {
     const target = document.querySelector('#copy-deal-title') ?? document.querySelector('#deal-inputs-title');
-    target?.focus?.({ preventScroll: false });
-    target?.scrollIntoView?.({ block: 'start' });
+    jumpTo(target);
   }
 }
 
@@ -3498,7 +3469,7 @@ function copyShareUrl() {
 function showBriefCopyFallback(text, message) {
   briefCopyText = text;
   render();
-  document.querySelector('#brief-copy-text')?.focus();
+  focusNode(document.querySelector('#brief-copy-text'));
   setNotice(message);
 }
 
@@ -3510,7 +3481,7 @@ function briefCopySection() {
 function showCsvCopyFallback(text, message) {
   csvCopyText = text;
   render();
-  document.querySelector('#csv-copy-text')?.focus();
+  focusNode(document.querySelector('#csv-copy-text'));
   setNotice(message);
 }
 
@@ -3613,7 +3584,7 @@ function firstBreakpointMarkdown(result) {
 function showBreakpointCopyFallback(text, message) {
   breakpointCopyText = text;
   render();
-  document.querySelector('#breakpoint-copy-text')?.focus();
+  focusNode(document.querySelector('#breakpoint-copy-text'));
   setNotice(message);
 }
 
@@ -3675,7 +3646,7 @@ function firstBreakpointSnapshotMarkdown(result) {
 function showBreakpointSnapshotCopyFallback(text, message) {
   breakpointSnapshotCopyText = text;
   render();
-  document.querySelector('#breakpoint-snapshot-copy-text')?.focus();
+  focusNode(document.querySelector('#breakpoint-snapshot-copy-text'));
   setNotice(message);
 }
 
@@ -3730,7 +3701,7 @@ function firstBreakpointLabelMarkdown(result) {
 function showBreakpointLabelCopyFallback(text, message) {
   breakpointLabelCopyText = text;
   render();
-  document.querySelector('#breakpoint-label-copy-text')?.focus();
+  focusNode(document.querySelector('#breakpoint-label-copy-text'));
   setNotice(message);
 }
 
@@ -3798,7 +3769,7 @@ function firstBreakpointRemainingToHoldMarkdown(result) {
 function showRemainingCopyFallback(text, message) {
   remainingCopyText = text;
   render();
-  document.querySelector('#remaining-copy-text')?.focus();
+  focusNode(document.querySelector('#remaining-copy-text'));
   setNotice(message);
 }
 
@@ -3852,7 +3823,7 @@ function firstBreakpointVolumeToHoldMarkdown(result) {
 function showVolumeCopyFallback(text, message) {
   volumeCopyText = text;
   render();
-  document.querySelector('#volume-copy-text')?.focus();
+  focusNode(document.querySelector('#volume-copy-text'));
   setNotice(message);
 }
 
@@ -3902,7 +3873,7 @@ function overCapacityCountMarkdown(result) {
 function showOverCapacityCountCopyFallback(text, message) {
   overCapacityCountCopyText = text;
   render();
-  document.querySelector('#over-capacity-count-copy-text')?.focus();
+  focusNode(document.querySelector('#over-capacity-count-copy-text'));
   setNotice(message);
 }
 
@@ -3954,7 +3925,7 @@ function firstOverCapacityLabelMarkdown(result) {
 function showFirstOverCapacityLabelCopyFallback(text, message) {
   firstOverCapacityLabelCopyText = text;
   render();
-  document.querySelector('#first-over-capacity-label-copy-text')?.focus();
+  focusNode(document.querySelector('#first-over-capacity-label-copy-text'));
   setNotice(message);
 }
 
@@ -4009,7 +3980,7 @@ function firstOverCapacityRemainingMarkdown(result) {
 function showFirstOverCapacityRemainingCopyFallback(text, message) {
   firstOverCapacityRemainingCopyText = text;
   render();
-  document.querySelector('#first-over-capacity-remaining-copy-text')?.focus();
+  focusNode(document.querySelector('#first-over-capacity-remaining-copy-text'));
   setNotice(message);
 }
 
@@ -4064,7 +4035,7 @@ function lastOverCapacityLabelMarkdown(result) {
 function showLastOverCapacityLabelCopyFallback(text, message) {
   lastOverCapacityLabelCopyText = text;
   render();
-  document.querySelector('#last-over-capacity-label-copy-text')?.focus();
+  focusNode(document.querySelector('#last-over-capacity-label-copy-text'));
   setNotice(message);
 }
 
@@ -4123,7 +4094,7 @@ function lastOverCapacityRemainingMarkdown(result) {
 function showLastOverCapacityRemainingCopyFallback(text, message) {
   lastOverCapacityRemainingCopyText = text;
   render();
-  document.querySelector('#last-over-capacity-remaining-copy-text')?.focus();
+  focusNode(document.querySelector('#last-over-capacity-remaining-copy-text'));
   setNotice(message);
 }
 
@@ -4182,7 +4153,7 @@ function lastOverCapacityVolumeMarkdown(result) {
 function showLastOverCapacityVolumeCopyFallback(text, message) {
   lastOverCapacityVolumeCopyText = text;
   render();
-  document.querySelector('#last-over-capacity-volume-copy-text')?.focus();
+  focusNode(document.querySelector('#last-over-capacity-volume-copy-text'));
   setNotice(message);
 }
 
@@ -4238,7 +4209,7 @@ function firstOverCapacityVolumeMarkdown(result) {
 function showFirstOverCapacityVolumeCopyFallback(text, message) {
   firstOverCapacityVolumeCopyText = text;
   render();
-  document.querySelector('#first-over-capacity-volume-copy-text')?.focus();
+  focusNode(document.querySelector('#first-over-capacity-volume-copy-text'));
   setNotice(message);
 }
 
@@ -4293,7 +4264,7 @@ function firstWithinCapacityRemainingMarkdown(result) {
 function showFirstWithinCapacityRemainingCopyFallback(text, message) {
   firstWithinCapacityRemainingCopyText = text;
   render();
-  document.querySelector('#first-within-capacity-remaining-copy-text')?.focus();
+  focusNode(document.querySelector('#first-within-capacity-remaining-copy-text'));
   setNotice(message);
 }
 
@@ -4351,7 +4322,7 @@ function lastWithinCapacityRemainingMarkdown(result) {
 function showLastWithinCapacityRemainingCopyFallback(text, message) {
   lastWithinCapacityRemainingCopyText = text;
   render();
-  document.querySelector('#last-within-capacity-remaining-copy-text')?.focus();
+  focusNode(document.querySelector('#last-within-capacity-remaining-copy-text'));
   setNotice(message);
 }
 
@@ -4410,7 +4381,7 @@ function lastSpareCapacityRemainingMarkdown(result) {
 function showLastSpareCapacityRemainingCopyFallback(text, message) {
   lastSpareCapacityRemainingCopyText = text;
   render();
-  document.querySelector('#last-spare-capacity-remaining-copy-text')?.focus();
+  focusNode(document.querySelector('#last-spare-capacity-remaining-copy-text'));
   setNotice(message);
 }
 
@@ -4465,7 +4436,7 @@ function firstSpareCapacityRemainingMarkdown(result) {
 function showFirstSpareCapacityRemainingCopyFallback(text, message) {
   firstSpareCapacityRemainingCopyText = text;
   render();
-  document.querySelector('#first-spare-capacity-remaining-copy-text')?.focus();
+  focusNode(document.querySelector('#first-spare-capacity-remaining-copy-text'));
   setNotice(message);
 }
 
@@ -4524,7 +4495,7 @@ function lastUnboundedRemainingMarkdown(result) {
 function showLastUnboundedRemainingCopyFallback(text, message) {
   lastUnboundedRemainingCopyText = text;
   render();
-  document.querySelector('#last-unbounded-remaining-copy-text')?.focus();
+  focusNode(document.querySelector('#last-unbounded-remaining-copy-text'));
   setNotice(message);
 }
 
@@ -4580,7 +4551,7 @@ function firstUnboundedRemainingMarkdown(result) {
 function showFirstUnboundedRemainingCopyFallback(text, message) {
   firstUnboundedRemainingCopyText = text;
   render();
-  document.querySelector('#first-unbounded-remaining-copy-text')?.focus();
+  focusNode(document.querySelector('#first-unbounded-remaining-copy-text'));
   setNotice(message);
 }
 
@@ -4639,7 +4610,7 @@ function lastAtHoldRemainingMarkdown(result) {
 function showLastAtHoldRemainingCopyFallback(text, message) {
   lastAtHoldRemainingCopyText = text;
   render();
-  document.querySelector('#last-at-hold-remaining-copy-text')?.focus();
+  focusNode(document.querySelector('#last-at-hold-remaining-copy-text'));
   setNotice(message);
 }
 
@@ -4695,7 +4666,7 @@ function firstAtHoldRemainingMarkdown(result) {
 function showFirstAtHoldRemainingCopyFallback(text, message) {
   firstAtHoldRemainingCopyText = text;
   render();
-  document.querySelector('#first-at-hold-remaining-copy-text')?.focus();
+  focusNode(document.querySelector('#first-at-hold-remaining-copy-text'));
   setNotice(message);
 }
 
@@ -4749,7 +4720,7 @@ function lastZeroShareLabelMarkdown(result) {
 function showLastZeroShareLabelCopyFallback(text, message) {
   lastZeroShareLabelCopyText = text;
   render();
-  document.querySelector('#last-zero-share-label-copy-text')?.focus();
+  focusNode(document.querySelector('#last-zero-share-label-copy-text'));
   setNotice(message);
 }
 
@@ -4807,7 +4778,7 @@ function lastZeroShareRemainingMarkdown(result) {
 function showLastZeroShareRemainingCopyFallback(text, message) {
   lastZeroShareRemainingCopyText = text;
   render();
-  document.querySelector('#last-zero-share-remaining-copy-text')?.focus();
+  focusNode(document.querySelector('#last-zero-share-remaining-copy-text'));
   setNotice(message);
 }
 
@@ -4865,7 +4836,7 @@ function lastZeroShareVolumeMarkdown(result) {
 function showLastZeroShareVolumeCopyFallback(text, message) {
   lastZeroShareVolumeCopyText = text;
   render();
-  document.querySelector('#last-zero-share-volume-copy-text')?.focus();
+  focusNode(document.querySelector('#last-zero-share-volume-copy-text'));
   setNotice(message);
 }
 
@@ -4920,7 +4891,7 @@ function firstZeroShareRemainingMarkdown(result) {
 function showFirstZeroShareRemainingCopyFallback(text, message) {
   firstZeroShareRemainingCopyText = text;
   render();
-  document.querySelector('#first-zero-share-remaining-copy-text')?.focus();
+  focusNode(document.querySelector('#first-zero-share-remaining-copy-text'));
   setNotice(message);
 }
 
@@ -4975,7 +4946,7 @@ function firstZeroShareVolumeMarkdown(result) {
 function showFirstZeroShareVolumeCopyFallback(text, message) {
   firstZeroShareVolumeCopyText = text;
   render();
-  document.querySelector('#first-zero-share-volume-copy-text')?.focus();
+  focusNode(document.querySelector('#first-zero-share-volume-copy-text'));
   setNotice(message);
 }
 
@@ -5026,7 +4997,7 @@ function firstZeroShareLabelMarkdown(result) {
 function showFirstZeroShareLabelCopyFallback(text, message) {
   firstZeroShareLabelCopyText = text;
   render();
-  document.querySelector('#first-zero-share-label-copy-text')?.focus();
+  focusNode(document.querySelector('#first-zero-share-label-copy-text'));
   setNotice(message);
 }
 
@@ -5081,7 +5052,7 @@ function lastBreakpointLabelMarkdown(result) {
 function showLastBreakpointLabelCopyFallback(text, message) {
   lastBreakpointLabelCopyText = text;
   render();
-  document.querySelector('#last-breakpoint-label-copy-text')?.focus();
+  focusNode(document.querySelector('#last-breakpoint-label-copy-text'));
   setNotice(message);
 }
 
@@ -5133,7 +5104,7 @@ function leastHeadroomLabelMarkdown(result) {
 function showViabilityLabelCopyFallback(text, message) {
   viabilityLabelCopyText = text;
   render();
-  document.querySelector('#viability-label-copy-text')?.focus();
+  focusNode(document.querySelector('#viability-label-copy-text'));
   setNotice(message);
 }
 
@@ -5199,7 +5170,7 @@ function shareHoldPreviewMarkdown(solved) {
 function showShareHoldCopyFallback(text, message) {
   shareHoldCopyText = text;
   render();
-  document.querySelector('#share-hold-copy-text')?.focus();
+  focusNode(document.querySelector('#share-hold-copy-text'));
   setNotice(message);
 }
 
@@ -5258,7 +5229,7 @@ function dealNotesLineMarkdown() {
 function showNotesCopyFallback(text, message) {
   notesCopyText = text;
   render();
-  document.querySelector('#notes-copy-text')?.focus();
+  focusNode(document.querySelector('#notes-copy-text'));
   setNotice(message);
 }
 
@@ -5327,7 +5298,7 @@ function contributionWaterfallMarkdown(result) {
 function showWaterfallCopyFallback(text, message) {
   waterfallCopyText = text;
   render();
-  document.querySelector('#waterfall-copy-text')?.focus();
+  focusNode(document.querySelector('#waterfall-copy-text'));
   setNotice(message);
 }
 
@@ -5392,7 +5363,7 @@ function viabilityCardMarkdown(result) {
 function showViabilityCopyFallback(text, message) {
   viabilityCopyText = text;
   render();
-  document.querySelector('#viability-copy-text')?.focus();
+  focusNode(document.querySelector('#viability-copy-text'));
   setNotice(message);
 }
 
@@ -5450,7 +5421,7 @@ function capacityUtilizationMarkdown(result) {
 function showUtilizationCopyFallback(text, message) {
   utilizationCopyText = text;
   render();
-  document.querySelector('#utilization-copy-text')?.focus();
+  focusNode(document.querySelector('#utilization-copy-text'));
   setNotice(message);
 }
 
@@ -5520,7 +5491,7 @@ function tornadoMarkdown(result) {
 function showTornadoCopyFallback(text, message) {
   tornadoCopyText = text;
   render();
-  document.querySelector('#tornado-copy-text')?.focus();
+  focusNode(document.querySelector('#tornado-copy-text'));
   setNotice(message);
 }
 
@@ -5596,7 +5567,7 @@ function operatingRegionMarkdown() {
 function showOperatingCopyFallback(text, message) {
   operatingCopyText = text;
   render();
-  document.querySelector('#operating-copy-text')?.focus();
+  focusNode(document.querySelector('#operating-copy-text'));
   setNotice(message);
 }
 
@@ -5663,7 +5634,7 @@ function testedSplitMarkdown(stress) {
 function showSplitCopyFallback(text, message) {
   splitCopyText = text;
   render();
-  document.querySelector('#split-copy-text')?.focus();
+  focusNode(document.querySelector('#split-copy-text'));
   setNotice(message);
 }
 
@@ -5721,7 +5692,7 @@ function allocationBalanceMarkdown() {
 function showAllocationCopyFallback(text, message) {
   allocationCopyText = text;
   render();
-  document.querySelector('#allocation-copy-text')?.focus();
+  focusNode(document.querySelector('#allocation-copy-text'));
   setNotice(message);
 }
 
@@ -5772,7 +5743,7 @@ function dealTitleCurrencyMarkdown() {
 function showTitleCopyFallback(text, message) {
   titleCopyText = text;
   render();
-  document.querySelector('#title-copy-text')?.focus();
+  focusNode(document.querySelector('#title-copy-text'));
   setNotice(message);
 }
 
@@ -6060,7 +6031,7 @@ function previewShareHold(participantId) {
   try {
     shareHoldPreview = solveMinimumShareToHold(state, participantId);
     render();
-    document.querySelector('#share-hold-title')?.focus();
+    focusNode(document.querySelector('#share-hold-title'));
   } catch (error) {
     if (!(error instanceof ValidationError)) throw error;
     setNotice(`Share-to-hold solver rejected: ${summarizeErrors(error.errors)}`);
@@ -6089,7 +6060,7 @@ function previewVolumeHold(participantId) {
   try {
     volumeHoldPreview = solveMinimumVolumeToHold(state, participantId);
     render();
-    document.querySelector('#volume-hold-title')?.focus();
+    focusNode(document.querySelector('#volume-hold-title'));
   } catch (error) {
     if (!(error instanceof ValidationError)) throw error;
     setNotice(`Volume-to-hold solver rejected: ${summarizeErrors(error.errors)}`);
@@ -6148,7 +6119,7 @@ function previewFeeHold() {
   try {
     feeHoldPreview = solveFeeForAllHold(state);
     render();
-    document.querySelector('#fee-hold-title')?.focus();
+    focusNode(document.querySelector('#fee-hold-title'));
   } catch (error) {
     if (!(error instanceof ValidationError)) throw error;
     setNotice(`Fee-to-hold solver rejected: ${summarizeErrors(error.errors)}`);
@@ -6191,7 +6162,9 @@ function rememberDialogOpener(node) {
 function restoreDialogOpener() {
   const opener = dialogOpener;
   dialogOpener = null;
-  opener?.focus?.();
+  // Rendering replaces the opener, so find the same command on the new page.
+  const action = opener?.dataset?.action;
+  focusOrMenu(opener?.isConnected === false && action ? app.querySelector(`[data-action="${action}"]`) : opener);
 }
 
 function closeHelp() {
