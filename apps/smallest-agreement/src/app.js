@@ -4408,7 +4408,10 @@ document.addEventListener("click", (event) => {
       notifyDraft(`Could not lock that package: ${locked.errors[0]}`);
       return;
     }
+    const fromTradeoffs = Boolean(button.closest?.(".tradeoff-card"));
     changeAndRender(() => { state.proposal = locked.proposal; });
+    // The redraw replaces the button, so return the keyboard to its panel.
+    if (fromTradeoffs) $("#tradeoff-heading").focus();
     notifyDraft("Locked every clause to that package. Undo restores the previous draft.");
     return;
   }
