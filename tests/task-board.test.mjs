@@ -261,3 +261,44 @@ test('preview just the selected offer revisions and compare with an actual accep
   await ws('cancel-offer','late',b.revision,day,'Analyst','No longer required.');
   await assert.rejects(preview(b.revision),/pending/);
 });
+
+test('capacity separates new, existing and relieved conflicts without accepting an offer',async t => {
+  const {ws,creation}=await fixture(t);
+  const day='2028-03-01';
+  await ws('task','other','Billing',day,'Prepare statement.');
+  const offer=await ws('offer-task','audit',creation,day,'Analyst','Billing',day,'Review together.');
+  const backup=await ws('backup');
+  const capacity=(limit,...ids)=>ws('task-capacity',day,limit,...ids);
+  const {conflicts}=await capacity(1,offer.revision);
+  assert.deepEqual(conflicts.map(c=>[c.owner,c.before,c.after,c.change]),[['Billing',0,1,1]]);
+  assert.deepEqual(conflicts[0].receiving,['audit']);
+  assert.deepEqual((await capacity(2,offer.revision)).conflicts,[]);
+  assert.deepEqual((await capacity(0,offer.revision)).conflicts.map(c=>[c.owner,c.before,c.after]),
+    [['Analyst',1,0],['Billing',1,2]]);
+  for (const args of [[1,creation],[1,offer.revision,offer.revision],[-1,offer.revision],[1]]) {
+    await assert.rejects(capacity(...args));
+  }
+  assert.deepEqual(await ws('backup'),backup);
+});
+
+test('task diff replays a cutoff including transfers, completion and a task created inside it',async t => {
+  const {ws,creation}=await fixture(t);
+  const day='2028-03-01';
+  const offer=await ws('offer-task','audit',creation,day,'Analyst','Billing',day,'Review together.');
+  const accepted=await ws('answer-task','audit',offer.revision,day,'Billing','accept','Taking it.');
+  await ws('complete','audit','Checked.');
+  await ws('task','other','Billing',day,'Prepare statement.');
+  const diff=(...args)=>ws('task-diff',day,...args);
+  const before=await ws('backup');
+  const [pending]=(await diff(creation,offer.revision)).changes;
+  assert.equal(pending.after.owner,'Analyst');
+  assert.equal(pending.after.offerRevision,offer.revision);
+  const [active]=(await diff(offer.revision,accepted.revision)).changes;
+  assert.deepEqual([active.after.owner,active.after.due,active.after.offerRevision],['Billing',day,null]);
+  const all=(await diff(creation)).changes;
+  assert.equal(all.find(c=>c.id==='other').before,null);
+  assert.deepEqual(all.find(c=>c.id==='audit').events.map(e=>e.kind),['offered','accepted','completed']);
+  assert.deepEqual((await diff(creation,creation)).changes,[]);
+  for (const args of [[offer.revision,creation],[0],[creation,999]]) await assert.rejects(diff(...args));
+  assert.deepEqual(await ws('backup'),before);
+});

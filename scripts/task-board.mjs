@@ -174,3 +174,31 @@ export function taskPreview(state, revision, day, revisions) {
     return {...row,receiving,releasing,projected:row.current+receiving.length-releasing.length};
   })};
 }
+
+// Count open commitments per person and due date, including unresolved rechecks.
+export function taskCapacity(state, revision, day, limit, revisions) {
+  const {offers,deadlines} = taskPreview(state,revision,day,revisions);
+  const conflicts = [];
+  for (const row of deadlines) {
+    const before = Math.max(0,row.current - limit);
+    const after = Math.max(0,row.projected - limit);
+    if (before || after) conflicts.push({...row, before, after, change:after - before});
+  }
+  return {format:'decision-labs-task-capacity/v1',revision,day,limit,offers,conflicts};
+}
+
+export function taskDiff(before, after) {
+  const prior = new Map(before.tasks.map(task => [task.id,task]));
+  const changes = [];
+  function terms(task) {
+    return {owner:task.owner,due:task.due,status:task.status,taskRevision:task.taskRevision,
+      offerRevision:task.pendingOffer?.revision ?? null};
+  }
+  for (const task of after.tasks) {
+    const old = prior.get(task.id);
+    if (old?.taskRevision === task.taskRevision) continue;
+    const events = task.history.filter(entry => entry.revision > before.revision);
+    changes.push({id:task.id,before:old ? terms(old) : null,after:terms(task),events});
+  }
+  return {format:'decision-labs-task-diff/v1',day:after.day,from:before.revision,to:after.revision,changes};
+}
