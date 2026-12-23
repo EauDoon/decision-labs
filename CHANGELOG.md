@@ -12,6 +12,7 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ### Added
 
+- Test how individual score revisions change the leaders and show binding deadline risk on pending offers.
 - Check deadline conflicts before accepting transfers and compare task histories at two revisions.
 
 - Check required review tools separately for each casebook input.
