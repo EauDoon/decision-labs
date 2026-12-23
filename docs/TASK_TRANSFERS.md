@@ -150,3 +150,20 @@ A duplicate, closed or superseded offer revision invalidates the entire
 preview. The date is for measuring deadlines. The preview reads the current
 journal without answering any offer. Use `--expect REVISION` before the
 command to require a specific current workshop revision.
+
+## Check conflicts and trace what changed
+
+Run `ws task-capacity "$w" 2027-03-08 1 29 31` to check offers 29 and
+31 against one commitment per owner per due date. The limit can be zero.
+Each conflict shows the excess count before and after the selected
+transfers. Positive change adds pressure and negative change relieves it.
+With two incoming tasks and one existing commitment on the same day,
+the projected excess is two. Rechecks count toward the same limit.
+These counts do not estimate hours or accept offers.
+
+Run `ws task-diff "$w" 2027-03-11 27 32` to compare tasks at revisions 27
+and 32 using a single calendar day for both sets of deadlines. Omit 32
+to compare with the latest revision. Check the event sequence for offers
+and responses between the snapshots. An offer alone keeps the original
+owner and due date. New tasks have a null before value. The report
+includes transfer reasons and completion notes, so review it before sharing.
