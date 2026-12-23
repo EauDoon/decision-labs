@@ -112,6 +112,7 @@ let invalidFieldCount = 0;
 let coachVisible = false;
 let helpOpen = false;
 let dialogOpener = null;
+let dialogOpenerIndex = 0;
 let dialogNeedsInitialFocus = coachVisible;
 const mutedStressIds = new Set();
 let collapseAllHoldCases = false;
@@ -6155,18 +6156,23 @@ function dismissCoach() {
   setNotice('Coach dismissed. Enter the deal, then read the weakest participant and First breakpoint.');
 }
 
+// Every row repeats the same commands, and a few commands also sit in a menu.
+function sameCommands(node) {
+  const identity = (item) => JSON.stringify({ ...item.dataset });
+  return node?.dataset?.action ? [...app.querySelectorAll('[data-action]')].filter((item) => identity(item) === identity(node)) : [];
+}
+
 function rememberDialogOpener(node) {
   dialogOpener = node && typeof node.focus === 'function' ? node : document.activeElement;
+  dialogOpenerIndex = sameCommands(dialogOpener).indexOf(dialogOpener);
 }
 
 function restoreDialogOpener() {
   const opener = dialogOpener;
   dialogOpener = null;
   if (opener?.isConnected !== false) { focusOrMenu(opener); return; }
-  // Rendering replaces the opener. Every row repeats the same commands, so
-  // return only to the control that carries the same command and row.
-  const identity = (node) => JSON.stringify({ ...node.dataset });
-  if (opener.dataset?.action) focusOrMenu([...app.querySelectorAll('[data-action]')].find((node) => identity(node) === identity(opener)));
+  // Rendering replaces the opener, so return to the same command in the same place.
+  focusOrMenu(sameCommands(opener)[dialogOpenerIndex]);
 }
 
 function closeHelp() {
