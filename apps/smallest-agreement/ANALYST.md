@@ -113,6 +113,15 @@ among rows and reported as `maxCombinationsPerRow`. Capped rows remain
 the existing model. These discrete points do not establish a continuous
 frontier or authorize changes to governing rules.
 
+## List cost and approval trade-offs
+
+`node scripts/analyze.mjs tradeoffs proposal.json` lists the lowest cost for
+each reachable approval level, under the budget, floors, vetoes, locks and
+option relationships in the proposal. The output is the same version-2
+`smallest-agreement-frontier` report that the workbench exports. It is a
+report, not an importable proposal. See
+[the model contract](MODEL.md#cost-and-approval-trade-offs).
+
 ## Preview an option commitment
 
 `node scripts/analyze.mjs lock proposal.json hours balanced` replaces any

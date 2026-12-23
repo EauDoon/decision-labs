@@ -108,6 +108,10 @@ const appImport = `import {
   formatPercent,
   formatDecisionBrief,
   validateProposal,
+  analyzeAgreementFrontier,
+  analyzeSupportRobustness,
+  formatApprovalGap,
+  formatChangeCost,
 } from "./model.js";
 
 `;

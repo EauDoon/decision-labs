@@ -10,6 +10,16 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.28.0] - 2026-12-23
+
+### Added
+
+- The Smallest Agreement 1.10.0 adds downside margins for uncertain scores, a chart of what broader agreement would cost, and the lowest passing cost when a budget blocks every package.
+
+### Fixed
+
+- The Smallest Agreement gives the same recommendation for every option order, shows small costs without rounding them to zero, and keeps large exports under its import limit.
+
 ## [2.27.0] - 2026-12-23
 
 ### Added
@@ -529,6 +539,7 @@ Common Cart 1.8.0, The Smallest Agreement 1.7.0 and Weekend Gap 1.9.0.
   contact that CODEOWNERS does not list.
 
 [2.11.0]: docs/RECHECK_AMENDMENTS.md
+[2.28.0]: apps/smallest-agreement/CHANGELOG.md
 [2.27.0]: apps/common-cart/CHANGELOG.md
 [2.26.0]: apps/weekend-gap/CHANGELOG.md
 [2.25.0]: docs/SWEEPS.md

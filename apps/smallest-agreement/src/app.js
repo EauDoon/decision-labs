@@ -94,6 +94,10 @@ import {
   formatPercent,
   formatDecisionBrief,
   validateProposal,
+  analyzeAgreementFrontier,
+  analyzeSupportRobustness,
+  formatApprovalGap,
+  formatChangeCost,
 } from "./model.js";
 
 const STORAGE_KEY = "smallest-agreement:proposal:v1";
@@ -101,6 +105,10 @@ const LIBRARY_KEY = "smallest-agreement:scenarios:v1";
 const ROUNDS_KEY = "smallest-agreement:rounds:v1";
 const WORKSPACE_KEY = "smallest-agreement:workspace:v1";
 const MAX_SCENARIOS = 20;
+const MAX_IMPORT_BYTES = 250_000;
+// Below this size the trade-off panel refreshes with every edit. Above it the
+// second full search waits for the button, so typing stays responsive.
+const AUTO_TRADEOFF_COMBINATIONS = 5_000;
 let libraryBlocked = false;
 let draftStorageBlocked = false;
 let libraryRaw = null;
@@ -111,6 +119,19 @@ let initialLoadMessage = "Loaded local draft.";
 let importSequence = 0;
 
 const presets = {
+  "uncertain-support": {
+    title: "Uncertain support: shared workshop access",
+    threshold: 70,
+    groups: [
+      { id: "regular", name: "Regular participants", weight: 3, supportUncertainty: 15 },
+      { id: "new", name: "New participants", weight: 1, minSupport: 60, supportUncertainty: 10 },
+    ],
+    clauses: [{ id: "access", title: "Workshop access", options: [
+      { id: "original", original: true, label: "Keep the current booking policy", changeCost: 0, support: { regular: 80, new: 70 } },
+      { id: "trial", original: false, label: "Trial reserved newcomer sessions", changeCost: 2, support: { regular: 90, new: 85 } },
+      { id: "open", original: false, label: "Open every session to walk-ins", changeCost: 4, support: { regular: 95, new: 95 } },
+    ] }],
+  },
   "protected-access": {
     title: "Protected Access: shared workshop",
     threshold: 70,
@@ -2932,6 +2953,7 @@ function renderGroups(vetoBlocks = new Set()) {
       <label>Group<input data-field="group-name" data-group-id="${escapeHtml(group.id)}" value="${escapeHtml(group.name)}" maxlength="80" aria-label="Group name"></label>
       <label>Weight<input data-field="group-weight" data-group-id="${escapeHtml(group.id)}" type="number" min="0" max="1000000" step="any" required value="${group.weight}" aria-label="${escapeHtml(group.name)} weight"></label>
       <label class="group-floor">Minimum support (%)<input data-field="group-floor" data-group-id="${escapeHtml(group.id)}" type="number" min="0" max="100" step="any" value="${group.minSupport ?? ""}" placeholder="No floor" aria-label="${escapeHtml(group.name)} minimum support" aria-describedby="floor-note"></label>
+      <label class="group-floor">Downside margin (points)<input data-field="group-uncertainty" data-group-id="${escapeHtml(group.id)}" type="number" min="0" max="100" step="any" value="${group.supportUncertainty ?? ""}" placeholder="No margin" aria-label="${escapeHtml(group.name)} downside margin in support points" aria-describedby="uncertainty-note"></label>
       <label class="group-veto"><input data-field="group-veto" data-group-id="${escapeHtml(group.id)}" type="checkbox" ${group.veto === true ? "checked" : ""} aria-describedby="veto-note" aria-label="${escapeHtml(group.name)} veto"> Veto group (average support must meet the threshold)</label>
       ${vetoBlocks.has(group.id) ? '<p class="veto-blocking-note">Veto not met on the inspected package. This is a numerical constraint, not a legal right.</p>' : ""}
       <div class="group-actions">
@@ -3198,6 +3220,8 @@ function renderResults(result, vetoBlocks = blockingVetoIds(result)) {
   renderManualPackage(result);
   renderStressTest(result);
   renderScenarioComparison(result);
+  renderSupportTolerance(result);
+  refreshTradeoffs(result);
   const alert = $("#result-alert");
   const meta = $("#search-meta");
   $("#export-button").disabled = result.status === "invalid";
@@ -3278,7 +3302,7 @@ function renderResults(result, vetoBlocks = blockingVetoIds(result)) {
   const agreement = result.agreement;
   const current = result.baseline;
   if (result.status === "already_passing") alert.textContent = "The original proposal crosses the threshold and meets every constraint. No clause change is recommended.";
-  else if (result.status === "infeasible") alert.textContent = "No permitted combination meets both the threshold and every configured constraint. Review the constraint checks and near misses.";
+  else if (result.status === "infeasible") alert.textContent = `No permitted combination meets both the threshold and every configured constraint. ${infeasibleBudgetNote(result)}Review the constraint checks and near misses.`;
   else alert.textContent = "A lowest-cost passing combination was found. It meets every configured constraint.";
 
   const closestMiss = result.nearMisses[0];
@@ -3286,18 +3310,18 @@ function renderResults(result, vetoBlocks = blockingVetoIds(result)) {
   const leftover = proposal.maxChangeCost === undefined || !agreement ? null : proposal.maxChangeCost - agreement.changeCost;
   const leftoverLabel = leftover === null
     ? (proposal.maxChangeCost === undefined ? "No budget" : "No recommendation")
-    : leftover.toFixed(1);
+    : formatChangeCost(leftover);
   const leftoverClass = leftover === null ? "" : leftover + 1e-9 >= 0 ? "positive" : "negative";
   const leftoverMetric = `<div class="metric" id="budget-remaining" tabindex="-1"><span class="metric-label">Budget remaining</span><strong class="${leftoverClass}">${leftoverLabel}</strong></div>`;
   $("#result-summary").innerHTML = agreement ? `
     <div class="metric"><span class="metric-label">Current approval</span><strong>${formatPercent(current.approval)}</strong></div>
     <div class="metric"><span class="metric-label">Recommended approval</span><strong>${formatPercent(agreement.approval)}</strong></div>
     <div class="metric"><span class="metric-label">Threshold margin</span><strong class="positive">${formatMargin(agreement.approval - proposal.threshold)}</strong></div>
-    <div class="metric cost"><span class="metric-label">Total change cost</span><strong>${agreement.changeCost.toFixed(1)}</strong></div>
+    <div class="metric cost"><span class="metric-label">Total change cost</span><strong>${formatChangeCost(agreement.changeCost)}</strong></div>
     ${leftoverMetric}` : `
     <div class="metric"><span class="metric-label">Current approval</span><strong>${formatPercent(current.approval)}</strong></div>
     <div class="metric cost"><span class="metric-label">Threshold</span><strong>${proposal.threshold}%</strong></div>
-    <div class="metric cost"><span class="metric-label">Closest gap</span><strong>${closestGap === null ? "Not found" : closestGap.toFixed(1) + " points"}</strong></div>
+    <div class="metric cost"><span class="metric-label">Closest gap</span><strong>${closestGap === null ? "Not found" : formatApprovalGap(closestGap) + " points"}</strong></div>
     <div class="metric cost"><span class="metric-label">Best result</span><strong>Not found</strong></div>
     ${leftoverMetric}`;
   renderApprovalMeter(current, agreement);
@@ -3311,6 +3335,142 @@ function renderResults(result, vetoBlocks = blockingVetoIds(result)) {
   renderSideBySide(result);
   drawCoalition(current, agreement);
   renderCoalitionTable(current, agreement, vetoBlocks);
+}
+
+function infeasibleBudgetNote(result) {
+  if (result.minimumPassingCost === undefined) return "";
+  return result.minimumPassingCost === null
+    ? "A larger budget alone does not help: nothing passes the other requirements at any cost. "
+    : `The lowest passing cost with every other requirement unchanged is ${formatChangeCost(result.minimumPassingCost)}, over the budget of ${formatChangeCost(state.proposal.maxChangeCost)}. `;
+}
+
+function renderSupportTolerance(result) {
+  const readout = $("#robustness-result");
+  const agreement = result.agreement;
+  const baseline = result.baseline;
+  const margins = state.proposal.groups.some((group) => group.supportUncertainty > 0);
+  const marginNote = (summary, label) => margins && summary?.nominalApproval !== undefined
+    ? `${label} approval is ${formatPercent(summary.nominalApproval)} as entered and ${formatPercent(summary.approval)} after the declared downside margins. `
+    : "";
+  if (!agreement) {
+    readout.textContent = `${marginNote(baseline, "Original")}A passing package is needed to calculate how much support it could lose.`;
+    return;
+  }
+  const analysis = analyzeSupportRobustness(state.proposal, agreement.options.map((option) => option.id));
+  if (analysis.status !== "passing") {
+    readout.textContent = "The tolerance of this package could not be calculated.";
+    return;
+  }
+  // Round down: the drop shown on screen must itself still pass.
+  const drop = Math.floor(analysis.additionalDropPoints * 100) / 100;
+  const amount = drop === 0 && analysis.additionalDropPoints > 0 ? "less than 0.01" : String(drop);
+  readout.textContent = `${marginNote(agreement, "Recommended")}${drop >= 100
+    ? "This package passes even if every support score falls to zero."
+    : analysis.additionalDropPoints === 0
+      ? "This exact package has no room left: any further fall across every support score makes it fail."
+      : `This exact package still passes if every support score falls by up to ${amount} points${margins ? " beyond those margins" : ""}.`}`;
+}
+
+let tradeoffReport = null;
+
+function setTradeoffMessage(message) {
+  tradeoffReport = null;
+  $("#tradeoff-results").hidden = true;
+  $("#tradeoff-export").disabled = true;
+  $("#tradeoff-summary").textContent = message;
+  $("#tradeoff-copy-status").textContent = "";
+}
+
+function refreshTradeoffs(result) {
+  $("#recommendation-copy").disabled = !result.agreement;
+  const run = $("#tradeoff-run");
+  run.hidden = true;
+  if (result.status === "invalid") return setTradeoffMessage("Fix the draft before analyzing trade-offs.");
+  if (result.status === "too_large") return setTradeoffMessage(`More than ${MAX_COMBINATIONS.toLocaleString()} combinations. Reduce alternatives or lock choices before analyzing trade-offs.`);
+  if (result.possibleCombinations > AUTO_TRADEOFF_COMBINATIONS) {
+    run.hidden = false;
+    return setTradeoffMessage(`${result.possibleCombinations.toLocaleString()} combinations to compare. Run the analysis when the draft is ready. Each edit clears it.`);
+  }
+  renderTradeoffs(result);
+}
+
+function renderTradeoffs(result) {
+  const analysis = analyzeAgreementFrontier(state.proposal);
+  if (analysis.status === "invalid") return setTradeoffMessage(analysis.errors[0]);
+  if (!analysis.frontier?.length) return setTradeoffMessage("No permitted combination meets every budget, floor, veto, relationship and lock, so there is no trade-off to show.");
+  tradeoffReport = { format: "smallest-agreement-frontier", version: 2, proposal: canonicalProposal(state.proposal), result: analysis };
+  const { frontier } = analysis;
+  $("#tradeoff-results").hidden = false;
+  $("#tradeoff-export").disabled = false;
+  $("#tradeoff-copy-status").textContent = "";
+  $("#tradeoff-summary").textContent = `${analysis.eligibleCombinations.toLocaleString()} of ${analysis.checkedCombinations.toLocaleString()} combinations meet every budget, floor, veto, relationship and lock. ${frontier.length === 1 ? "One package is" : `${frontier.length} packages are`} worth comparing: nothing cheaper reaches equal or higher approval. The highest approval within reach is ${formatPercent(analysis.maximumApproval)}.`;
+  $("#tradeoff-table").innerHTML = `<table class="coalition-table"><caption>Lowest cost to reach each approval level under the current constraints</caption><thead><tr><th scope="col">Approval level</th><th scope="col">Lowest cost</th></tr></thead><tbody>${approvalLevels(analysis.thresholds).map((row) => `<tr><th scope="row">${row.label}</th><td>${row.cost === null ? "Out of reach" : formatChangeCost(row.cost)}</td></tr>`).join("")}</tbody></table>`;
+  $("#tradeoff-picker").innerHTML = frontier.map((point, index) => `<option value="${index}">Cost ${formatChangeCost(point.changeCost)}, ${formatPercent(point.approval)} approval, ${point.changedClauseCount} changed ${point.changedClauseCount === 1 ? "clause" : "clauses"}</option>`).join("");
+  const recommended = result.agreement?.options.map((option) => option.id).join("|");
+  const start = frontier.findIndex((point) => point.optionIds.join("|") === recommended);
+  $("#tradeoff-picker").value = String(start === -1 ? frontier.length - 1 : start);
+  renderTradeoffDetails();
+}
+
+// Levels that share a cost read as one row: every level up to the first cost
+// step, and every level beyond the highest approval within reach.
+function approvalLevels(thresholds) {
+  const rows = [];
+  for (const { threshold, minimumChangeCost: cost } of thresholds) {
+    const previous = rows.at(-1);
+    if (previous && previous.cost === cost) previous.to = threshold;
+    else rows.push({ from: threshold, to: threshold, cost });
+  }
+  return rows.map(({ from, to, cost }) => ({
+    cost,
+    label: cost !== null ? `Up to ${to}%` : from === 100 ? "100%" : `${from}% or more`,
+  }));
+}
+
+function inspectedTradeoff() {
+  const index = $("#tradeoff-picker").value;
+  return tradeoffReport && index !== "" ? tradeoffReport.result.frontier[Number(index)] ?? null : null;
+}
+
+function tradeoffChart(frontier, threshold, selected) {
+  const box = { left: 58, right: 624, top: 16, bottom: 206 };
+  const maxCost = frontier.at(-1).changeCost || 1;
+  const low = Math.floor(Math.min(threshold, frontier[0].approval) / 10) * 10;
+  const high = Math.max(low + 10, Math.ceil(Math.max(threshold, frontier.at(-1).approval) / 10) * 10);
+  const x = (cost) => box.left + 8 + (cost / maxCost) * (box.right - box.left - 16);
+  const y = (approval) => box.bottom - ((approval - low) / (high - low)) * (box.bottom - box.top);
+  const at = (value) => value.toFixed(1);
+  const step = high - low > 50 ? 20 : 10;
+  const levels = Array.from({ length: Math.floor((high - low) / step) + 1 }, (_, index) => low + index * step);
+  const path = frontier.map((point, index) => index
+    ? `H${at(x(point.changeCost))}V${at(y(point.approval))}`
+    : `M${at(x(point.changeCost))} ${at(y(point.approval))}`).join("") + `H${box.right}`;
+  const costs = [...new Set([frontier[0].changeCost, frontier[selected].changeCost, frontier.at(-1).changeCost])]
+    // Drop the middle label when it would collide with an end label.
+    .filter((cost, index, all) => index === 0 || index === all.length - 1 || (x(cost) - x(all[0]) > 150 && x(all.at(-1)) - x(cost) > 150));
+  return `<svg class="tradeoff-chart" viewBox="0 0 640 240" role="img" aria-label="Approval against total change cost for ${frontier.length} ${frontier.length === 1 ? "package" : "packages"}. The table and the picker give the same values.">
+    ${levels.map((level) => `<line class="tradeoff-grid" x1="${box.left}" x2="${box.right}" y1="${at(y(level))}" y2="${at(y(level))}"></line><text class="tradeoff-tick" x="${box.left - 8}" y="${at(y(level) + 4)}" text-anchor="end">${level}%</text>`).join("")}
+    <line class="tradeoff-threshold" x1="${box.left}" x2="${box.right}" y1="${at(y(threshold))}" y2="${at(y(threshold))}"></line>
+    <text class="tradeoff-threshold-label" x="${box.right}" y="${at(y(threshold) + (y(threshold) < box.top + 14 ? 14 : -5))}" text-anchor="end">Threshold ${threshold}%</text>
+    <path class="tradeoff-line" d="${path}"></path>
+    ${frontier.map((point, index) => `<circle class="tradeoff-point${index === selected ? " is-selected" : ""}${point.approval + 1e-9 >= threshold ? " is-passing" : ""}" cx="${at(x(point.changeCost))}" cy="${at(y(point.approval))}" r="${index === selected ? 7 : 4}"><title>Cost ${formatChangeCost(point.changeCost)}, ${formatPercent(point.approval)} approval</title></circle>`).join("")}
+    ${costs.map((cost) => `<text class="tradeoff-tick" x="${at(x(cost))}" y="228" text-anchor="${cost === frontier.at(-1).changeCost && costs.length > 1 ? "end" : cost === frontier[0].changeCost ? "start" : "middle"}">Cost ${formatChangeCost(cost)}</text>`).join("")}
+  </svg>`;
+}
+
+function renderTradeoffDetails() {
+  const point = inspectedTradeoff();
+  $("#tradeoff-copy").disabled = !point;
+  $("#tradeoff-copy-status").textContent = "";
+  if (!point) return;
+  const { proposal, result } = tradeoffReport;
+  const passes = point.approval + 1e-9 >= proposal.threshold;
+  const { summary } = evaluatePackage(proposal, point.optionIds);
+  $("#tradeoff-chart").innerHTML = tradeoffChart(result.frontier, proposal.threshold, result.frontier.indexOf(point));
+  $("#tradeoff-details").innerHTML = `<p><strong>${passes ? "Meets" : "Below"} the ${proposal.threshold}% threshold.</strong> Approval ${formatPercent(point.approval)}${point.nominalApproval === point.approval ? "" : ` after downside margins, ${formatPercent(point.nominalApproval)} as entered`}. Total change cost ${formatChangeCost(point.changeCost)}.</p>
+    <ul>${summary.options.map((option, index) => `<li>${escapeHtml(proposal.clauses[index].title)}: ${escapeHtml(option.label)} (${option.original ? "original" : `cost ${formatChangeCost(option.changeCost)}`})</li>`).join("")}</ul>
+    <div class="options-table-wrap" tabindex="0" role="region" aria-label="Group support for the inspected package"><table class="coalition-table"><caption>Group support for this package</caption><thead><tr><th scope="col">Group</th><th scope="col">Original</th><th scope="col">This package</th><th scope="col">Change</th></tr></thead><tbody>${summary.groupDeltas.map((group) => `<tr><th scope="row">${escapeHtml(groupDisplayName(group))}</th><td>${formatPercent(group.before)}</td><td>${formatPercent(group.after)}</td><td>${formatMargin(group.delta)}</td></tr>`).join("")}</tbody></table></div>
+    <p>${lockPackageButton(point.optionIds, "Lock this package in the draft")}</p>`;
 }
 
 function renderApprovalMeter(current, agreement) {
@@ -3338,7 +3498,7 @@ function renderScenarioComparison(result) {
     metric('Search status', (_, evaluated) => escapeHtml(evaluated.status.replaceAll('_', ' '))) +
     metric('Threshold', (proposal) => formatPercent(proposal.threshold)) +
     metric('Recommended approval', (_, evaluated) => evaluated.agreement ? formatPercent(evaluated.agreement.approval) : 'No recommendation') +
-    metric('Change cost', (_, evaluated) => evaluated.agreement ? evaluated.agreement.changeCost.toFixed(1) : 'No recommendation') +
+    metric('Change cost', (_, evaluated) => evaluated.agreement ? formatChangeCost(evaluated.agreement.changeCost) : 'No recommendation') +
     metric('Changed clauses', (_, evaluated) => evaluated.agreement ? evaluated.agreement.changedClauseCount : 'No recommendation') +
     '</tbody></table></div><details><summary>' + changes.length + ' changed input fields</summary>' + (changes.length ? '<ul>' + changes.slice(0, 100).map((change) => '<li><strong>' + escapeHtml(change.field) + '</strong>: ' + value(change.before) + ' → ' + value(change.after) + '</li>').join('') + '</ul>' + (changes.length > 100 ? '<p>Showing the first 100 changes. Export each scenario as JSON for the complete inputs.</p>' : '') : '<p>The saved and working assumptions match.</p>') + '</details>';
 }
@@ -3488,7 +3648,7 @@ function renderManualPackage(result) {
   for (const floor of summary.constraints.floors) if (!floor.met) failures.push(escapeHtml(groupDisplayName(floor)) + ' below its support floor');
   for (const veto of summary.constraints.vetoes ?? []) if (!veto.met) failures.push(escapeHtml(groupDisplayName(veto)) + ' below its veto threshold');
   for (const lock of summary.constraints.locks) if (!lock.met) failures.push(escapeHtml(lock.clauseTitle) + ' does not use its locked option');
-  $("#manual-result").innerHTML = '<p><strong>' + (evaluated.status === 'passing' ? 'Passes all configured requirements.' : 'Does not pass: ' + failures.join('; ') + '.') + '</strong></p><p>Approval ' + formatPercent(summary.approval) + '. Change cost ' + summary.changeCost.toFixed(1) + '. ' + summary.changedClauseCount + ' changed clauses.' + (result.agreement ? ' Cost difference from the recommendation: ' + (summary.changeCost - result.agreement.changeCost).toFixed(1) + '.' : '') + '</p><div class="options-table-wrap" tabindex="0" role="region" aria-label="Custom package by group table"><table class="coalition-table"><thead><tr><th scope="col">Group</th><th scope="col">Custom support</th><th scope="col">Change from original</th></tr></thead><tbody>' + summary.groupDeltas.map((group) => '<tr><th scope="row">' + escapeHtml(groupDisplayName(group)) + '</th><td>' + formatPercent(group.after) + '</td><td>' + formatMargin(group.delta) + '</td></tr>').join('') + '</tbody></table></div>';
+  $("#manual-result").innerHTML = '<p><strong>' + (evaluated.status === 'passing' ? 'Passes all configured requirements.' : 'Does not pass: ' + failures.join('; ') + '.') + '</strong></p><p>Approval ' + formatPercent(summary.approval) + '. Change cost ' + formatChangeCost(summary.changeCost) + '. ' + summary.changedClauseCount + ' changed clauses.' + (result.agreement ? ' Cost difference from the recommendation: ' + formatChangeCost(summary.changeCost - result.agreement.changeCost) + '.' : '') + '</p><div class="options-table-wrap" tabindex="0" role="region" aria-label="Custom package by group table"><table class="coalition-table"><thead><tr><th scope="col">Group</th><th scope="col">Custom support</th><th scope="col">Change from original</th></tr></thead><tbody>' + summary.groupDeltas.map((group) => '<tr><th scope="row">' + escapeHtml(groupDisplayName(group)) + '</th><td>' + formatPercent(group.after) + '</td><td>' + formatMargin(group.delta) + '</td></tr>').join('') + '</tbody></table></div>';
 }
 
 $("#use-recommendation").addEventListener("click", () => {
@@ -3510,7 +3670,7 @@ function renderAlternatives(result) {
       const clause = state.proposal.clauses[i];
       return `${escapeHtml(clause.title)}: ${escapeHtml(option.label)} <button class="text-button" type="button" data-action="try-option" data-clause-id="${escapeHtml(clause.id)}" data-option-id="${escapeHtml(option.id)}">Try this option</button>`;
     }).join("<br>");
-    return `<tr><th scope="row">${index + 1}. ${packageLines}</th><td>${candidate.changeCost.toFixed(1)}</td><td>${formatPercent(candidate.approval)}</td><td>${formatPercent(Math.min(...candidate.byGroup.map((group) => group.approval)))}</td><td>${candidate.supportersLost.map((group) => escapeHtml(groupDisplayName(group))).join(", ") || "None"}</td></tr>`;
+    return `<tr><th scope="row">${index + 1}. ${packageLines}</th><td>${formatChangeCost(candidate.changeCost)}</td><td>${formatPercent(candidate.approval)}</td><td>${formatPercent(Math.min(...candidate.byGroup.map((group) => group.approval)))}</td><td>${candidate.supportersLost.map((group) => escapeHtml(groupDisplayName(group))).join(", ") || "None"}</td></tr>`;
   }).join("");
   $("#passing-alternatives").innerHTML = `<p>${result.passingCombinations} passing combinations. Showing the first ${candidates.length} by lowest cost, fewest changes, higher approval, then option IDs. These are ranked choices, not a fairness ranking. Try this option locks one choice and re-solves the rest.</p><div class="options-table-wrap" tabindex="0" role="region" aria-label="Passing alternatives table"><table class="coalition-table"><thead><tr><th scope="col">Rank and package</th><th scope="col">Cost</th><th scope="col">Approval</th><th scope="col">Lowest group support</th><th scope="col">Groups losing support</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
@@ -3531,7 +3691,7 @@ function renderLockPreview() {
     ? agreement.options.map((option, index) => `${escapeHtml(lockPreview.proposal.clauses[index].title)}: ${escapeHtml(option.label)}`).join("; ")
     : "No passing package was found with this lock.";
   const statusText = previewResult.status === "found" || previewResult.status === "already_passing"
-    ? `Preview status: ${previewResult.status.replaceAll("_", " ")}. Approval ${formatPercent(agreement.approval)}. Cost ${agreement.changeCost.toFixed(1)}.`
+    ? `Preview status: ${previewResult.status.replaceAll("_", " ")}. Approval ${formatPercent(agreement.approval)}. Cost ${formatChangeCost(agreement.changeCost)}.`
     : `Preview status: ${previewResult.status.replaceAll("_", " ")}.`;
   target.innerHTML = `<p>Lock <strong>${escapeHtml(lockPreview.clauseTitle)}</strong> to <strong>${escapeHtml(lockPreview.optionLabel)}</strong> and keep every other current lock.</p><p>${statusText}</p><p>${packageText}</p><p>This is a preview of the solver under that lock. It is not a decision.</p><div class="scenario-actions"><button class="button button-brick" type="button" data-action="apply-lock-preview">Apply lock</button> <button class="button button-secondary" type="button" data-action="dismiss-lock-preview">Dismiss preview</button></div>`;
 }
@@ -3575,7 +3735,7 @@ function customOptionIds() {
 
 function choiceCell(choice, note = "") {
   if (!choice) return "Not set";
-  return `${escapeHtml(choice.label)}<br><small>Cost ${choice.changeCost.toFixed(1)}${note}</small>`;
+  return `${escapeHtml(choice.label)}<br><small>Cost ${formatChangeCost(choice.changeCost)}${note}</small>`;
 }
 
 function renderSideBySide(result) {
@@ -3599,7 +3759,7 @@ function renderSideBySide(result) {
   }).join("");
   const groupRows = comparison.groups.map((group) => `<tr><th scope="row">${escapeHtml(groupDisplayName(group))}</th><td>${formatPercent(group.original)}</td><td>${group.recommended == null ? "No recommendation" : formatPercent(group.recommended)}</td><td>${formatPercent(group.custom)}</td></tr>`).join("");
   const recommendedLock = recommendedIds ? `<p>${lockPackageButton(recommendedIds, "Lock recommended package")} Applying locks is one draft edit, so undo restores the previous locks. Locked search still reports a deliberation aid, not a decision.</p>` : "";
-  $("#side-by-side").innerHTML = `<p>Original overall approval ${formatPercent(comparison.originalApproval)}. Recommended ${comparison.recommendedApproval == null ? "not found" : formatPercent(comparison.recommendedApproval)}. Custom ${formatPercent(comparison.customApproval)}. Original cost ${comparison.originalCost.toFixed(1)}. Recommended cost ${comparison.recommendedCost == null ? "not found" : comparison.recommendedCost.toFixed(1)}. Custom cost ${comparison.customCost.toFixed(1)}.</p>${recommendedLock}<div class="options-table-wrap" tabindex="0" role="region" aria-label="Clause options compared table"><table class="coalition-table"><thead><tr><th scope="col">Clause</th><th scope="col">Current original</th><th scope="col">Solver recommendation</th><th scope="col">Custom package</th></tr></thead><tbody>${clauseRows}</tbody></table></div><div class="options-table-wrap" tabindex="0" role="region" aria-label="Original against recommended by group table"><table class="coalition-table"><thead><tr><th scope="col">Group</th><th scope="col">Current approval</th><th scope="col">Recommended approval</th><th scope="col">Custom approval</th></tr></thead><tbody>${groupRows}</tbody></table></div>`;
+  $("#side-by-side").innerHTML = `<p>Original overall approval ${formatPercent(comparison.originalApproval)}. Recommended ${comparison.recommendedApproval == null ? "not found" : formatPercent(comparison.recommendedApproval)}. Custom ${formatPercent(comparison.customApproval)}. Original cost ${formatChangeCost(comparison.originalCost)}. Recommended cost ${comparison.recommendedCost == null ? "not found" : formatChangeCost(comparison.recommendedCost)}. Custom cost ${formatChangeCost(comparison.customCost)}.</p>${recommendedLock}<div class="options-table-wrap" tabindex="0" role="region" aria-label="Clause options compared table"><table class="coalition-table"><thead><tr><th scope="col">Clause</th><th scope="col">Current original</th><th scope="col">Solver recommendation</th><th scope="col">Custom package</th></tr></thead><tbody>${clauseRows}</tbody></table></div><div class="options-table-wrap" tabindex="0" role="region" aria-label="Original against recommended by group table"><table class="coalition-table"><thead><tr><th scope="col">Group</th><th scope="col">Current approval</th><th scope="col">Recommended approval</th><th scope="col">Custom approval</th></tr></thead><tbody>${groupRows}</tbody></table></div>`;
   const table = formatPinnedPackagesMarkdown(state.proposal, recommendedIds, customOptionIds());
   const fallback = $("#package-table-fallback");
   if (fallback) fallback.value = table.status === "ok" ? table.text : "";
@@ -3635,7 +3795,7 @@ function renderChanges(agreement, current) {
     shifts.innerHTML = "";
     return;
   }
-  changes.innerHTML = agreement.changes.length ? agreement.changes.map((change) => `<div class="change-item"><strong>${escapeHtml(change.clauseTitle)}</strong><span>${escapeHtml(change.from)} to ${escapeHtml(change.to)}. Cost ${change.changeCost.toFixed(1)}.</span></div>`).join("") : '<p class="empty-state">Keep every original option.</p>';
+  changes.innerHTML = agreement.changes.length ? agreement.changes.map((change) => `<div class="change-item"><strong>${escapeHtml(change.clauseTitle)}</strong><span>${escapeHtml(change.from)} to ${escapeHtml(change.to)}. Cost ${formatChangeCost(change.changeCost)}.</span></div>`).join("") : '<p class="empty-state">Keep every original option.</p>';
   const deltas = agreement.groupDeltas.filter((group) => Math.abs(group.delta) > 0.0001);
   shifts.innerHTML = deltas.length ? deltas.map((group) => `<div class="shift-item"><strong>${escapeHtml(groupDisplayName(group))}</strong> <span class="${group.delta > 0 ? "positive" : "negative"}">${group.delta > 0 ? "+" : ""}${group.delta.toFixed(1)} points</span><br><span>${formatPercent(group.before)} to ${formatPercent(group.after)}</span></div>`).join("") : '<p class="empty-state">No group support changes.</p>';
 }
@@ -3648,15 +3808,15 @@ function lockPackageButton(optionIds, label) {
 function packageGapRow(row, kind) {
   const gap = row.approvalGap;
   const approvalNote = row.meetsThreshold
-    ? `Over the threshold by ${(-gap).toFixed(1)} points.`
-    : `Short of the threshold by ${gap.toFixed(1)} points.`;
+    ? `Over the threshold by ${formatApprovalGap(-gap)} points.`
+    : `Short of the threshold by ${formatApprovalGap(gap)} points.`;
   const costNote = row.costVsRecommended == null
-    ? `Cost ${row.changeCost.toFixed(1)}.`
+    ? `Cost ${formatChangeCost(row.changeCost)}.`
     : row.costVsRecommended === 0
-      ? `Same cost as the recommendation (${row.changeCost.toFixed(1)}).`
+      ? `Same cost as the recommendation (${formatChangeCost(row.changeCost)}).`
       : row.costVsRecommended < 0
-        ? `Costs ${(-row.costVsRecommended).toFixed(1)} less than the recommendation (cost ${row.changeCost.toFixed(1)}).`
-        : `Costs ${row.costVsRecommended.toFixed(1)} more than the recommendation (cost ${row.changeCost.toFixed(1)}).`;
+        ? `Costs ${formatChangeCost(-row.costVsRecommended)} less than the recommendation (cost ${formatChangeCost(row.changeCost)}).`
+        : `Costs ${formatChangeCost(row.costVsRecommended)} more than the recommendation (cost ${formatChangeCost(row.changeCost)}).`;
   return `<div class="miss-item"><span class="miss-score">${formatPercent(row.approval)}</span><span>${escapeHtml(row.labels)}<br><small>${escapeHtml(kind)} ${approvalNote} ${costNote}</small>${lockPackageButton(row.optionIds, "Lock this package")}</span></div>`;
 }
 
@@ -3819,6 +3979,11 @@ document.addEventListener("input", (event) => {
     const group = groupById(target.dataset.groupId);
     if (target.value === "" && !target.validity.badInput) delete group.minSupport;
     else group.minSupport = target.valueAsNumber;
+  }
+  if (field === "group-uncertainty") {
+    const group = groupById(target.dataset.groupId);
+    if (target.value === "" && !target.validity.badInput) delete group.supportUncertainty;
+    else group.supportUncertainty = target.valueAsNumber;
   }
   if (field === "group-name") groupById(target.dataset.groupId).name = target.value;
   if (field === "group-weight") groupById(target.dataset.groupId).weight = target.valueAsNumber;
@@ -4243,7 +4408,10 @@ document.addEventListener("click", (event) => {
       notifyDraft(`Could not lock that package: ${locked.errors[0]}`);
       return;
     }
+    const fromTradeoffs = Boolean(button.closest?.(".tradeoff-card"));
     changeAndRender(() => { state.proposal = locked.proposal; });
+    // The redraw replaces the button, so return the keyboard to its panel.
+    if (fromTradeoffs) $("#tradeoff-heading").focus();
     notifyDraft("Locked every clause to that package. Undo restores the previous draft.");
     return;
   }
@@ -4505,7 +4673,7 @@ function roundSummaryLine(summary) {
   if (summary.status === "invalid") return `Invalid: ${summary.note}`;
   if (summary.status === "too_large") return "Search over bound; no optimum claimed";
   if (summary.status === "infeasible") return "Infeasible; nothing passes";
-  return `Cost ${summary.changeCost}, approval ${summary.approval.toFixed(1)}%`;
+  return `Cost ${formatChangeCost(summary.changeCost)}, approval ${summary.approval.toFixed(1)}%`;
 }
 
 function renderRounds() {
@@ -4711,17 +4879,53 @@ function downloadText(filename, content, type) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// Indented JSON is easier to read, but indentation alone can push a valid draft
+// over the import limit. Fall back to compact JSON so an export can come back.
+function importableJson(text) {
+  return new Blob([text]).size > MAX_IMPORT_BYTES ? JSON.stringify(JSON.parse(text)) : text;
+}
+
+function downloadLockedCopy(proposal, optionIds, filename) {
+  const locked = lockPackage(proposal, optionIds);
+  if (locked.status !== "ok") return `Could not export that package: ${locked.errors[0]}`;
+  const json = importableJson(JSON.stringify(locked.proposal, null, 2));
+  if (new Blob([json]).size > MAX_IMPORT_BYTES) {
+    return "This copy is over the 250 KB import limit. Shorten the draft before exporting a locked copy.";
+  }
+  downloadText(filename, json, "application/json");
+  return "Locked copy exported. Your draft is unchanged.";
+}
+
+$("#recommendation-copy").addEventListener("click", () => {
+  const { agreement } = currentResult();
+  if (!agreement) return;
+  notifyDraft(downloadLockedCopy(state.proposal, agreement.options.map((option) => option.id), "smallest-agreement-recommendation.json"));
+});
+$("#tradeoff-run").addEventListener("click", () => {
+  renderTradeoffs(currentResult());
+  $("#tradeoff-heading").focus();
+});
+$("#tradeoff-picker").addEventListener("change", renderTradeoffDetails);
+$("#tradeoff-copy").addEventListener("click", () => {
+  const point = inspectedTradeoff();
+  if (point) $("#tradeoff-copy-status").textContent = downloadLockedCopy(tradeoffReport.proposal, point.optionIds, "smallest-agreement-trade-off.json");
+});
+$("#tradeoff-export").addEventListener("click", () => {
+  if (tradeoffReport) downloadText("smallest-agreement-trade-offs.json", JSON.stringify(tradeoffReport, null, 2), "application/json");
+});
 $("#export-button").addEventListener("click", () => {
   if (!validateProposal(state.proposal).valid) {
     $("#autosave-status").textContent = "Correct invalid inputs before exporting JSON.";
     return;
   }
-  downloadText("smallest-agreement.json", JSON.stringify(canonicalProposal(state.proposal), null, 2), "application/json");
+  downloadText("smallest-agreement.json", importableJson(JSON.stringify(canonicalProposal(state.proposal), null, 2)), "application/json");
 });
 $("#export-workspace-button").addEventListener("click", () => {
   const exported = formatWorkspaceJson(state.proposal, { clauseDensity, vetoGroupsOnly, lockedClausesOnly, hideUnlockedClauses, hideLockedClauses, changedClausesOnly, belowFloorGroupsOnly, overBudgetClausesOnly, hideGroupsAtFloor, hideGroupsWithoutFloors, hideGroupsMeetingThreshold, hideGroupsBelowThreshold, hideVetoGroups, hideNonVetoGroups, hideFirstVetoGroup, hideLastVetoGroup, hideFirstNonVetoGroup, hideLastNonVetoGroup, hideLastGroupBelowThreshold, hideFirstGroupBelowThreshold, hideLastGroupAtOrAboveThreshold, hideFirstGroupAtOrAboveThreshold, hideLastGroupAtFloor, hideFirstGroupAtFloor, hideFirstGroupBelowFloor, hideLastGroupBelowFloor, hideLastGroupWithoutFloor, hideFirstGroupWithoutFloor, noCheaperRemainingClausesOnly }, rounds);
   if (exported.status !== "ok") return notifyDraft("Fix the draft before exporting workspace JSON.");
-  downloadText("smallest-agreement-workspace.json", exported.json, "application/json");
+  const json = importableJson(exported.json);
+  downloadText("smallest-agreement-workspace.json", json, "application/json");
+  if (new Blob([json]).size > MAX_IMPORT_BYTES) notifyDraft("Workspace exported, but it is over the 250 KB import limit. Remove saved rounds and export again if you need to import it.");
   notifyDraft("Workspace JSON downloaded with the current draft, clause card density, and display filters. The solver ignores those filters.");
 });
 $("#export-locks-button").addEventListener("click", () => {

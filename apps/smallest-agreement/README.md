@@ -17,21 +17,24 @@ Drafts stay in browser storage, which is not a backup. Press `?` for the keyboar
 
 ## Set up a proposal
 
-1. Add participant groups and give each one a weight. A group can also have a minimum average support, or be marked as a veto group.
+1. Add participant groups and give each one a weight. A group can also have a minimum average support, be marked as a veto group, or carry a downside margin when its scores may be too high.
 2. Add clauses. Each clause keeps one original option and at least two alternatives.
 3. Give every option a support score from 0 to 100 for each group, and give each alternative a change cost. The original option always costs 0.
 4. Set the approval threshold and, if you need one, a maximum total change cost. A blank limit means no limit; zero is an active limit.
 5. Lock an option that must stay, or declare prerequisites, incompatible pairs and linked sets between options.
+
+**Uncertain Support** shows a downside margin at work: the original passes as entered, and fails once the margins apply.
 
 **Protected Access** shows why this matters. Majority-weighted approval alone can miss a small group. Its recommendation costs 3 and gives new participants 70% average support; lower the budget to 2 to see an infeasible result.
 
 ## Read the result
 
 - **Approval meter.** The original and the recommended package against the threshold.
+- **What would broader agreement cost?** The lowest cost of each higher approval level. Pick a package to see who gains and who loses, then lock or export it.
 - **Ranked packages.** Up to five passing packages, cheapest first, with the lowest group support and the groups that lose support.
 - **Near misses.** Packages that meet every constraint and still miss the threshold, shown when nothing passes.
 - **Custom package.** Choose your own options and pin them beside the original and the recommendation.
-- **Test the recommendation.** Reduce support by a chosen number of points, or leave one group out, to see whether the package still passes.
+- **Test the recommendation.** Reduce support by a chosen number of points, or leave one group out, to see whether the package still passes. The stress test also states the largest drop the package survives.
 - **Rounds.** Save named negotiation rounds with notes and compare them later. A saved round is not a recorded vote unless its outcome says so.
 - **Review the package before discussion.** Run one bounded review at a time and export a packet that another copy of the app can replay.
 

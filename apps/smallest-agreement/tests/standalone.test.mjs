@@ -407,6 +407,7 @@ async function savedWorkbench(storage, hash = "") {
         addEventListener(name, callback) { this.events.set(name, callback); },
         getContext: () => canvasContext,
         focus() { focusedSelector = selector; },
+        click() {},
         classList: {
           toggle(name, force) {
             const names = new Set((node.className || "").split(/\s+/u).filter(Boolean));
@@ -426,7 +427,11 @@ async function savedWorkbench(storage, hash = "") {
     return Promise.resolve();
   } };
   let printCalls = 0;
-  const context = vm.createContext({ console, TextEncoder, TextDecoder, Uint8Array, atob,
+  const downloads = [];
+  const context = vm.createContext({ console,
+    Blob: class { constructor(parts) { this.text = parts.join(""); this.size = Buffer.byteLength(this.text); } },
+    URL: { createObjectURL: (blob) => { downloads.push(blob); return "blob:test"; }, revokeObjectURL() {} },
+    setTimeout() {}, TextEncoder, TextDecoder, Uint8Array, atob,
     document: {
       querySelector: element,
       createElement: (tag) => element(Symbol(tag)),
@@ -463,6 +468,8 @@ async function savedWorkbench(storage, hash = "") {
       target.events.get("change")({ target: { value } });
     },
     groups: () => element("#groups-editor").innerHTML,
+    node: element,
+    downloads,
     disabled: (selector) => element(selector).disabled,
     click: (selector) => element(selector).events.get("click")(),
     importJson: async (contents, { size, read } = {}) => {
@@ -12714,4 +12721,90 @@ test("standalone builder appImport still lists first and last without-floor cost
   const added = /formatFirstGroupWithoutFloorCostMarkdown,\n  formatLastGroupWithoutFloorCostMarkdown,/u;
   assert.match(builder, added);
   assert.match(app, added);
+});
+
+const guardedDraft = (overrides = {}) => ({
+  title: "Guarded access",
+  threshold: 70,
+  groups: [
+    { id: "g", name: "Regulars", weight: 3, supportUncertainty: 15 },
+    { id: "n", name: "Newcomers", weight: 1, minSupport: 60, supportUncertainty: 10 },
+  ],
+  clauses: [{ id: "c", title: "Access", options: [
+    { id: "keep", label: "Keep", original: true, changeCost: 0, support: { g: 80, n: 70 } },
+    { id: "trial", label: "Trial", original: false, changeCost: 2.04, support: { g: 90, n: 85 } },
+    { id: "open", label: "Open", original: false, changeCost: 4, support: { g: 95, n: 95 } },
+  ] }],
+  ...overrides,
+});
+
+test("a downside margin is editable, changes the search and shows in the readout", async () => {
+  const app = await savedWorkbench(new Map([["smallest-agreement:proposal:v1", JSON.stringify(guardedDraft())]]));
+  assert.match(app.groups(), /data-field="group-uncertainty" data-group-id="g"[^>]*value="15"/u);
+  assert.match(app.summary(), /Total change cost<\/span><strong>2\.04</u);
+  assert.match(app.node("#robustness-result").textContent, /88\.8% as entered and 75\.0% after the declared downside margins\..*up to 5 points beyond those margins/u);
+  app.edit("group", 0, { field: "group-uncertainty" });
+  assert.match(app.alert(), /original proposal crosses the threshold/u);
+  app.edit("group", 101, { field: "group-uncertainty" });
+  assert.match(app.alert(), /supportUncertainty must be from 0 to 100/u);
+  assert.equal(app.node("#tradeoff-results").hidden, true);
+  assert.equal(app.disabled("#recommendation-copy"), true);
+});
+
+test("the readout names the lowest passing cost when only the budget blocks", async () => {
+  const app = await savedWorkbench(new Map([["smallest-agreement:proposal:v1", JSON.stringify(guardedDraft({ maxChangeCost: 1 }))]]));
+  assert.match(app.alert(), /lowest passing cost with every other requirement unchanged is 2\.04, over the budget of 1\.0/u);
+  app.edit("group", 90, { field: "group-uncertainty" });
+  assert.match(app.alert(), /larger budget alone does not help/u);
+});
+
+test("the trade-off panel starts on the recommendation and exports locked copies", async () => {
+  const app = await savedWorkbench(new Map([["smallest-agreement:proposal:v1", JSON.stringify(guardedDraft())]]));
+  const picker = app.node("#tradeoff-picker");
+  assert.equal(app.node("#tradeoff-results").hidden, false);
+  assert.equal(picker.value, "1");
+  assert.match(app.node("#tradeoff-chart").innerHTML, /<circle class="tradeoff-point is-selected is-passing"/u);
+  assert.match(app.node("#tradeoff-table").innerHTML, /Up to 70%<\/th><td>2\.04<[\s\S]*Up to 80%<\/th><td>4\.0<[\s\S]*90% or more<\/th><td>Out of reach/u);
+  app.click("#recommendation-copy");
+  picker.value = "2";
+  picker.events.get("change")();
+  assert.match(app.node("#tradeoff-details").innerHTML, /Access: Open \(cost 4\.0\)/u);
+  app.click("#tradeoff-copy");
+  app.click("#tradeoff-export");
+  const [recommended, inspected, report] = app.downloads.map((blob) => JSON.parse(blob.text));
+  assert.equal(recommended.clauses[0].lockedOptionId, "trial");
+  assert.equal(recommended.groups[0].supportUncertainty, 15);
+  assert.equal(inspected.clauses[0].lockedOptionId, "open");
+  assert.equal(report.format, "smallest-agreement-frontier");
+  assert.equal(Object.hasOwn(report.proposal.clauses[0], "lockedOptionId"), false);
+});
+
+test("trade-offs wait for the button when the search is large", async () => {
+  const options = (clause) => Array.from({ length: 6 }, (_, index) => ({ id: `${clause}-${index}`, label: `${clause} ${index}`, original: index === 0, changeCost: index, support: { g: 50 + index * 8 } }));
+  const draft = { title: "Large", threshold: 60, groups: [{ id: "g", name: "Group", weight: 1 }], clauses: ["a", "b", "c", "d", "e"].map((id) => ({ id, title: id, options: options(id) })) };
+  const app = await savedWorkbench(new Map([["smallest-agreement:proposal:v1", JSON.stringify(draft)]]));
+  assert.equal(app.node("#tradeoff-run").hidden, false);
+  assert.equal(app.node("#tradeoff-results").hidden, true);
+  app.click("#tradeoff-run");
+  assert.equal(app.node("#tradeoff-results").hidden, false);
+  assert.match(app.node("#tradeoff-summary").textContent, /7,776 of 7,776 combinations/u);
+  app.edit("group", 2, { field: "group-weight" });
+  assert.equal(app.node("#tradeoff-results").hidden, true);
+});
+
+test("an exported draft stays under the import limit when indentation would exceed it", async () => {
+  const groups = Array.from({ length: 24 }, (_, index) => ({ id: `g${index}`, name: `G${index}`, weight: 1 }));
+  const support = Object.fromEntries(groups.map((group) => [group.id, 50]));
+  const draft = { title: "Wide", threshold: 50, groups, clauses: Array.from({ length: 20 }, (_, clause) => ({ id: `c${clause}`, title: `Clause ${clause}`, options: Array.from({ length: 24 }, (_, option) => ({ id: `o${clause}-${option}`, label: `Option ${option}`, original: option === 0, changeCost: option, support })) })) };
+  assert.ok(Buffer.byteLength(JSON.stringify(draft, null, 2)) > 250_000);
+  const app = await savedWorkbench(new Map([["smallest-agreement:proposal:v1", JSON.stringify(draft)]]));
+  app.click("#export-button");
+  app.click("#export-workspace-button");
+  for (const blob of app.downloads) assert.ok(blob.size <= 250_000);
+  await app.importJson(app.downloads[0].text);
+  assert.match(app.message(), /Imported/u);
+
+  const small = await savedWorkbench(new Map([["smallest-agreement:proposal:v1", JSON.stringify(guardedDraft())]]));
+  small.click("#export-button");
+  assert.match(small.downloads[0].text, /\n  "title"/u);
 });

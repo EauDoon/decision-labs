@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.10.0 - 2026-12-23
+
+### Added
+
+- Give a group a downside margin when its scores may be too high. The search subtracts it from every score of that group before it checks the threshold, floors and vetoes. Load **Uncertain Support** for an example.
+- "What would broader agreement cost?" charts the lowest cost of each higher approval level. Inspect any package on it, lock it in the draft, or export it. `node scripts/analyze.mjs tradeoffs <input>` prints the same analysis.
+- When only the budget blocks an agreement, the readout, the brief and the CLI state the lowest cost that would pass.
+- The stress test states how far every score can fall before the recommended package fails.
+- **Export locked recommendation** saves the full draft with every recommended choice locked.
+
+### Fixed
+
+- The recommendation could change with the order of the options when costs or approvals differed by less than rounding noise. Ranking now gives the same answer for every order.
+- Small costs were rounded away: a cost of 0.04 read as 0.0 and a threshold of 70.51% as 70.5% in the brief. Costs, gaps and the brief's threshold now show their real value.
+- A large valid draft could export as a JSON file too big to import again. The export drops its indentation when it has to.
+- Importing a draft with downside margins dropped them without a message, which could turn a failing proposal into a passing one.
+- Extremely small group weights distorted the weighted average.
+
 ## 1.9.0 - 2026-12-23
 
 ### Added
