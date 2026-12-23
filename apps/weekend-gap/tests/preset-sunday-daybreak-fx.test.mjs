@@ -320,7 +320,7 @@ test("Sunday daybreak FX open is available as a preset button and is not an FX f
   const sundayDawnPreset = html.indexOf('data-preset="sundayDawnFxOpen"');
   const sundayDaybreakPreset = html.indexOf('data-preset="sundayDaybreakFxOpen"');
   assert.ok(sundayDawnPreset !== -1 && sundayDaybreakPreset > sundayDawnPreset);
-  assert.match(html, /Sunday daybreak FX open \(synthetic\)/);
+  assert.match(html, />Sunday daybreak FX open<\/button>/);
   assert.match(html, /id="sundayDaybreakFxOpen"/);
   const sundaySunrisePreset = html.indexOf('data-preset="sundaySunriseFxOpen"');
   const sundayBreakfastPreset = html.indexOf('data-preset="sundayBreakfastFxOpen"');

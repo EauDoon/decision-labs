@@ -47,7 +47,7 @@ test("Sunday stall close preset is a synthetic Sunday late burst with an earlier
 test("Sunday stall close is available as a preset button and is not a live queue", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /data-preset="sundayStallClose"/);
-  assert.match(html, /Sunday stall close \(synthetic\)/);
+  assert.match(html, />Sunday stall close<\/button>/);
   assert.match(html, /value="sundayBurst"/);
   assert.doesNotMatch(html, /live queue/i);
 });

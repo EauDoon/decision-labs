@@ -19,10 +19,10 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
 const AXE_PAGES = ['index.html', '404.html', 'architecture.html', ...APP_ROUTES];
 const cases = [
-  { id: 'common-cart', field: 'input[data-field="quantity"]', value: '3', alternate: '4', metric: '#metric-units', result: /^15$/, dismiss: '#coach-dismiss', export: '#export-button', import: '#import-file', status: '#status', share: '#share-button' },
-  { id: 'partnership-breakpoint', field: '[data-path="deal.feePerTransaction"]', value: '0.19', alternate: '0.18', metric: '.status-line', result: /exit|fail|not|break/i, dismiss: '[data-action="dismiss-coach"]', export: '[data-action="export"]', import: '[data-action="import"]', status: '#notice' },
-  { id: 'smallest-agreement', field: '#threshold-number', value: '75', alternate: '76', metric: '#result-summary', result: /recommended approval\s+76\.4%/i, dismiss: '#coach-skip', export: '#export-button', import: '#import-file', status: '#autosave-status', share: '#share-button' },
-  { id: 'weekend-gap', field: '#reserveCashAud', value: '0', alternate: '100', metric: '#settled-total-value', result: /^A\$0$/, dismiss: '#coach-dismiss', export: '#export-button', import: '#import-file', status: '#input-message', share: '#share-button' },
+  { id: 'common-cart', field: 'input[data-field="quantity"]', value: '3', alternate: '4', metric: '#metric-units', result: /^15$/, tour: '#show-coach', dismiss: '#coach-dismiss', export: '#export-button', import: '#import-file', status: '#status', counted: ['#hide-zero-remaining-capacity-offers', '#restore-zero-remaining-capacity-offers'], share: '#share-button' },
+  { id: 'partnership-breakpoint', field: '[data-path="deal.feePerTransaction"]', value: '0.19', alternate: '0.18', metric: '.status-line', result: /exit|fail|not|break/i, rows: [['[data-action="duplicate-participant"]', 1], ['[data-action="export-csv"]', 1]], jump: { key: '#', target: '[data-action="hide-last-over-capacity-participant"]' }, tour: '[data-action="show-coach"]', dismiss: '[data-action="dismiss-coach"]', export: '[data-action="export"]', import: '[data-action="import"]', status: '#notice' },
+  { id: 'smallest-agreement', field: '#threshold-number', value: '75', alternate: '76', metric: '#result-summary', result: /recommended approval\s+76\.4%/i, tour: '#coach-again', dismiss: '#coach-skip', export: '#export-button', import: '#import-file', status: '#autosave-status', share: '#share-button' },
+  { id: 'weekend-gap', field: '#reserveCashAud', value: '0', alternate: '100', metric: '#settled-total-value', result: /^A\$0$/, tour: '#coach-replay-method', dismiss: '#coach-dismiss', export: '#export-button', import: '#import-file', status: '#input-message', share: '#share-button' },
 ];
 
 async function exportJson(page, selector) {
@@ -35,6 +35,72 @@ async function exportJson(page, selector) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
 
+// Filters and copy tools start inside closed panels. Open them the way a
+// reader who needs them would, and leave the exclusive menus alone.
+async function openPanels(page) {
+  await page.evaluate(() => {
+    for (const panel of document.querySelectorAll('details.disclosure')) panel.open = true;
+  });
+}
+
+// Some commands live in a menu: open it by its visible label, then choose.
+async function choose(page, selector) {
+  const target = page.locator(selector).first();
+  if (!await target.isVisible()) await page.locator('details.menu', { has: page.locator(selector) }).locator('summary').first().click();
+  await target.click();
+}
+
+// The same trip without a pointer: Space opens a menu, Enter chooses, and
+// closing what opened returns focus to something the reader can see.
+async function keyboardTour(page, item) {
+  const visibleFocus = () => page.evaluate(() => {
+    const node = document.activeElement;
+    return node !== document.body && node.checkVisibility();
+  });
+  const summary = page.locator('details.menu', { has: page.locator(item.tour) }).locator('summary').first();
+  await summary.press('Space');
+  await page.locator(item.tour).first().press('Enter');
+  const dismiss = page.locator(item.dismiss).first();
+  // The shortcut list stays shut while the tour is open: one dialog at a time.
+  await page.keyboard.press('?');
+  assert.equal(await page.locator('[role="dialog"]:visible, dialog[open]').count(), 1, `${item.id}: one dialog at a time`);
+  await dismiss.press('Enter');
+  assert.ok(await dismiss.isHidden(), `${item.id}: tour closes`);
+  await page.waitForFunction(() => document.activeElement !== document.body, null, { timeout: 2000 }).catch(() => {});
+  assert.ok(await visibleFocus(), `${item.id}: focus is lost after the tour`);
+  assert.equal(await page.locator('details.menu[open]').count(), 0, `${item.id}: the menu closes after use`);
+  // The shortcut list opened from inside an open menu, then closed by button.
+  await summary.press('Space');
+  await page.locator(item.tour).first().focus();
+  await page.keyboard.press('?');
+  await page.locator('[role="dialog"]:visible, dialog[open]').getByRole('button').last().press('Enter');
+  await page.waitForFunction(() => document.activeElement !== document.body, null, { timeout: 2000 }).catch(() => {});
+  assert.ok(await visibleFocus(), `${item.id}: focus is lost after the shortcut list`);
+  for (const [selector, index] of item.rows ?? []) {
+    const row = page.locator(selector).nth(index);
+    await row.evaluate(node => { for (let panel = node.closest('details'); panel; panel = panel.parentElement.closest('details')) panel.open = true; });
+    await row.focus();
+    await page.keyboard.press('?');
+    await page.keyboard.press('Escape');
+    assert.ok(await page.locator(selector).nth(index).evaluate(node => node === document.activeElement), `${item.id}: closing help returns to the same control`);
+  }
+  if (item.jump) {
+    await page.keyboard.press(item.jump.key);
+    assert.ok(await page.locator(item.jump.target).evaluate(node => node === document.activeElement && node.checkVisibility()), `${item.id}: ${item.jump.key} reaches a control in a closed panel`);
+  }
+}
+
+// A closed filter panel says how many of its filters are in use.
+async function activeCount(page, item) {
+  const [filter, restore] = item.counted;
+  const label = page.locator('details[data-count-active]', { has: page.locator(filter) }).locator('summary').first();
+  // These controls can sit on a tab that is not showing.
+  await page.locator(filter).evaluate(node => node.click());
+  assert.match(await label.textContent(), /1 active/, `${item.id}: a filter in use is counted`);
+  await page.locator(restore).evaluate(node => node.click());
+  assert.doesNotMatch(await label.textContent(), /active/, `${item.id}: a restored filter leaves the count`);
+}
+
 async function edit(page, item, value) {
   await page.locator(item.field).first().fill(value);
   await page.locator(item.field).first().press('Tab');
@@ -45,6 +111,29 @@ function watch(page) {
   page.on('pageerror', error => errors.push(error.message));
   page.on('request', request => { if (/^https?:/.test(request.url()) && !request.url().startsWith(origin + '/')) remoteRequests.push(request.url()); });
   return { errors, remoteRequests };
+}
+
+// Every visible menu opens inside the window at desktop, phone and 320px width.
+async function menuBounds(page, id) {
+  for (const width of [1280, 900, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const menu of await page.locator('details.menu').all()) {
+      const summary = menu.locator('summary').first();
+      if (!await summary.isVisible()) continue;
+      await summary.click();
+      const body = await menu.locator(':scope > :not(summary)').first().elementHandle();
+      const fits = await page.waitForFunction(node => {
+        const { left, right } = node.getBoundingClientRect();
+        return right > left && left >= 0 && right <= innerWidth + 1;
+      }, body, { timeout: 2000 }).then(() => true, () => false);
+      const label = (await summary.innerText()).trim();
+      assert.ok(fits, `${id}: menu "${label}" leaves the ${width}px window`);
+      await summary.click();
+    }
+    const measured = await pageWidth(page);
+    assert.ok(measured.width <= width + 1, `${id}: page is ${measured.width}px wide in a ${width}px window`);
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
 }
 
 async function pageWidth(page) {
@@ -61,7 +150,16 @@ async function axePass() {
     const result = await page.evaluate(() => globalThis.axe.run(document, { resultTypes: ['violations'] }));
     const found = result.violations.flatMap(violation => violation.nodes.map(node => `${violation.id} (${violation.impact}): ${node.target.join(' ')}`));
     assert.deepEqual(found, [], `${path}: axe violations`);
-    console.log(`PASS axe ${path}: 0 violations (axe-core ${result.testEngine.version})`);
+    // Again on a phone with every panel open, where wide tables must scroll.
+    await page.setViewportSize({ width: 390, height: 844 });
+    const opened = await page.evaluate(() => {
+      for (const panel of document.querySelectorAll('details:not(.menu)')) panel.open = true;
+      for (const panel of document.querySelectorAll('[role="tabpanel"][hidden]')) panel.hidden = false;
+      return globalThis.axe.run(document, { resultTypes: ['violations'] });
+    });
+    const foundOpen = opened.violations.flatMap(violation => violation.nodes.map(node => `${violation.id} (${violation.impact}): ${node.target.join(' ')}`));
+    assert.deepEqual(foundOpen, [], `${path}: axe violations at 390px with panels open`);
+    console.log(`PASS axe ${path}: 0 violations at 1280px, and at 390px with panels open (axe-core ${result.testEngine.version})`);
     await context.close();
   }
 }
@@ -171,8 +269,15 @@ try {
         : `${origin}/apps/${item.id}/standalone.html`;
       if (mode === 'corrupt-storage-share') url += `#${item.id === 'partnership-breakpoint' ? 'deal' : 'agreement'}=${Buffer.from(JSON.stringify(initialScenario)).toString('base64url')}`;
       await page.goto(url);
+      // The answer comes first: no tour covers it, every menu starts closed,
+      // and the tour still opens from its own button and closes again.
       const dismiss = page.locator(item.dismiss).first();
-      if (await dismiss.isVisible()) await dismiss.click();
+      assert.ok(await dismiss.isHidden(), `${item.id}: no tour on first load`);
+      assert.equal(await page.locator('details.menu[open]').count(), 0, `${item.id}: menus start closed`);
+      await keyboardTour(page, item);
+      if (mode === 'file') await menuBounds(page, item.id);
+      await openPanels(page);
+      if (item.counted) await activeCount(page, item);
       if (mode === 'file') initialScenario = await exportJson(page, item.export);
       const before = await page.locator(item.metric).first().innerText();
       await edit(page, item, item.value);
@@ -191,7 +296,7 @@ try {
           const share = page.locator(item.share);
           if (await share.isDisabled()) assert.match(await share.getAttribute('title') || '', /export|local file|portable/i);
           else {
-            await share.click();
+            await choose(page, item.share);
             await page.waitForFunction(selector => /export|local file|portable/i.test(document.querySelector(selector)?.textContent || ''), item.status);
           }
         } else assert.equal(await page.locator('[data-action="copy-share-url"]').count(), 0);
@@ -650,6 +755,7 @@ try {
           await page.locator('#delete-room').click();
           assert.equal(await snapshots.locator('option').count(), 2);
           await page.reload();
+          await openPanels(page);
           assert.ok(await hideFilled.isChecked());
           assert.equal(await fulfillment.inputValue(), 'shipping');
           assert.ok(await page.locator('#save-room').isEnabled());

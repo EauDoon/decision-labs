@@ -37,5 +37,5 @@ test("public-holiday Monday preset keeps the Normal Friday start and closes Mond
 test("public-holiday Monday is available as a preset button", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /data-preset="publicHolidayMonday"/);
-  assert.match(html, /Public-holiday Monday \(synthetic\)/);
+  assert.match(html, />Public-holiday Monday<\/button>/);
 });

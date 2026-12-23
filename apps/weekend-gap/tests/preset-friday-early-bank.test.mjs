@@ -121,7 +121,7 @@ test("older scenario JSON without fridayEarlyBankOpen keeps Friday morning on th
 test("Friday early bank open is available as a preset button and is not a bank feed", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /data-preset="fridayEarlyBankOpen"/);
-  assert.match(html, /Friday early bank open \(synthetic\)/);
+  assert.match(html, />Friday early bank open<\/button>/);
   assert.match(html, /id="fridayEarlyBankOpen"/);
   assert.match(html, /Keep Friday bank open 08:00 to 10:00/);
   assert.match(html, /not a bank feed/i);

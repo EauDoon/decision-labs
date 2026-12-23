@@ -29,5 +29,5 @@ test("compressed Friday close preset is synthetic and distinct from Normal Frida
 test("compressed Friday close is available as a preset button", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /data-preset="compressedFridayClose"/);
-  assert.match(html, /Compressed Friday close \(synthetic\)/);
+  assert.match(html, />Compressed Friday close<\/button>/);
 });

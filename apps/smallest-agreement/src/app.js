@@ -99,7 +99,6 @@ import {
 const STORAGE_KEY = "smallest-agreement:proposal:v1";
 const LIBRARY_KEY = "smallest-agreement:scenarios:v1";
 const ROUNDS_KEY = "smallest-agreement:rounds:v1";
-const COACH_KEY = "smallest-agreement:coach:v1";
 const WORKSPACE_KEY = "smallest-agreement:workspace:v1";
 const MAX_SCENARIOS = 20;
 let libraryBlocked = false;
@@ -2592,6 +2591,7 @@ function render() {
   renderResults(result, vetoBlocks);
   renderCopyFallbacks(result);
   renderPrintKicker();
+  updateActiveCounts();
 }
 
 function inspectedPackage(result) {
@@ -2929,14 +2929,16 @@ function renderGroups(vetoBlocks = new Set()) {
     if (status) status.textContent = groupFiltersOn ? `Showing ${visible.length} of ${state.proposal.groups.length} groups. Hidden groups still count in the model.` : "";
     $("#groups-editor").innerHTML = visible.map((group) => `
     <div class="group-row${vetoBlocks.has(group.id) ? " veto-blocking" : ""}"${vetoBlocks.has(group.id) ? ` data-veto-block="${escapeHtml(group.id)}"` : ""}${belowIds.has(group.id) ? ` data-below-floor="${escapeHtml(group.id)}"` : ""}${vetoBlocks.has(group.id) || belowIds.has(group.id) ? " tabindex=\"-1\"" : ""}>
-      <label><span class="visually-hidden">Group name</span><input data-field="group-name" data-group-id="${escapeHtml(group.id)}" value="${escapeHtml(group.name)}" maxlength="80" aria-label="Group name"></label>
-      <label><span class="visually-hidden">Weight</span><input data-field="group-weight" data-group-id="${escapeHtml(group.id)}" type="number" min="0" max="1000000" step="any" required value="${group.weight}" aria-label="${escapeHtml(group.name)} weight"></label>
-      <button class="text-button" type="button" data-action="duplicate-group" data-group-id="${escapeHtml(group.id)}" ${state.proposal.groups.length >= MAX_GROUPS ? "disabled" : ""}>Duplicate group</button>
-      <button class="text-button" type="button" data-action="reset-group-support" data-group-id="${escapeHtml(group.id)}">Reset support to blank</button>
-      <button class="text-button danger" type="button" data-action="remove-group" data-group-id="${escapeHtml(group.id)}" ${state.proposal.groups.length <= 1 ? "disabled" : ""}>Remove</button>
+      <label>Group<input data-field="group-name" data-group-id="${escapeHtml(group.id)}" value="${escapeHtml(group.name)}" maxlength="80" aria-label="Group name"></label>
+      <label>Weight<input data-field="group-weight" data-group-id="${escapeHtml(group.id)}" type="number" min="0" max="1000000" step="any" required value="${group.weight}" aria-label="${escapeHtml(group.name)} weight"></label>
       <label class="group-floor">Minimum support (%)<input data-field="group-floor" data-group-id="${escapeHtml(group.id)}" type="number" min="0" max="100" step="any" value="${group.minSupport ?? ""}" placeholder="No floor" aria-label="${escapeHtml(group.name)} minimum support" aria-describedby="floor-note"></label>
       <label class="group-veto"><input data-field="group-veto" data-group-id="${escapeHtml(group.id)}" type="checkbox" ${group.veto === true ? "checked" : ""} aria-describedby="veto-note" aria-label="${escapeHtml(group.name)} veto"> Veto group (average support must meet the threshold)</label>
       ${vetoBlocks.has(group.id) ? '<p class="veto-blocking-note">Veto not met on the inspected package. This is a numerical constraint, not a legal right.</p>' : ""}
+      <div class="group-actions">
+      <button class="text-button" type="button" data-action="duplicate-group" data-group-id="${escapeHtml(group.id)}" ${state.proposal.groups.length >= MAX_GROUPS ? "disabled" : ""}>Duplicate</button>
+      <button class="text-button" type="button" data-action="reset-group-support" data-group-id="${escapeHtml(group.id)}">Clear scores</button>
+      <button class="text-button danger" type="button" data-action="remove-group" data-group-id="${escapeHtml(group.id)}" ${state.proposal.groups.length <= 1 ? "disabled" : ""}>Remove</button>
+      </div>
     </div>`).join("");
   }
   const total = state.proposal.groups.reduce((sum, group) => sum + (Number.isFinite(group.weight) && group.weight > 0 ? group.weight : 0), 0);
@@ -2944,7 +2946,8 @@ function renderGroups(vetoBlocks = new Set()) {
     $("#weight-shares").innerHTML = '<p class="field-note">Weight shares need positive finite weights.</p>';
     return;
   }
-  $("#weight-shares").innerHTML = `<p class="field-note">Each share is that group's weight divided by the total (${total}). Shares are mixing weights in the approval formula, not voting rights.</p><div class="options-table-wrap"><table class="coalition-table"><thead><tr><th scope="col">Group</th><th scope="col">Weight</th><th scope="col">Share of total</th></tr></thead><tbody>${state.proposal.groups.map((group) => `<tr><th scope="row">${escapeHtml(group.name)}</th><td>${group.weight}</td><td>${Number.isFinite(group.weight) && group.weight > 0 ? `${((group.weight / total) * 100).toFixed(1)}%` : "Invalid"}</td></tr>`).join("")}</tbody></table></div>`;
+  $("#weight-shares").innerHTML = `<p class="field-note">Each share is that group's weight divided by the total (${total}). Shares are mixing weights in the approval formula, not voting rights.</p><div class="options-table-wrap" tabindex="0" role="region" aria-label="Weight shares table"><table class="coalition-table"><thead><tr><th scope="col">Group</th><th scope="col">Weight</th><th scope="col">Share of total</th></tr></thead><tbody>${state.proposal.groups.map((group) => `<tr><th scope="row">${escapeHtml(group.name)}</th><td>${group.weight}</td><td>${Number.isFinite(group.weight) && group.weight > 0 ? `${((group.weight / total) * 100).toFixed(1)}%` : "Invalid"}</td></tr>`).join("")}</tbody></table></div>`;
+  updateActiveCounts();
 }
 
 function renderRelationships() {
@@ -2997,7 +3000,7 @@ function renderWeightPreview() {
     target.innerHTML = `<p class="field-note">${escapeHtml(weightPreview.errors[0])}</p><button class="text-button" type="button" data-action="preview-renorm">Preview renormalize weights</button>`;
     return;
   }
-  target.innerHTML = `<p class="field-note">Current total ${weightPreview.total}. After apply, weights sum to 1. Mixing weights are not voting rights.</p><div class="options-table-wrap"><table class="coalition-table"><thead><tr><th scope="col">Group</th><th scope="col">Current weight</th><th scope="col">Weight after apply</th></tr></thead><tbody>${weightPreview.rows.map((row) => `<tr><th scope="row">${escapeHtml(row.name)}</th><td>${row.current}</td><td>${row.next}</td></tr>`).join("")}</tbody></table></div><div class="scenario-actions"><button class="button button-brick" type="button" data-action="apply-renorm">Apply renormalized weights</button> <button class="text-button" type="button" data-action="dismiss-renorm">Dismiss preview</button></div>`;
+  target.innerHTML = `<p class="field-note">Current total ${weightPreview.total}. After apply, weights sum to 1. Mixing weights are not voting rights.</p><div class="options-table-wrap" tabindex="0" role="region" aria-label="Weights after apply table"><table class="coalition-table"><thead><tr><th scope="col">Group</th><th scope="col">Current weight</th><th scope="col">Weight after apply</th></tr></thead><tbody>${weightPreview.rows.map((row) => `<tr><th scope="row">${escapeHtml(row.name)}</th><td>${row.current}</td><td>${row.next}</td></tr>`).join("")}</tbody></table></div><div class="scenario-actions"><button class="button button-brick" type="button" data-action="apply-renorm">Apply renormalized weights</button> <button class="text-button" type="button" data-action="dismiss-renorm">Dismiss preview</button></div>`;
 }
 
 function clauseMatchesFilter(clause, query) {
@@ -3069,7 +3072,7 @@ function renderClauses() {
           <button class="text-button danger" type="button" data-action="remove-clause" data-clause-id="${escapeHtml(clause.id)}" ${state.proposal.clauses.length <= 1 ? "disabled" : ""}>Remove clause</button>
         </div>
       </div>
-      <p class="clause-annotation">Cost is an explicit human estimate of disruption, scope expansion, or process burden. It is not a measure of merit.</p>
+      <div class="clause-settings">
       <label class="clause-lock">Lock clause to an option
         <select data-field="clause-lock" data-clause-id="${escapeHtml(clause.id)}" aria-label="${escapeHtml(clause.title)} locked option">
           <option value="">No lock, search all options</option>
@@ -3079,18 +3082,20 @@ function renderClauses() {
       <label class="clause-note">Facilitator note (optional)
         <input data-field="clause-note" data-clause-id="${escapeHtml(clause.id)}" type="text" maxlength="240" value="${escapeHtml(clause.note ?? "")}" placeholder="Not used by the solver" aria-label="${escapeHtml(clause.title)} facilitator note">
       </label>
-      <div class="options-table-wrap"><table class="options-table">
-        <thead><tr><th scope="col">Option</th><th scope="col">Change cost</th>${groups.map((group) => `<th scope="col">${escapeHtml(group.name)}<br>support</th>`).join("")}<th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+      </div>
+      <div class="options-table-wrap" tabindex="0" role="region" aria-label="Options table for ${escapeHtml(clause.title)}"><table class="options-table">
+        <thead><tr><th scope="col" class="option-column">Option</th><th scope="col">Change cost</th>${groups.map((group) => `<th scope="col">${escapeHtml(group.name)}<br>support</th>`).join("")}<th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
         <tbody>${clause.options.map((option) => `
           <tr>
-            <td><input class="option-label-input" data-field="option-label" data-clause-id="${escapeHtml(clause.id)}" data-option-id="${escapeHtml(option.id)}"${recommendedIds.has(option.id) ? ` data-recommended-option="${escapeHtml(option.id)}"` : ""} value="${escapeHtml(option.label)}" maxlength="240" aria-label="${escapeHtml(clause.title)}, ${escapeHtml(option.label)} label"><br>${option.original ? '<span class="original-marker">Original option</span>' : ""}${recommendedIds.has(option.id) ? '<span class="original-marker">Recommended option</span>' : ""}</td>
-            <td>${option.original ? '<span class="original-marker">0</span>' : `<input data-field="option-cost" data-clause-id="${escapeHtml(clause.id)}" data-option-id="${escapeHtml(option.id)}" type="number" min="0" max="1000000000" step="any" required value="${option.changeCost}" aria-label="${escapeHtml(option.label)} change cost">`}</td>
-            ${groups.map((group) => `<td><input data-field="option-support" data-clause-id="${escapeHtml(clause.id)}" data-option-id="${escapeHtml(option.id)}" data-group-id="${escapeHtml(group.id)}" type="number" min="0" max="100" step="any" required value="${Number.isFinite(option.support[group.id]) ? option.support[group.id] : ""}" aria-label="${escapeHtml(option.label)}, ${escapeHtml(group.name)} support"></td>`).join("")}
-            <td><div class="option-tools">${option.original ? "" : `<button class="text-button" type="button" data-action="try-option" data-clause-id="${escapeHtml(clause.id)}" data-option-id="${escapeHtml(option.id)}">Try this option</button>`}<button class="text-button" type="button" data-action="toggle-clause-lock" data-clause-id="${escapeHtml(clause.id)}" data-option-id="${escapeHtml(option.id)}">${clause.lockedOptionId === option.id ? "Unlock option" : "Lock this option"}</button><button class="text-button" type="button" data-action="duplicate-option" data-clause-id="${escapeHtml(clause.id)}" data-option-id="${escapeHtml(option.id)}" ${clause.options.length >= MAX_OPTIONS_PER_CLAUSE ? "disabled" : ""}>Duplicate option</button>${option.original ? "" : `<button class="text-button danger" type="button" data-action="remove-option" data-clause-id="${escapeHtml(clause.id)}" data-option-id="${escapeHtml(option.id)}" ${clause.options.length <= 3 || clause.lockedOptionId === option.id ? "disabled" : ""}>Remove</button>`}${clause.lockedOptionId === option.id ? '<span class="original-marker">Locked</span>' : ""}</div></td>
+            <td class="option-cell"><input class="option-label-input" data-field="option-label" data-clause-id="${escapeHtml(clause.id)}" data-option-id="${escapeHtml(option.id)}"${recommendedIds.has(option.id) ? ` data-recommended-option="${escapeHtml(option.id)}"` : ""} value="${escapeHtml(option.label)}" maxlength="240" aria-label="${escapeHtml(clause.title)}, ${escapeHtml(option.label)} label">${option.original ? '<span class="original-marker">Original option</span>' : ""}${recommendedIds.has(option.id) ? '<span class="original-marker">Recommended option</span>' : ""}</td>
+            <td data-label="Change cost">${option.original ? '<span class="original-marker">0</span>' : `<input data-field="option-cost" data-clause-id="${escapeHtml(clause.id)}" data-option-id="${escapeHtml(option.id)}" type="number" min="0" max="1000000000" step="any" required value="${option.changeCost}" aria-label="${escapeHtml(option.label)} change cost">`}</td>
+            ${groups.map((group) => `<td data-label="${escapeHtml(group.name)} support"><input data-field="option-support" data-clause-id="${escapeHtml(clause.id)}" data-option-id="${escapeHtml(option.id)}" data-group-id="${escapeHtml(group.id)}" type="number" min="0" max="100" step="any" required value="${Number.isFinite(option.support[group.id]) ? option.support[group.id] : ""}" aria-label="${escapeHtml(option.label)}, ${escapeHtml(group.name)} support"></td>`).join("")}
+            <td><div class="option-tools">${option.original ? "" : `<button class="text-button" type="button" data-action="try-option" data-clause-id="${escapeHtml(clause.id)}" data-option-id="${escapeHtml(option.id)}" aria-label="Try ${escapeHtml(option.label)}">Try</button>`}<button class="text-button" type="button" data-action="toggle-clause-lock" data-clause-id="${escapeHtml(clause.id)}" data-option-id="${escapeHtml(option.id)}" aria-label="${clause.lockedOptionId === option.id ? "Unlock" : "Lock"} ${escapeHtml(option.label)}">${clause.lockedOptionId === option.id ? "Unlock" : "Lock"}</button><button class="text-button" type="button" data-action="duplicate-option" data-clause-id="${escapeHtml(clause.id)}" data-option-id="${escapeHtml(option.id)}" ${clause.options.length >= MAX_OPTIONS_PER_CLAUSE ? "disabled" : ""} aria-label="Duplicate ${escapeHtml(option.label)}">Duplicate</button>${option.original ? "" : `<button class="text-button danger" type="button" data-action="remove-option" data-clause-id="${escapeHtml(clause.id)}" data-option-id="${escapeHtml(option.id)}" ${clause.options.length <= 3 || clause.lockedOptionId === option.id ? "disabled" : ""} aria-label="Remove ${escapeHtml(option.label)}">Remove</button>`}${clause.lockedOptionId === option.id ? '<span class="original-marker">Locked</span>' : ""}</div></td>
           </tr>`).join("")}</tbody>
       </table></div>
       <button class="text-button add-alternative" type="button" data-action="add-option" data-clause-id="${escapeHtml(clause.id)}" ${clause.options.length >= MAX_OPTIONS_PER_CLAUSE ? "disabled" : ""}>Add alternative</button>
     </article>`).join("");
+  updateActiveCounts();
 }
 
 function renderBallot(vetoBlocks = blockingVetoIds(currentResult())) {
@@ -3238,6 +3243,7 @@ function renderResults(result, vetoBlocks = blockingVetoIds(result)) {
   if (result.status === "too_large") {
     alert.textContent = `Search paused: more than ${MAX_COMBINATIONS.toLocaleString()} combinations. Reduce alternatives or clauses to evaluate every combination.`;
     meta.textContent = `More than ${MAX_COMBINATIONS.toLocaleString()} combinations`;
+    renderApprovalMeter(null, null);
     $("#result-summary").innerHTML = emptyResults();
     $("#changed-clauses").innerHTML = '<p class="empty-state">No recommendation was evaluated.</p>';
     $("#support-shifts").innerHTML = "";
@@ -3254,6 +3260,7 @@ function renderResults(result, vetoBlocks = blockingVetoIds(result)) {
   if (result.status === "invalid") {
     alert.textContent = `Fix the proposal before searching: ${result.errors[0]}`;
     meta.textContent = "Waiting for valid inputs";
+    renderApprovalMeter(null, null);
     $("#result-summary").innerHTML = emptyResults();
     $("#changed-clauses").innerHTML = '<p class="empty-state">No recommendation was evaluated.</p>';
     $("#support-shifts").innerHTML = "";
@@ -3293,6 +3300,7 @@ function renderResults(result, vetoBlocks = blockingVetoIds(result)) {
     <div class="metric cost"><span class="metric-label">Closest gap</span><strong>${closestGap === null ? "Not found" : closestGap.toFixed(1) + " points"}</strong></div>
     <div class="metric cost"><span class="metric-label">Best result</span><strong>Not found</strong></div>
     ${leftoverMetric}`;
+  renderApprovalMeter(current, agreement);
   renderChanges(agreement, current);
   renderConstraints(result, vetoBlocks);
   renderNearMissExplorer(result);
@@ -3303,6 +3311,15 @@ function renderResults(result, vetoBlocks = blockingVetoIds(result)) {
   renderSideBySide(result);
   drawCoalition(current, agreement);
   renderCoalitionTable(current, agreement, vetoBlocks);
+}
+
+function renderApprovalMeter(current, agreement) {
+  const meter = $("#approval-meter");
+  if (!meter) return;
+  if (!current) { meter.innerHTML = ""; return; }
+  const { threshold } = state.proposal;
+  const bar = (label, value, className) => `<div class="meter-row"><span class="meter-label">${label}</span><span class="meter-track"><span class="meter-fill ${className}" style="width:${Math.min(100, Math.max(0, value))}%"></span><span class="meter-threshold" style="left:${threshold}%"></span></span><strong>${formatPercent(value)}</strong></div>`;
+  meter.innerHTML = `${bar("Original", current.approval, "meter-original")}${agreement ? bar("Recommended", agreement.approval, "meter-recommended") : ""}<p class="meter-note"><span class="meter-key" aria-hidden="true"></span> Approval threshold: ${formatPercent(threshold)}${agreement?.changedClauseCount === 0 ? ". Raise it to see the cheapest change that reaches the new number." : ""}</p>`;
 }
 
 function renderScenarioComparison(result) {
@@ -3317,7 +3334,7 @@ function renderScenarioComparison(result) {
   const changes = compareScenarioInputs(row.proposal, state.proposal);
   const metric = (label, get) => '<tr><th scope="row">' + label + '</th><td>' + get(row.proposal, previous) + '</td><td>' + get(state.proposal, result) + '</td></tr>';
   const value = (input) => input === undefined ? 'Not set / absent' : escapeHtml(input);
-  $("#scenario-comparison").innerHTML = '<p>Comparing <strong>' + escapeHtml(row.name) + '</strong> with the working draft. Changes to groups, weights, or clauses change what approval measures; review the assumptions before interpreting differences.</p><div class="options-table-wrap"><table class="coalition-table"><thead><tr><th scope="col">Metric</th><th scope="col">Saved snapshot</th><th scope="col">Working draft</th></tr></thead><tbody>' +
+  $("#scenario-comparison").innerHTML = '<p>Comparing <strong>' + escapeHtml(row.name) + '</strong> with the working draft. Changes to groups, weights, or clauses change what approval measures; review the assumptions before interpreting differences.</p><div class="options-table-wrap" tabindex="0" role="region" aria-label="Saved snapshot comparison table"><table class="coalition-table"><thead><tr><th scope="col">Metric</th><th scope="col">Saved snapshot</th><th scope="col">Working draft</th></tr></thead><tbody>' +
     metric('Search status', (_, evaluated) => escapeHtml(evaluated.status.replaceAll('_', ' '))) +
     metric('Threshold', (proposal) => formatPercent(proposal.threshold)) +
     metric('Recommended approval', (_, evaluated) => evaluated.agreement ? formatPercent(evaluated.agreement.approval) : 'No recommendation') +
@@ -3440,7 +3457,7 @@ function renderStressTest(result) {
   }
   const summary = stressed.summary;
   const original = stressed.original;
-  $("#stress-result").innerHTML = `<div class="result-summary"><div class="metric"><span class="metric-label">Entered approval</span><strong>${formatPercent(original.approval)}</strong></div><div class="metric"><span class="metric-label">Downside approval</span><strong>${formatPercent(summary.approval)}</strong></div><div class="metric"><span class="metric-label">Downside margin</span><strong class="${summary.approval + 1e-9 >= state.proposal.threshold ? "positive" : "negative"}">${formatMargin(summary.approval - state.proposal.threshold)}</strong></div><div class="metric cost"><span class="metric-label">Drop applied</span><strong>${drop} points</strong></div></div><p><strong>${stressed.status === "passing" ? "The same recommendation still passes this downside scenario." : "The recommendation fails this downside scenario."}</strong> Every score was reduced by ${drop} points and stopped at zero. This is not a probability of consent.</p><div class="options-table-wrap"><table class="coalition-table"><thead><tr><th scope="col">Group</th><th scope="col">Entered support</th><th scope="col">Downside support</th><th scope="col">Floor</th></tr></thead><tbody>${summary.byGroup.map((group, index) => {
+  $("#stress-result").innerHTML = `<div class="result-summary"><div class="metric"><span class="metric-label">Entered approval</span><strong>${formatPercent(original.approval)}</strong></div><div class="metric"><span class="metric-label">Downside approval</span><strong>${formatPercent(summary.approval)}</strong></div><div class="metric"><span class="metric-label">Downside margin</span><strong class="${summary.approval + 1e-9 >= state.proposal.threshold ? "positive" : "negative"}">${formatMargin(summary.approval - state.proposal.threshold)}</strong></div><div class="metric cost"><span class="metric-label">Drop applied</span><strong>${drop} points</strong></div></div><p><strong>${stressed.status === "passing" ? "The same recommendation still passes this downside scenario." : "The recommendation fails this downside scenario."}</strong> Every score was reduced by ${drop} points and stopped at zero. This is not a probability of consent.</p><div class="options-table-wrap" tabindex="0" role="region" aria-label="Downside support by group table"><table class="coalition-table"><thead><tr><th scope="col">Group</th><th scope="col">Entered support</th><th scope="col">Downside support</th><th scope="col">Floor</th></tr></thead><tbody>${summary.byGroup.map((group, index) => {
     const floor = summary.constraints.floors.find((row) => row.id === group.id);
     return `<tr><th scope="row">${escapeHtml(groupDisplayName(group))}</th><td>${formatPercent(original.byGroup[index].approval)}</td><td>${formatPercent(group.approval)}</td><td>${floor ? `${floor.minimum}%: ${floor.met ? "met" : "not met"}` : "None"}</td></tr>`;
   }).join("")}</tbody></table></div>`;
@@ -3471,7 +3488,7 @@ function renderManualPackage(result) {
   for (const floor of summary.constraints.floors) if (!floor.met) failures.push(escapeHtml(groupDisplayName(floor)) + ' below its support floor');
   for (const veto of summary.constraints.vetoes ?? []) if (!veto.met) failures.push(escapeHtml(groupDisplayName(veto)) + ' below its veto threshold');
   for (const lock of summary.constraints.locks) if (!lock.met) failures.push(escapeHtml(lock.clauseTitle) + ' does not use its locked option');
-  $("#manual-result").innerHTML = '<p><strong>' + (evaluated.status === 'passing' ? 'Passes all configured requirements.' : 'Does not pass: ' + failures.join('; ') + '.') + '</strong></p><p>Approval ' + formatPercent(summary.approval) + '. Change cost ' + summary.changeCost.toFixed(1) + '. ' + summary.changedClauseCount + ' changed clauses.' + (result.agreement ? ' Cost difference from the recommendation: ' + (summary.changeCost - result.agreement.changeCost).toFixed(1) + '.' : '') + '</p><div class="options-table-wrap"><table class="coalition-table"><thead><tr><th scope="col">Group</th><th scope="col">Custom support</th><th scope="col">Change from original</th></tr></thead><tbody>' + summary.groupDeltas.map((group) => '<tr><th scope="row">' + escapeHtml(groupDisplayName(group)) + '</th><td>' + formatPercent(group.after) + '</td><td>' + formatMargin(group.delta) + '</td></tr>').join('') + '</tbody></table></div>';
+  $("#manual-result").innerHTML = '<p><strong>' + (evaluated.status === 'passing' ? 'Passes all configured requirements.' : 'Does not pass: ' + failures.join('; ') + '.') + '</strong></p><p>Approval ' + formatPercent(summary.approval) + '. Change cost ' + summary.changeCost.toFixed(1) + '. ' + summary.changedClauseCount + ' changed clauses.' + (result.agreement ? ' Cost difference from the recommendation: ' + (summary.changeCost - result.agreement.changeCost).toFixed(1) + '.' : '') + '</p><div class="options-table-wrap" tabindex="0" role="region" aria-label="Custom package by group table"><table class="coalition-table"><thead><tr><th scope="col">Group</th><th scope="col">Custom support</th><th scope="col">Change from original</th></tr></thead><tbody>' + summary.groupDeltas.map((group) => '<tr><th scope="row">' + escapeHtml(groupDisplayName(group)) + '</th><td>' + formatPercent(group.after) + '</td><td>' + formatMargin(group.delta) + '</td></tr>').join('') + '</tbody></table></div>';
 }
 
 $("#use-recommendation").addEventListener("click", () => {
@@ -3495,13 +3512,13 @@ function renderAlternatives(result) {
     }).join("<br>");
     return `<tr><th scope="row">${index + 1}. ${packageLines}</th><td>${candidate.changeCost.toFixed(1)}</td><td>${formatPercent(candidate.approval)}</td><td>${formatPercent(Math.min(...candidate.byGroup.map((group) => group.approval)))}</td><td>${candidate.supportersLost.map((group) => escapeHtml(groupDisplayName(group))).join(", ") || "None"}</td></tr>`;
   }).join("");
-  $("#passing-alternatives").innerHTML = `<p>${result.passingCombinations} passing combinations. Showing the first ${candidates.length} by lowest cost, fewest changes, higher approval, then option IDs. These are ranked choices, not a fairness ranking. Try this option locks one choice and re-solves the rest.</p><div class="options-table-wrap"><table class="coalition-table"><thead><tr><th scope="col">Rank and package</th><th scope="col">Cost</th><th scope="col">Approval</th><th scope="col">Lowest group support</th><th scope="col">Groups losing support</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  $("#passing-alternatives").innerHTML = `<p>${result.passingCombinations} passing combinations. Showing the first ${candidates.length} by lowest cost, fewest changes, higher approval, then option IDs. These are ranked choices, not a fairness ranking. Try this option locks one choice and re-solves the rest.</p><div class="options-table-wrap" tabindex="0" role="region" aria-label="Passing alternatives table"><table class="coalition-table"><thead><tr><th scope="col">Rank and package</th><th scope="col">Cost</th><th scope="col">Approval</th><th scope="col">Lowest group support</th><th scope="col">Groups losing support</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 function renderLockPreview() {
   const target = $("#lock-preview");
   if (!lockPreview) {
-    target.innerHTML = '<p class="empty-state">Choose Try this option on an alternative to preview a lock. The draft does not change until you apply it.</p>';
+    target.innerHTML = '<p class="empty-state">Choose Try on an option to preview a lock. The draft does not change until you apply it.</p>';
     return;
   }
   if (lockPreview.status !== "preview") {
@@ -3531,7 +3548,7 @@ function renderLeaveOneOut(result) {
     return;
   }
   const source = result.agreement ? "recommended package" : "original package";
-  $("#leave-one-out").innerHTML = `<p>Inspecting the ${source}. Full weighted approval ${formatPercent(table.fullApproval)}.</p><div class="options-table-wrap"><table class="coalition-table"><thead><tr><th scope="col">Omitted group</th><th scope="col">Weight</th><th scope="col">Approval without the group</th><th scope="col">Change from full approval</th></tr></thead><tbody>${table.rows.map((row) => `<tr><th scope="row">${escapeHtml(groupDisplayName(row))}</th><td>${row.weight}</td><td>${row.approval == null ? "Not defined with one group" : formatPercent(row.approval)}</td><td class="${row.delta > 0.0001 ? "positive" : row.delta < -0.0001 ? "negative" : ""}">${row.delta == null ? "Not defined" : formatMargin(row.delta)}</td></tr>`).join("")}</tbody></table></div>`;
+  $("#leave-one-out").innerHTML = `<p>Inspecting the ${source}. Full weighted approval ${formatPercent(table.fullApproval)}.</p><div class="options-table-wrap" tabindex="0" role="region" aria-label="Approval without each group table"><table class="coalition-table"><thead><tr><th scope="col">Omitted group</th><th scope="col">Weight</th><th scope="col">Approval without the group</th><th scope="col">Change from full approval</th></tr></thead><tbody>${table.rows.map((row) => `<tr><th scope="row">${escapeHtml(groupDisplayName(row))}</th><td>${row.weight}</td><td>${row.approval == null ? "Not defined with one group" : formatPercent(row.approval)}</td><td class="${row.delta > 0.0001 ? "positive" : row.delta < -0.0001 ? "negative" : ""}">${row.delta == null ? "Not defined" : formatMargin(row.delta)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
 function renderGroupContribution(result) {
@@ -3546,7 +3563,7 @@ function renderGroupContribution(result) {
     return;
   }
   const source = result.agreement ? "recommended package" : "original package";
-  $("#group-contribution").innerHTML = `<p>Inspecting the ${source}. Overall approval ${formatPercent(analysis.overallApproval)}. Original ${formatPercent(analysis.originalApproval)}. Method: weight share times group average. Pulls sum to the change in overall approval.</p><div class="options-table-wrap"><table class="coalition-table"><thead><tr><th scope="col">Group</th><th scope="col">Weight share</th><th scope="col">Selected support</th><th scope="col">Original support</th><th scope="col">Contribution</th><th scope="col">Pull on overall approval</th></tr></thead><tbody>${analysis.rows.map((row) => `<tr><th scope="row">${escapeHtml(groupDisplayName(row))}</th><td>${(row.share * 100).toFixed(1)}%</td><td>${formatPercent(row.selectedApproval)}</td><td>${formatPercent(row.originalApproval)}</td><td>${formatPercent(row.contribution)}</td><td class="${row.overallPull > 0.0001 ? "positive" : row.overallPull < -0.0001 ? "negative" : ""}">${formatMargin(row.overallPull)}</td></tr>`).join("")}</tbody></table></div>`;
+  $("#group-contribution").innerHTML = `<p>Inspecting the ${source}. Overall approval ${formatPercent(analysis.overallApproval)}. Original ${formatPercent(analysis.originalApproval)}. Method: weight share times group average. Pulls sum to the change in overall approval.</p><div class="options-table-wrap" tabindex="0" role="region" aria-label="Group contribution table"><table class="coalition-table"><thead><tr><th scope="col">Group</th><th scope="col">Weight share</th><th scope="col">Selected support</th><th scope="col">Original support</th><th scope="col">Contribution</th><th scope="col">Pull on overall approval</th></tr></thead><tbody>${analysis.rows.map((row) => `<tr><th scope="row">${escapeHtml(groupDisplayName(row))}</th><td>${(row.share * 100).toFixed(1)}%</td><td>${formatPercent(row.selectedApproval)}</td><td>${formatPercent(row.originalApproval)}</td><td>${formatPercent(row.contribution)}</td><td class="${row.overallPull > 0.0001 ? "positive" : row.overallPull < -0.0001 ? "negative" : ""}">${formatMargin(row.overallPull)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
 function customOptionIds() {
@@ -3582,7 +3599,7 @@ function renderSideBySide(result) {
   }).join("");
   const groupRows = comparison.groups.map((group) => `<tr><th scope="row">${escapeHtml(groupDisplayName(group))}</th><td>${formatPercent(group.original)}</td><td>${group.recommended == null ? "No recommendation" : formatPercent(group.recommended)}</td><td>${formatPercent(group.custom)}</td></tr>`).join("");
   const recommendedLock = recommendedIds ? `<p>${lockPackageButton(recommendedIds, "Lock recommended package")} Applying locks is one draft edit, so undo restores the previous locks. Locked search still reports a deliberation aid, not a decision.</p>` : "";
-  $("#side-by-side").innerHTML = `<p>Original overall approval ${formatPercent(comparison.originalApproval)}. Recommended ${comparison.recommendedApproval == null ? "not found" : formatPercent(comparison.recommendedApproval)}. Custom ${formatPercent(comparison.customApproval)}. Original cost ${comparison.originalCost.toFixed(1)}. Recommended cost ${comparison.recommendedCost == null ? "not found" : comparison.recommendedCost.toFixed(1)}. Custom cost ${comparison.customCost.toFixed(1)}.</p>${recommendedLock}<div class="options-table-wrap"><table class="coalition-table"><thead><tr><th scope="col">Clause</th><th scope="col">Current original</th><th scope="col">Solver recommendation</th><th scope="col">Custom package</th></tr></thead><tbody>${clauseRows}</tbody></table></div><div class="options-table-wrap"><table class="coalition-table"><thead><tr><th scope="col">Group</th><th scope="col">Current approval</th><th scope="col">Recommended approval</th><th scope="col">Custom approval</th></tr></thead><tbody>${groupRows}</tbody></table></div>`;
+  $("#side-by-side").innerHTML = `<p>Original overall approval ${formatPercent(comparison.originalApproval)}. Recommended ${comparison.recommendedApproval == null ? "not found" : formatPercent(comparison.recommendedApproval)}. Custom ${formatPercent(comparison.customApproval)}. Original cost ${comparison.originalCost.toFixed(1)}. Recommended cost ${comparison.recommendedCost == null ? "not found" : comparison.recommendedCost.toFixed(1)}. Custom cost ${comparison.customCost.toFixed(1)}.</p>${recommendedLock}<div class="options-table-wrap" tabindex="0" role="region" aria-label="Clause options compared table"><table class="coalition-table"><thead><tr><th scope="col">Clause</th><th scope="col">Current original</th><th scope="col">Solver recommendation</th><th scope="col">Custom package</th></tr></thead><tbody>${clauseRows}</tbody></table></div><div class="options-table-wrap" tabindex="0" role="region" aria-label="Original against recommended by group table"><table class="coalition-table"><thead><tr><th scope="col">Group</th><th scope="col">Current approval</th><th scope="col">Recommended approval</th><th scope="col">Custom approval</th></tr></thead><tbody>${groupRows}</tbody></table></div>`;
   const table = formatPinnedPackagesMarkdown(state.proposal, recommendedIds, customOptionIds());
   const fallback = $("#package-table-fallback");
   if (fallback) fallback.value = table.status === "ok" ? table.text : "";
@@ -3603,7 +3620,7 @@ function renderConstraints(result, vetoBlocks = new Set()) {
   const blockingNote = vetoBlocks.size
     ? `<p class="veto-blocking-note">Highlighted veto rows failed on the inspected package. That is a numerical constraint, not a legal right or a legitimacy claim.</p>`
     : "";
-  $("#constraint-checks").innerHTML = `<p>${counts}</p>${blockingNote}${rows.length ? `<p>${inspected}</p><div class="options-table-wrap"><table class="coalition-table"><thead><tr><th scope="col">Constraint</th><th scope="col">Required</th><th scope="col">Actual</th><th scope="col">Status</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>` : '<p>No group floors, vetoes, budget, or clause locks set.</p>'}`;
+  $("#constraint-checks").innerHTML = `<p>${counts}</p>${blockingNote}${rows.length ? `<p>${inspected}</p><div class="options-table-wrap" tabindex="0" role="region" aria-label="Constraint checks table"><table class="coalition-table"><thead><tr><th scope="col">Constraint</th><th scope="col">Required</th><th scope="col">Actual</th><th scope="col">Status</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>` : '<p>No group floors, vetoes, budget, or clause locks set.</p>'}`;
 }
 
 function emptyResults() {
@@ -3709,7 +3726,7 @@ function renderClauseContribution(result) {
     return;
   }
   const source = result.agreement ? "recommended package" : "original package";
-  $("#clause-contribution").innerHTML = `<p>Inspecting the ${source}. Overall approval ${formatPercent(analysis.overallApproval)}. Original ${formatPercent(analysis.originalApproval)}. Green bars raise overall approval versus the original options; brick bars lower it. The zero line is no change from the original wording.</p>${contributionBarSvg(analysis.rows)}<div class="options-table-wrap"><table class="coalition-table"><thead><tr><th scope="col">Clause</th><th scope="col">Selected option</th><th scope="col">Clause support</th><th scope="col">Original support</th><th scope="col">Pull on overall approval</th></tr></thead><tbody>${analysis.rows.map((row) => `<tr><th scope="row">${escapeHtml(row.clauseTitle)}</th><td>${escapeHtml(row.optionLabel)}</td><td>${formatPercent(row.selectedSupport)}</td><td>${formatPercent(row.originalSupport)}</td><td class="${row.overallPull > 0.0001 ? "positive" : row.overallPull < -0.0001 ? "negative" : ""}">${formatMargin(row.overallPull)}</td></tr>`).join("")}</tbody></table></div>`;
+  $("#clause-contribution").innerHTML = `<p>Inspecting the ${source}. Overall approval ${formatPercent(analysis.overallApproval)}. Original ${formatPercent(analysis.originalApproval)}. Green bars raise overall approval versus the original options; brick bars lower it. The zero line is no change from the original wording.</p>${contributionBarSvg(analysis.rows)}<div class="options-table-wrap" tabindex="0" role="region" aria-label="Clause contribution table"><table class="coalition-table"><thead><tr><th scope="col">Clause</th><th scope="col">Selected option</th><th scope="col">Clause support</th><th scope="col">Original support</th><th scope="col">Pull on overall approval</th></tr></thead><tbody>${analysis.rows.map((row) => `<tr><th scope="row">${escapeHtml(row.clauseTitle)}</th><td>${escapeHtml(row.optionLabel)}</td><td>${formatPercent(row.selectedSupport)}</td><td>${formatPercent(row.originalSupport)}</td><td class="${row.overallPull > 0.0001 ? "positive" : row.overallPull < -0.0001 ? "negative" : ""}">${formatMargin(row.overallPull)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
 function drawCoalition(current, agreement) {
@@ -3718,40 +3735,41 @@ function drawCoalition(current, agreement) {
   if (!context) return;
   const width = Math.max(280, Math.floor(canvas.clientWidth));
   const rows = current?.byGroup ?? [];
-  const height = Math.max(190, 24 + rows.length * 34);
+  const height = 12 + Math.max(1, rows.length) * 58;
   const ratio = window.devicePixelRatio || 1;
   canvas.width = width * ratio;
   canvas.height = height * ratio;
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
   context.clearRect(0, 0, width, height);
-  context.fillStyle = "#fffdf7";
-  context.fillRect(0, 0, width, height);
   if (!current) return;
 
-  const labelWidth = Math.min(130, width * .34);
-  const barStart = labelWidth + 8;
-  const barWidth = Math.max(55, width - barStart - 35);
-  const rowHeight = Math.max(30, Math.min(42, (height - 16) / rows.length));
-  context.font = "12px Georgia";
+  const rowHeight = (height - 12) / rows.length;
+  const threshold = state.proposal.threshold / 100;
+  const bar = (y, share, color) => {
+    context.fillStyle = "#eae2d3";
+    context.fillRect(0, y, width, 9);
+    context.fillStyle = color;
+    context.fillRect(0, y, width * share, 9);
+  };
   context.textBaseline = "middle";
   rows.forEach((group, index) => {
-    const y = 12 + index * rowHeight;
+    const y = 6 + index * rowHeight;
+    const next = agreement ? agreement.byGroup[index].approval : null;
+    context.font = "13px system-ui, sans-serif";
+    context.fillStyle = "#466054";
+    context.textAlign = "right";
+    const value = next === null ? group.approval.toFixed(0) : `${group.approval.toFixed(0)} to ${next.toFixed(0)}`;
+    context.fillText(value, width, y + 10);
+    context.textAlign = "left";
+    context.font = "600 13px system-ui, sans-serif";
     context.fillStyle = "#19352d";
-    context.fillText(groupDisplayName(group).slice(0, 18), 8, y + 10);
-    context.fillStyle = "#e8dfd0";
-    context.fillRect(barStart, y, barWidth, 8);
-    context.fillStyle = "#3778a6";
-    context.fillRect(barStart, y, barWidth * (group.approval / 100), 8);
-    if (agreement) {
-      const next = agreement.byGroup[index].approval;
-      context.fillStyle = "#a64431";
-      context.fillRect(barStart, y + 11, barWidth * (next / 100), 8);
-      context.fillStyle = "#466054";
-      context.fillText(`${group.approval.toFixed(0)} / ${next.toFixed(0)}`, barStart + barWidth + 5, y + 10);
-    } else {
-      context.fillStyle = "#466054";
-      context.fillText(`${group.approval.toFixed(0)}`, barStart + barWidth + 5, y + 5);
-    }
+    const limit = Math.max(8, Math.floor((width - value.length * 8 - 20) / 8));
+    const name = groupDisplayName(group);
+    context.fillText(name.length > limit ? `${name.slice(0, limit - 1)}\u2026` : name, 0, y + 10);
+    bar(y + 22, group.approval / 100, "#3778a6");
+    if (next !== null) bar(y + 33, next / 100, "#a64431");
+    context.fillStyle = "#19352d";
+    context.fillRect(Math.min(width - 2, width * threshold - 1), y + 19, 2, next === null ? 15 : 26);
   });
 }
 
@@ -3789,7 +3807,7 @@ function changeAndRender(mutator) {
   }
   if (context.action === "move-clause") selector = '[data-field="clause-title"][data-clause-id="' + context.clauseId + '"]';
   if (context.action === "remove-option") selector = '[data-action="add-option"][data-clause-id="' + context.clauseId + '"]';
-  if (selector) $(selector)?.focus();
+  if (selector) focusNode($(selector));
 }
 
 document.addEventListener("input", (event) => {
@@ -4176,7 +4194,7 @@ document.addEventListener("change", (event) => {
     const result = currentResult();
     renderManualPackage(result);
     renderSideBySide(result);
-    [...document.querySelectorAll('[data-field="manual-option"]')].find((element) => element.dataset.clauseId === target.dataset.clauseId)?.focus();
+    focusNode([...document.querySelectorAll('[data-field="manual-option"]')].find((element) => element.dataset.clauseId === target.dataset.clauseId));
     return;
   }
   if (target.dataset.field !== "clause-lock") {
@@ -4193,7 +4211,7 @@ document.addEventListener("change", (event) => {
         }
       });
       const restored = [...document.querySelectorAll('[data-field="relationship-option"]')].find((element) => element.dataset.ruleId === target.dataset.ruleId && element.dataset.slot === target.dataset.slot);
-      restored?.focus();
+      focusNode(restored);
     }
     return;
   }
@@ -4203,7 +4221,7 @@ document.addEventListener("change", (event) => {
     else clause.lockedOptionId = target.value;
   });
   const restored = [...document.querySelectorAll('[data-field="clause-lock"]')].find((element) => element.dataset.clauseId === target.dataset.clauseId);
-  restored?.focus();
+  focusNode(restored);
 });
 
 document.addEventListener("click", (event) => {
@@ -4535,7 +4553,7 @@ function renderRoundComparison() {
     if (left && right && left.optionId === right.optionId) return "";
     return `<tr><th scope="row">${escapeHtml(title)}</th><td>${escapeHtml(left?.optionLabel ?? "—")}</td><td>${escapeHtml(right?.optionLabel ?? "—")}</td></tr>`;
   }).join("");
-  target.innerHTML = `<div class="options-table-wrap"><table class="coalition-table"><caption>Calculated comparison of ${escapeHtml(round.name ?? round.id)} against the current draft. Human notes stay separate below.</caption>
+  target.innerHTML = `<div class="options-table-wrap" tabindex="0" role="region" aria-label="Negotiation round comparison table"><table class="coalition-table"><caption>Calculated comparison of ${escapeHtml(round.name ?? round.id)} against the current draft. Human notes stay separate below.</caption>
     <thead><tr><th scope="col">Measure</th><th scope="col">Round</th><th scope="col">Current draft</th></tr></thead><tbody>
     <tr><th scope="row">Status</th><td>${statusLine(comparison.left)}</td><td>${statusLine(comparison.right)}</td></tr>
     <tr><th scope="row">Change cost</th><td>${comparison.left.changeCost ?? "—"}</td><td>${comparison.right.changeCost ?? "—"}</td></tr>
@@ -4884,7 +4902,7 @@ $("#copy-package-button").addEventListener("click", async () => {
     await navigator.clipboard.writeText(packaged.text);
     notifyDraft("Recommended package copied as Markdown. It is a decision aid, not a recorded vote.");
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy the recommended package from the Markdown box. It is not a recorded vote.");
   }
 });
@@ -4897,7 +4915,7 @@ async function copyRecommendedOptionCount() {
   try {
     await navigator.clipboard.writeText(listed.text);
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy the recommended package option count from the Markdown box. It is not a recorded vote.");
   }
 }
@@ -4911,7 +4929,7 @@ async function copyOriginalVersusRecommended() {
     await navigator.clipboard.writeText(listed.text);
     notifyDraft("Original versus recommended labels and costs copied as Markdown. It is a decision aid, not a recorded vote.");
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy original versus recommended labels and costs from the Markdown box. It is not a recorded vote.");
   }
 }
@@ -4926,7 +4944,7 @@ $("#copy-group-support-button").addEventListener("click", async () => {
     await navigator.clipboard.writeText(listed.text);
     notifyDraft("Group support copied as Markdown. Mixing weights are not a legal right.");
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy the group support table from the Markdown box. Mixing weights are not a legal right.");
   }
 });
@@ -4939,7 +4957,7 @@ async function copyRemainingBudget() {
     await navigator.clipboard.writeText(listed.text);
     notifyDraft("Remaining change-budget copied as Markdown. It is a draft accounting line, not a legal appropriation.");
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy remaining change-budget from the Markdown box. It is not a legal appropriation.");
   }
 }
@@ -4953,7 +4971,7 @@ async function copyApprovalThreshold() {
     await navigator.clipboard.writeText(listed.text);
     notifyDraft("Approval threshold copied as Markdown. It is a number you entered, not a legal quorum.");
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy the approval threshold from the Markdown box. It is a number you entered, not a legal quorum.");
   }
 }
@@ -4970,7 +4988,7 @@ $("#copy-packages-table-button").addEventListener("click", async () => {
     await navigator.clipboard.writeText(packaged.text);
     notifyDraft("Package table copied as Markdown. It is a decision aid, not a recorded vote.");
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy the package table from the Markdown box. It is not a recorded vote.");
   }
 });
@@ -4995,7 +5013,7 @@ $("#copy-locks-button").addEventListener("click", async () => {
     await navigator.clipboard.writeText(listed.text);
     notifyDraft("Current locks copied as Markdown. It is a draft choice list, not a legal hold.");
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy the current locks from the Markdown box. It is not a legal hold.");
   }
 });
@@ -5008,7 +5026,7 @@ async function copyLockCount() {
     await navigator.clipboard.writeText(listed.text);
     notifyDraft("Current lock count copied as Markdown. Locks are draft choices, not a legal hold.");
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy the current lock count from the Markdown box. Locks are draft choices, not a legal hold.");
   }
 }
@@ -5024,7 +5042,7 @@ async function copyFirstLockedOption() {
   try {
     await navigator.clipboard.writeText(listed.text);
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy the first locked option label from the Markdown box. Locks are draft choices, not a legal hold.");
   }
 }
@@ -5042,7 +5060,7 @@ async function copyBelowFloorCount() {
   try {
     await navigator.clipboard.writeText(listed.text);
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy the below-floor group count from the Markdown box. A floor is a number you entered, not a legal quorum.");
   }
 }
@@ -5060,7 +5078,7 @@ async function copyFirstBelowFloorGroup() {
   try {
     await navigator.clipboard.writeText(listed.text);
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy the first below-floor group label from the Markdown box. A floor is a number you entered, not a legal quorum. The label is not a legal identity.");
   }
 }
@@ -5078,7 +5096,7 @@ async function copyThresholdGroupCount() {
   try {
     await navigator.clipboard.writeText(listed.text);
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy the groups-meeting-threshold count from the Markdown box. A threshold is a number you entered, not a legal quorum.");
   }
 }
@@ -5094,7 +5112,7 @@ async function copyFirstVetoGroup() {
   try {
     await navigator.clipboard.writeText(listed.text);
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy the first veto group label from the Markdown box. A veto is a number you entered, not a legal right.");
   }
 }
@@ -5110,7 +5128,7 @@ async function copyVetoGroupCount() {
   try {
     await navigator.clipboard.writeText(listed.text);
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy the veto-group count from the Markdown box. A veto is a number you entered, not a legal right.");
   }
 }
@@ -5126,7 +5144,7 @@ async function copyFirstNonVetoGroup() {
   try {
     await navigator.clipboard.writeText(listed.text);
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy the first non-veto group label from the Markdown box. A veto is a number you entered, not a legal right. The label is not a legal identity.");
   }
 }
@@ -5142,7 +5160,7 @@ async function copyLastVetoGroup() {
   try {
     await navigator.clipboard.writeText(listed.text);
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy the last veto group label from the Markdown box. A veto is a number you entered, not a legal right.");
   }
 }
@@ -5158,7 +5176,7 @@ async function copyLastNonVetoGroup() {
   try {
     await navigator.clipboard.writeText(listed.text);
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy the last non-veto group label from the Markdown box. A veto is a number you entered, not a legal right. The label is not a legal identity.");
   }
 }
@@ -5176,7 +5194,7 @@ async function copyLastBelowThresholdGroup() {
   try {
     await navigator.clipboard.writeText(listed.text);
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy the last below-threshold group label from the Markdown box. A threshold is a number you entered, not a legal quorum. The label is not a legal identity.");
   }
 }
@@ -5194,7 +5212,7 @@ async function copyFirstBelowThresholdGroup() {
   try {
     await navigator.clipboard.writeText(listed.text);
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy the first below-threshold group label from the Markdown box. A threshold is a number you entered, not a legal quorum. The label is not a legal identity.");
   }
 }
@@ -5212,7 +5230,7 @@ async function copyLastGroupAtOrAboveThreshold() {
   try {
     await navigator.clipboard.writeText(listed.text);
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy the last at-or-above-threshold group label from the Markdown box. A threshold is a number you entered, not a legal quorum. The label is not a legal identity.");
   }
 }
@@ -5230,7 +5248,7 @@ async function copyFirstGroupAtOrAboveThreshold() {
   try {
     await navigator.clipboard.writeText(listed.text);
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy the first at-or-above-threshold group label from the Markdown box. A threshold is a number you entered, not a legal quorum. The label is not a legal identity.");
   }
 }
@@ -5248,7 +5266,7 @@ async function copyLastGroupAtFloor() {
   try {
     await navigator.clipboard.writeText(listed.text);
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy the last at-floor group label from the Markdown box. A floor is a number you entered, not a legal quorum. The label is not a legal identity.");
   }
 }
@@ -5266,7 +5284,7 @@ async function copyFirstGroupAtFloor() {
   try {
     await navigator.clipboard.writeText(listed.text);
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy the first at-floor group label from the Markdown box. A floor is a number you entered, not a legal quorum. The label is not a legal identity.");
   }
 }
@@ -5284,7 +5302,7 @@ async function copyLastBelowFloorGroup() {
   try {
     await navigator.clipboard.writeText(listed.text);
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy the last below-floor group label from the Markdown box. A floor is a number you entered, not a legal quorum. The label is not a legal identity.");
   }
 }
@@ -5302,7 +5320,7 @@ async function copyLastGroupWithoutFloor() {
   try {
     await navigator.clipboard.writeText(listed.text);
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy the last group-without-floor label from the Markdown box. A floor is a number you entered, not a legal quorum. The label is not a legal identity.");
   }
 }
@@ -5320,7 +5338,7 @@ async function copyFirstGroupWithoutFloor() {
   try {
     await navigator.clipboard.writeText(listed.text);
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy the first group-without-floor label from the Markdown box. A floor is a number you entered, not a legal quorum. The label is not a legal identity.");
   }
 }
@@ -5338,7 +5356,7 @@ async function copyGroupsWithoutFloorCount() {
   try {
     await navigator.clipboard.writeText(listed.text);
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy the groups-without-floor count from the Markdown box. A floor is a number you entered, not a legal quorum.");
   }
 }
@@ -5356,7 +5374,7 @@ async function copyGroupsWithoutFloorRemaining() {
   try {
     await navigator.clipboard.writeText(listed.text);
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy the groups-without-floor remaining from the Markdown box. A floor is a number you entered, not a legal quorum.");
   }
 }
@@ -5374,7 +5392,7 @@ async function copyLastGroupWithoutFloorRemaining() {
   try {
     await navigator.clipboard.writeText(listed.text);
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy the last-without-floor remaining from the Markdown box. A floor is a number you entered, not a legal quorum.");
   }
 }
@@ -5392,7 +5410,7 @@ async function copyFirstGroupWithoutFloorRemaining() {
   try {
     await navigator.clipboard.writeText(listed.text);
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy the first-without-floor remaining from the Markdown box. A floor is a number you entered, not a legal quorum.");
   }
 }
@@ -5410,7 +5428,7 @@ async function copyFirstGroupWithoutFloorCost() {
   try {
     await navigator.clipboard.writeText(listed.text);
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy the first-without-floor cost from the Markdown box. A floor is a number you entered, not a legal quorum.");
   }
 }
@@ -5428,7 +5446,7 @@ async function copyLastGroupWithoutFloorCost() {
   try {
     await navigator.clipboard.writeText(listed.text);
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy the last-without-floor cost from the Markdown box. A floor is a number you entered, not a legal quorum.");
   }
 }
@@ -5443,7 +5461,7 @@ $("#copy-change-cost-button").addEventListener("click", async () => {
     await navigator.clipboard.writeText(exported.csv);
     notifyDraft("Recommended versus original change-cost table copied as CSV.");
   } catch {
-    fallback?.focus?.();
+    focusNode(fallback);
     notifyDraft("Clipboard is blocked. Copy the change-cost table from the CSV box.");
   }
 });
@@ -5572,6 +5590,102 @@ window.addEventListener("resize", () => {
   if (result.baseline) drawCoalition(result.baseline, result.agreement);
 });
 
+// Menus and disclosures keep secondary controls one click away. Each filter
+// disclosure says how many of its controls are active, so a closed one never
+// hides a filter that is changing the list.
+function openAncestors(node) {
+  for (let parent = node?.parentElement; parent; parent = parent.parentElement) {
+    if (parent.tagName === "DETAILS" && !parent.open) parent.open = true;
+  }
+}
+
+function focusNode(node) {
+  openAncestors(node);
+  node?.focus?.();
+}
+
+function closeMenus(except = null) {
+  let closed = null;
+  for (const menu of document.querySelectorAll("details.menu[open]")) {
+    if (menu === except) continue;
+    menu.open = false;
+    closed = menu;
+  }
+  return closed;
+}
+
+// A menu near the right edge of the window slides left until it fits.
+function keepMenuInside(menu) {
+  const body = menu.querySelector(".menu-body");
+  if (!body?.getBoundingClientRect) return;
+  body.style.translate = "";
+  const edge = document.documentElement.clientWidth - 8;
+  const { left, right } = body.getBoundingClientRect();
+  if (right > edge) body.style.translate = `${Math.max(edge - right, 8 - left)}px 0`;
+}
+
+function countActiveControls(details) {
+  const controls = [...details.querySelectorAll("input[type=checkbox], select")].filter((control) => !control.id.endsWith("-sort-mode"));
+  return controls.filter((control) => control.tagName === "SELECT" ? control.selectedIndex > 0 : control.checked).length;
+}
+
+function updateActiveCounts() {
+  for (const details of document.querySelectorAll("details[data-count-active]")) {
+    const summary = details.querySelector("summary");
+    summary.dataset.label ||= summary.textContent;
+    const count = countActiveControls(details);
+    const text = count ? `${summary.dataset.label} (${count} active)` : summary.dataset.label;
+    if (summary.textContent !== text) summary.textContent = text;
+  }
+}
+
+// A dialog hands focus back to the control that opened it. A command in a
+// menu is hidden once the menu closes, so the menu itself stands in for it.
+let dialogOpener = null;
+
+function rememberOpener() {
+  const active = document.activeElement;
+  dialogOpener ??= active?.closest?.("details.menu")?.querySelector("summary") ?? active;
+}
+
+function restoreOpener() {
+  const opener = dialogOpener;
+  dialogOpener = null;
+  opener?.focus?.();
+}
+
+function wireDisclosures() {
+  document.addEventListener("click", (event) => {
+    const menu = event.target.closest?.("details.menu");
+    closeMenus(menu);
+    if (menu && event.target.closest(".menu-body button")) {
+      menu.open = false;
+      if (!(coachOpen || shortcutOpen) && menu.contains(document.activeElement)) menu.querySelector("summary").focus();
+    }
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    const closed = closeMenus();
+    if (closed) closed.querySelector("summary").focus();
+  });
+  document.addEventListener("toggle", (event) => {
+    if (event.target.matches?.("details.menu[open]")) keepMenuInside(event.target);
+  }, true);
+  document.addEventListener("change", updateActiveCounts);
+  window.addEventListener("beforeprint", () => {
+    for (const details of document.querySelectorAll("details.disclosure:not([open])")) {
+      details.open = true;
+      details.dataset.openedForPrint = "true";
+    }
+  });
+  window.addEventListener("afterprint", () => {
+    for (const details of document.querySelectorAll("[data-opened-for-print]")) {
+      details.open = false;
+      delete details.dataset.openedForPrint;
+    }
+  });
+}
+
 const coachSteps = [
   { title: "Set the approval threshold", copy: "The solver looks for the lowest-cost package that reaches this number and every constraint. The threshold is a working rule you chose, not a recorded vote.", highlight: "#threshold-setup" },
   { title: "Lock clauses that are not open", copy: "A lock keeps that option in every searched combination. Unlock an option before removing it. Locks shrink the search; they do not grant authority.", highlight: "#clauses-heading" },
@@ -5590,11 +5704,12 @@ function setCoachHighlight(selector) {
 }
 
 function dismissCoach() {
+  const wasOpen = coachOpen;
   coachOpen = false;
   const overlay = $("#coach-overlay");
   if (overlay) overlay.hidden = true;
   setCoachHighlight("");
-  try { localStorage.setItem(COACH_KEY, "dismissed"); } catch { /* storage may be unavailable */ }
+  if (wasOpen) restoreOpener();
 }
 
 function showCoachStep() {
@@ -5604,23 +5719,11 @@ function showCoachStep() {
   $("#coach-step").textContent = `Step ${coachIndex + 1} of ${coachSteps.length}`;
   $("#coach-next").textContent = coachIndex === coachSteps.length - 1 ? "Done" : "Next";
   setCoachHighlight(step.highlight);
+  rememberOpener();
   const overlay = $("#coach-overlay");
   overlay.hidden = false;
   coachOpen = true;
-  $("#coach-skip")?.focus?.();
-}
-
-function startCoachIfNeeded() {
-  const overlay = $("#coach-overlay");
-  if (overlay) overlay.hidden = true;
-  if (initialLoadMessage === "Loaded proposal from the share link.") return;
-  try {
-    if (localStorage.getItem(COACH_KEY) === "dismissed") return;
-  } catch {
-    return;
-  }
-  coachIndex = 0;
-  showCoachStep();
+  focusNode($("#coach-skip"));
 }
 
 $("#coach-skip").addEventListener("click", dismissCoach);
@@ -5642,15 +5745,18 @@ function typingInField(target) {
   return tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || target?.isContentEditable === true;
 }
 function setShortcutOpen(open) {
+  const wasOpen = shortcutOpen;
+  if (open) rememberOpener();
   shortcutOpen = open;
   const overlay = $("#shortcut-overlay");
   if (overlay) overlay.hidden = !open;
-  if (open) $("#shortcut-close")?.focus?.();
+  if (open) focusNode($("#shortcut-close"));
+  else if (wasOpen) restoreOpener();
 }
 function jumpToLocks() {
   const firstLocked = state.proposal.clauses.find((clause) => clause.lockedOptionId !== undefined);
   if (!firstLocked) {
-    $("#clear-locks")?.focus?.();
+    focusNode($("#clear-locks"));
     notifyDraft("No clause is locked. Use the lock control on a clause card to pin an option.");
     return;
   }
@@ -5674,16 +5780,16 @@ function jumpToLocks() {
   const selector = `[data-field="clause-lock"][data-clause-id="${firstLocked.id}"]`;
   const target = $(selector);
   if (target?.focus) {
-    target.focus();
+    focusNode(target);
     return;
   }
-  $("#clear-locks")?.focus?.();
+  focusNode($("#clear-locks"));
 }
 
 function jumpToLockedClauseCard() {
   const firstLocked = state.proposal.clauses.find((clause) => clause.lockedOptionId !== undefined);
   if (!firstLocked) {
-    $("#clauses-heading")?.focus?.();
+    focusNode($("#clauses-heading"));
     return;
   }
   const query = clauseFilter.trim().toLowerCase();
@@ -5726,10 +5832,10 @@ function jumpToLockedClauseCard() {
   }
   const target = $(`[data-field="clause-title"][data-clause-id="${firstLocked.id}"]`);
   if (target?.focus) {
-    target.focus();
+    focusNode(target);
     return;
   }
-  $("#clauses-heading")?.focus?.();
+  focusNode($("#clauses-heading"));
 }
 function jumpToGroups() {
   const { visible } = visibleParticipantGroups();
@@ -5737,17 +5843,17 @@ function jumpToGroups() {
     const first = visible[0];
     const target = $(`[data-field="group-name"][data-group-id="${first.id}"]`);
     if (target?.focus) {
-      target.focus();
+      focusNode(target);
       return;
     }
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToUnlocked() {
   const firstUnlocked = state.proposal.clauses.find((clause) => clause.lockedOptionId === undefined);
   if (!firstUnlocked) {
-    $("#clear-locks")?.focus?.();
+    focusNode($("#clear-locks"));
     notifyDraft("Every clause is locked. Use the lock controls to unlock an option.");
     return;
   }
@@ -5796,10 +5902,10 @@ function jumpToUnlocked() {
   }
   const target = $(`[data-field="clause-title"][data-clause-id="${firstUnlocked.id}"]`);
   if (target?.focus) {
-    target.focus();
+    focusNode(target);
     return;
   }
-  $("#clear-locks")?.focus?.();
+  focusNode($("#clear-locks"));
 }
 
 function jumpToVetoBlockers() {
@@ -5808,21 +5914,21 @@ function jumpToVetoBlockers() {
   if (first) {
     const target = $(`[data-veto-block="${first.id}"]`);
     if (target?.focus) {
-      target.focus();
+      focusNode(target);
       return;
     }
   }
-  $("#constraint-checks")?.focus?.();
+  focusNode($("#constraint-checks"));
   notifyDraft("No veto-blocker highlight is on screen. Review the veto list in Constraint checks. A veto is a numerical constraint, not a legal right.");
 }
 
 function jumpToWeights() {
   const preview = $('[data-action="preview-renorm"]') || $('[data-action="apply-renorm"]');
   if (preview?.focus) {
-    preview.focus();
+    focusNode(preview);
     return;
   }
-  $("#weight-renorm")?.focus?.();
+  focusNode($("#weight-renorm"));
 }
 
 function firstGroupBelowSupportFloor() {
@@ -5836,7 +5942,7 @@ function firstGroupBelowSupportFloor() {
 function jumpToBelowFloor() {
   const first = firstGroupBelowSupportFloor();
   if (!first) {
-    $("#groups-heading")?.focus?.();
+    focusNode($("#groups-heading"));
     return;
   }
   let needsRender = false;
@@ -6047,16 +6153,16 @@ function jumpToBelowFloor() {
   if (needsRender) renderGroups(blockingVetoIds(currentResult()));
   const target = $(`[data-field="group-name"][data-group-id="${first.id}"]`);
   if (target?.focus) {
-    target.focus();
+    focusNode(target);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToVetoGroup() {
   const first = state.proposal.groups.find((group) => group.veto === true);
   if (!first) {
-    $("#groups-heading")?.focus?.();
+    focusNode($("#groups-heading"));
     return;
   }
   let needsRender = false;
@@ -6249,10 +6355,10 @@ function jumpToVetoGroup() {
   if (needsRender) renderGroups(blockingVetoIds(currentResult()));
   const target = $(`[data-field="group-name"][data-group-id="${first.id}"]`);
   if (target?.focus) {
-    target.focus();
+    focusNode(target);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToChangedClause() {
@@ -6261,12 +6367,12 @@ function jumpToChangedClause() {
   const changedIds = changed.status === "ok" ? changed.clauseIds : [];
   const firstId = changedIds[0];
   if (!firstId) {
-    $("#clauses-heading")?.focus?.();
+    focusNode($("#clauses-heading"));
     return;
   }
   const first = state.proposal.clauses.find((clause) => clause.id === firstId);
   if (!first) {
-    $("#clauses-heading")?.focus?.();
+    focusNode($("#clauses-heading"));
     return;
   }
   const query = clauseFilter.trim().toLowerCase();
@@ -6312,20 +6418,20 @@ function jumpToChangedClause() {
   }
   const target = $(`[data-field="clause-title"][data-clause-id="${first.id}"]`);
   if (target?.focus) {
-    target.focus();
+    focusNode(target);
     return;
   }
-  $("#clauses-heading")?.focus?.();
+  focusNode($("#clauses-heading"));
 }
 
 function jumpToMethod() {
-  $("#method-heading")?.focus?.();
+  focusNode($("#method-heading"));
 }
 
 function jumpToNumericThreshold() {
   const field = $("#threshold-number");
   if (field?.focus) {
-    field.focus();
+    focusNode(field);
     return;
   }
   jumpToMethod();
@@ -6334,398 +6440,398 @@ function jumpToNumericThreshold() {
 function jumpToLockCountCopy() {
   const control = $("#copy-lock-count-button");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#locks-heading")?.focus?.();
+  focusNode($("#locks-heading"));
 }
 
 function jumpToFirstLockedOptionCopy() {
   const control = $("#copy-first-locked-option-button");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#clauses-heading")?.focus?.();
+  focusNode($("#clauses-heading"));
 }
 
 function jumpToHideLockedClauses() {
   const control = $("#hide-locked-clauses");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#clauses-heading")?.focus?.();
+  focusNode($("#clauses-heading"));
 }
 
 function jumpToBelowFloorCountCopy() {
   const control = $("#copy-below-floor-count-button");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToHideGroupsMeetingThreshold() {
   const control = $("#hide-groups-meeting-threshold");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToFirstBelowFloorGroupCopy() {
   const control = $("#copy-first-below-floor-group-button");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToHideGroupsBelowThreshold() {
   const control = $("#hide-groups-below-threshold");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToThresholdGroupCountCopy() {
   const control = $("#copy-threshold-group-count-button");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
   const heading = $("#groups-heading") || $("#results-heading");
-  heading?.focus?.();
+  focusNode(heading);
 }
 
 function jumpToHideVetoGroups() {
   const control = $("#hide-veto-groups");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToFirstVetoGroupCopy() {
   const control = $("#copy-first-veto-group-button");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToHideNonVetoGroups() {
   const control = $("#hide-non-veto-groups");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToVetoGroupCountCopy() {
   const control = $("#copy-veto-group-count-button");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToHideFirstVetoGroup() {
   const control = $("#hide-first-veto-group");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToFirstNonVetoGroupCopy() {
   const control = $("#copy-first-non-veto-group-button");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToHideLastVetoGroup() {
   const control = $("#hide-last-veto-group");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToLastVetoGroupCopy() {
   const control = $("#copy-last-veto-group-button");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToHideFirstNonVetoGroup() {
   const control = $("#hide-first-non-veto-group");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToLastNonVetoGroupCopy() {
   const control = $("#copy-last-non-veto-group-button");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToHideLastGroupBelowThreshold() {
   const control = $("#hide-last-group-below-threshold");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToLastBelowThresholdGroupCopy() {
   const control = $("#copy-last-below-threshold-group-button");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToHideFirstGroupBelowThreshold() {
   const control = $("#hide-first-group-below-threshold");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToFirstBelowThresholdGroupCopy() {
   const control = $("#copy-first-below-threshold-group-button");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToHideLastGroupAtOrAboveThreshold() {
   const control = $("#hide-last-group-at-or-above-threshold");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToLastGroupAtOrAboveThresholdCopy() {
   const control = $("#copy-last-group-at-or-above-threshold-button");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToHideFirstGroupAtOrAboveThreshold() {
   const control = $("#hide-first-group-at-or-above-threshold");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToFirstGroupAtOrAboveThresholdCopy() {
   const control = $("#copy-first-group-at-or-above-threshold-button");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToHideLastGroupAtFloor() {
   const control = $("#hide-last-group-at-floor");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToLastGroupAtFloorCopy() {
   const control = $("#copy-last-group-at-floor-button");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToFirstGroupAtFloorCopy() {
   const control = $("#copy-first-group-at-floor-button");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToHideFirstGroupAtFloor() {
   const control = $("#hide-first-group-at-floor");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToLastBelowFloorGroupCopy() {
   const control = $("#copy-last-below-floor-group-button");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToHideFirstGroupBelowFloor() {
   const control = $("#hide-first-group-below-floor");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToHideLastGroupBelowFloor() {
   const control = $("#hide-last-group-below-floor");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToLastGroupWithoutFloorCopy() {
   const control = $("#copy-last-group-without-floor-button");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToHideLastGroupWithoutFloor() {
   const control = $("#hide-last-group-without-floor");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToFirstGroupWithoutFloorCopy() {
   const control = $("#copy-first-group-without-floor-button");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToHideFirstGroupWithoutFloor() {
   const control = $("#hide-first-group-without-floor");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToGroupsWithoutFloorCountCopy() {
   const control = $("#copy-groups-without-floor-count-button");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToGroupsWithoutFloorRemainingCopy() {
   const control = $("#copy-groups-without-floor-remaining-button");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToLastGroupWithoutFloorRemainingCopy() {
   const control = $("#copy-last-group-without-floor-remaining-button");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToFirstGroupWithoutFloorRemainingCopy() {
   const control = $("#copy-first-group-without-floor-remaining-button");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToFirstGroupWithoutFloorCostCopy() {
   const control = $("#copy-first-group-without-floor-cost-button");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToLastGroupWithoutFloorCostCopy() {
   const control = $("#copy-last-group-without-floor-cost-button");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#groups-heading")?.focus?.();
+  focusNode($("#groups-heading"));
 }
 
 function jumpToPrintPack() {
   const control = $("#print-button");
   if (control?.focus) {
-    control.focus();
+    focusNode(control);
     return;
   }
-  $("#print-heading")?.focus?.();
+  focusNode($("#print-heading"));
 }
 
 function jumpToRecommendedOption() {
@@ -6733,7 +6839,7 @@ function jumpToRecommendedOption() {
   const recommended = result.agreement?.options;
   const first = recommended?.[0];
   if (!first) {
-    $("#clauses-heading")?.focus?.();
+    focusNode($("#clauses-heading"));
     return;
   }
   const clause = state.proposal.clauses[0];
@@ -6787,15 +6893,15 @@ function jumpToRecommendedOption() {
   }
   const target = $(`[data-recommended-option="${first.id}"]`);
   if (target?.focus) {
-    target.focus();
+    focusNode(target);
     return;
   }
-  $("#clauses-heading")?.focus?.();
+  focusNode($("#clauses-heading"));
 }
 
 function findAgreement() {
-  $("#results-heading")?.focus?.();
-  notifyDraft("Search already runs as you edit. Review the recommendation below.");
+  focusNode($("#results-heading"));
+  notifyDraft("Search already runs as you edit. This is the current recommendation.");
 }
 $("#find-agreement").addEventListener("click", findAgreement);
 $("#shortcut-help-button").addEventListener("click", () => setShortcutOpen(true));
@@ -6818,6 +6924,7 @@ document.addEventListener("keydown", (event) => {
   const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
   if (key === "?") {
     event.preventDefault();
+    if (coachOpen) return;
     setShortcutOpen(true);
     return;
   }
@@ -6836,10 +6943,10 @@ document.addEventListener("keydown", (event) => {
     findAgreement();
   } else if (event.key === "f" || event.key === "F" || event.key === "/") {
     event.preventDefault();
-    $("#clause-filter")?.focus?.();
+    focusNode($("#clause-filter"));
   } else if (event.key === "n" || event.key === "N") {
     event.preventDefault();
-    $("#add-group")?.focus?.();
+    focusNode($("#add-group"));
   } else if (event.key === "l" || event.key === "L") {
     event.preventDefault();
     jumpToLocks();
@@ -6854,7 +6961,7 @@ document.addEventListener("keydown", (event) => {
     jumpToGroups();
   } else if (event.key === "c" || event.key === "C") {
     event.preventDefault();
-    $("#max-change-cost")?.focus?.();
+    focusNode($("#max-change-cost"));
   } else if (event.key === "p" || event.key === "P") {
     event.preventDefault();
     printFacilitatorPack(false);
@@ -6863,16 +6970,16 @@ document.addEventListener("keydown", (event) => {
     jumpToUnlocked();
   } else if (event.key === "t" || event.key === "T") {
     event.preventDefault();
-    $("#threshold-number")?.focus?.();
+    focusNode($("#threshold-number"));
   } else if (event.key === "a" || event.key === "A") {
     event.preventDefault();
-    $("#add-clause")?.focus?.();
+    focusNode($("#add-clause"));
   } else if (event.key === "w" || event.key === "W") {
     event.preventDefault();
     jumpToWeights();
   } else if (event.key === "m" || event.key === "M") {
     event.preventDefault();
-    $("#budget-remaining")?.focus?.();
+    focusNode($("#budget-remaining"));
   } else if (event.key === "d" || event.key === "D") {
     event.preventDefault();
     jumpToBelowFloor();
@@ -6884,7 +6991,7 @@ document.addEventListener("keydown", (event) => {
     copyRemainingBudget();
   } else if (event.key === "x" || event.key === "X") {
     event.preventDefault();
-    $("#export-button")?.focus?.();
+    focusNode($("#export-button"));
   } else if (event.key === "h" || event.key === "H") {
     event.preventDefault();
     jumpToMethod();
@@ -7023,7 +7130,7 @@ document.addEventListener("keydown", (event) => {
 clauseDensity = "comfortable";
 loadWorkspacePrefs();
 render();
-startCoachIfNeeded();
+wireDisclosures();
 
 function clearAgreementReview() {
  agreementReviewPacket=null;agreementReviewSequence++;

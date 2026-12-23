@@ -28,6 +28,8 @@ root, before pushing:
 - `npm run build:standalone` regenerates every app's `standalone.html`.
   Run it after changing an app's `index.html`, `styles.css` or `src/` files
   and commit the result.
+- `npm run previews` redraws the results shown on `index.html` from the app
+  models. Run it after a model or preset change moves one of those numbers.
 - To work on one app, run `npm test` and `npm run check` in `apps/<id>/`.
 - `git status` should be clean apart from your change.
 

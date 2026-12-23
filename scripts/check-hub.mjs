@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
+import { renderPage } from './previews.mjs';
 import { checkVersions } from './versions.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -49,6 +50,11 @@ if (!serve.includes("request.method !== 'GET' && request.method !== 'HEAD'")) {
 }
 if (!serve.includes("server.listen(port, '127.0.0.1'")) {
   console.error('scripts/serve.mjs: launcher must bind loopback only.');
+  failed += 1;
+}
+const catalog = readFileSync(new URL('index.html', root), 'utf8');
+if (renderPage(catalog) !== catalog) {
+  console.error('index.html: previews no longer match the models. Run: npm run previews');
   failed += 1;
 }
 // One implementation of the version contract, shared with npm run versions:check.
