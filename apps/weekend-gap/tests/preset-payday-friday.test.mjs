@@ -32,5 +32,5 @@ test("payday Friday burst preset is synthetic and distinct from existing Friday 
 test("payday Friday burst is available as a preset button", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /data-preset="paydayFridayBurst"/);
-  assert.match(html, /Payday Friday burst \(synthetic\)/);
+  assert.match(html, />Payday Friday burst<\/button>/);
 });

@@ -34,12 +34,12 @@ SOFTWARE.
     <a class="skip-link" href="#workspace">Skip to workspace</a>
     <header class="site-header">
       <div class="brand-block">
-        <p class="eyebrow">A local deliberation workshop</p>
         <h1>The Smallest Agreement</h1>
         <p class="lede">Test structured clause changes, keep the cost visible, and find the lowest-cost combination that crosses your group’s approval threshold.</p>
       </div>
-      <div class="header-actions" aria-label="Project actions">
-        <label class="select-label">Preset
+    </header>
+    <div class="command-bar header-actions" aria-label="Project actions" role="region">
+        <label class="select-label">Example
           <select id="preset-select">
             <option value="neighbourhood">Neighbourhood Plan</option>
             <option value="open-source">Open Source Policy</option>
@@ -105,92 +105,201 @@ SOFTWARE.
           </select>
         </label>
         <button class="button button-secondary" type="button" id="load-preset">Load preset</button>
-        <button class="button button-secondary" type="button" id="import-button">Import JSON</button>
-        <button class="button button-secondary" type="button" id="export-button">Export JSON</button>
-        <button class="button button-secondary" type="button" id="export-workspace-button">Export workspace JSON</button>
-        <button class="button button-secondary" type="button" id="export-locks-button">Export locks JSON</button>
-        <button class="button button-secondary" type="button" id="import-locks-button">Import locks JSON</button>
-        <button class="button button-secondary" type="button" id="print-button">Print facilitator pack</button>
-        <button class="button button-secondary" type="button" id="print-redacted-button">Print redacted</button>
-        <button class="button button-secondary" type="button" id="worksheet-button">Export worksheet</button>
-        <button class="button button-secondary" type="button" id="worksheet-csv-button">Export worksheet CSV</button>
-        <button class="button button-secondary" type="button" id="csv-button">Export evidence CSV</button>
-        <button class="button button-secondary" type="button" id="matrix-export-button">Export support CSV</button>
-        <button class="button button-secondary" type="button" id="matrix-import-button">Import support CSV</button>
-        <button class="button button-secondary" type="button" id="groups-export-button">Export groups CSV</button>
-        <button class="button button-secondary" type="button" id="groups-import-button">Import groups CSV</button>
-        <button class="button button-secondary" type="button" id="clauses-export-button">Export clauses CSV</button>
-        <button class="button button-secondary" type="button" id="clauses-import-button">Import clauses CSV</button>
-        <button class="button button-secondary" type="button" id="brief-button">Export brief</button>
-        <button class="button button-secondary" type="button" id="copy-package-button">Copy recommended package</button>
-        <button class="button button-secondary" type="button" id="copy-option-count-button">Copy option count</button>
-        <button class="button button-secondary" type="button" id="copy-original-versus-recommended-button">Copy original versus recommended</button>
-        <button class="button button-secondary" type="button" id="copy-group-support-button">Copy group support</button>
-        <button class="button button-secondary" type="button" id="copy-remaining-budget-button">Copy remaining budget</button>
-        <button class="button button-secondary" type="button" id="copy-approval-threshold-button">Copy approval threshold</button>
-        <button class="button button-secondary" type="button" id="copy-packages-table-button">Copy package table</button>
-        <button class="button button-secondary" type="button" id="copy-locks-button">Copy current locks</button>
-        <button class="button button-secondary" type="button" id="copy-lock-count-button">Copy lock count</button>
-        <button class="button button-secondary" type="button" id="copy-first-locked-option-button">Copy first locked option</button>
-        <button class="button button-secondary" type="button" id="copy-below-floor-count-button">Copy below-floor group count</button>
-        <button class="button button-secondary" type="button" id="copy-first-below-floor-group-button" aria-keyshortcuts='"'>Copy first below-floor group</button>
-        <button class="button button-secondary" type="button" id="copy-threshold-group-count-button" aria-keyshortcuts="}">Copy threshold-group count</button>
-        <button class="button button-secondary" type="button" id="copy-first-veto-group-button" aria-keyshortcuts="~">Copy first veto group</button>
-        <button class="button button-secondary" type="button" id="copy-veto-group-count-button" aria-keyshortcuts="(">Copy veto-group count</button>
-        <button class="button button-secondary" type="button" id="copy-first-non-veto-group-button" aria-keyshortcuts="*">Copy first non-veto group</button>
-        <button class="button button-secondary" type="button" id="copy-last-veto-group-button" aria-keyshortcuts="$">Copy last veto group</button>
-        <button class="button button-secondary" type="button" id="copy-last-non-veto-group-button" aria-keyshortcuts="5">Copy last non-veto group</button>
-        <button class="button button-secondary" type="button" id="copy-last-below-threshold-group-button" aria-keyshortcuts="8">Copy last below-threshold group</button>
-        <button class="button button-secondary" type="button" id="copy-first-below-threshold-group-button" aria-keyshortcuts="1">Copy first below-threshold group</button>
-        <button class="button button-secondary" type="button" id="copy-last-group-at-or-above-threshold-button" aria-keyshortcuts="4">Copy last at-or-above-threshold group</button>
-        <button class="button button-secondary" type="button" id="copy-first-group-at-or-above-threshold-button">Copy first at-or-above-threshold group</button>
-        <button class="button button-secondary" type="button" id="copy-last-group-at-floor-button">Copy last at-floor group</button>
-        <button class="button button-secondary" type="button" id="copy-first-group-at-floor-button">Copy first at-floor group</button>
-        <button class="button button-secondary" type="button" id="copy-last-below-floor-group-button">Copy last below-floor group</button>
-        <button class="button button-secondary" type="button" id="copy-last-group-without-floor-button">Copy last group without a support floor</button>
-        <button class="button button-secondary" type="button" id="copy-first-group-without-floor-button">Copy first group without a support floor</button>
-        <button class="button button-secondary" type="button" id="copy-groups-without-floor-count-button">Copy groups-without-floor count</button>
-        <button class="button button-secondary" type="button" id="copy-groups-without-floor-remaining-button">Copy groups-without-floor remaining</button>
-        <button class="button button-secondary" type="button" id="copy-last-group-without-floor-remaining-button">Copy last-without-floor remaining</button>
-        <button class="button button-secondary" type="button" id="copy-first-group-without-floor-remaining-button">Copy first-without-floor remaining</button>
-        <button class="button button-secondary" type="button" id="copy-first-group-without-floor-cost-button">Copy first-without-floor cost</button>
-        <button class="button button-secondary" type="button" id="copy-last-group-without-floor-cost-button">Copy last-without-floor cost</button>
-        <button class="button button-secondary" type="button" id="copy-change-cost-button">Copy change-cost table</button>
-        <button class="button button-secondary" type="button" id="copy-veto-button">Copy veto blockers</button>
-        <button class="button button-secondary" type="button" id="share-button">Share link</button>
+        <span class="bar-gap" aria-hidden="true"></span>
         <button class="button button-secondary" type="button" id="undo-button" disabled>Undo</button>
         <button class="button button-secondary" type="button" id="redo-button" disabled>Redo</button>
-        <button class="button button-secondary" type="button" id="find-agreement">Find agreement</button>
-        <button class="button button-secondary" type="button" id="shortcut-help-button">Keyboard shortcuts</button>
-        <button class="button button-quiet" type="button" id="coach-again">Show workshop tour</button>
-        <button class="button button-quiet" type="button" id="reset-button">Reset</button>
+        <button class="button button-brick" type="button" id="export-button">Export JSON</button>
+        <details class="menu">
+          <summary>Import</summary>
+          <div class="menu-body">
+            <button type="button" id="import-button">Import JSON</button>
+            <button type="button" id="import-locks-button">Import locks JSON</button>
+            <button type="button" id="matrix-import-button">Import support CSV</button>
+            <button type="button" id="groups-import-button">Import groups CSV</button>
+            <button type="button" id="clauses-import-button">Import clauses CSV</button>
+          </div>
+        </details>
+        <details class="menu">
+          <summary>Print and export</summary>
+          <div class="menu-body">
+            <button type="button" id="print-button">Print facilitator pack</button>
+            <button type="button" id="print-redacted-button">Print redacted</button>
+            <button type="button" id="brief-button">Export brief</button>
+            <button type="button" id="worksheet-button">Export worksheet</button>
+            <button type="button" id="worksheet-csv-button">Export worksheet CSV</button>
+            <button type="button" id="csv-button">Export evidence CSV</button>
+            <button type="button" id="matrix-export-button">Export support CSV</button>
+            <button type="button" id="groups-export-button">Export groups CSV</button>
+            <button type="button" id="clauses-export-button">Export clauses CSV</button>
+            <button type="button" id="export-locks-button">Export locks JSON</button>
+            <button type="button" id="export-workspace-button">Export workspace JSON</button>
+          </div>
+        </details>
+        <details class="menu wide">
+          <summary>Copy</summary>
+          <div class="menu-body">
+            <p class="menu-heading">Package and tables</p>
+            <button type="button" id="copy-package-button">Copy recommended package</button>
+            <button type="button" id="copy-original-versus-recommended-button">Copy original versus recommended</button>
+            <button type="button" id="copy-packages-table-button">Copy package table</button>
+            <button type="button" id="copy-group-support-button">Copy group support</button>
+            <button type="button" id="copy-change-cost-button">Copy change-cost table</button>
+            <button type="button" id="copy-locks-button">Copy current locks</button>
+            <button type="button" id="copy-veto-button">Copy veto blockers</button>
+            <p class="menu-heading">One line each</p>
+            <button type="button" id="copy-option-count-button">Copy option count</button>
+            <button type="button" id="copy-remaining-budget-button">Copy remaining budget</button>
+            <button type="button" id="copy-approval-threshold-button">Copy approval threshold</button>
+            <button type="button" id="copy-lock-count-button">Copy lock count</button>
+            <button type="button" id="copy-first-locked-option-button">Copy first locked option</button>
+            <button type="button" id="copy-below-floor-count-button">Copy below-floor group count</button>
+            <button type="button" id="copy-first-below-floor-group-button" aria-keyshortcuts='"'>Copy first below-floor group</button>
+            <button type="button" id="copy-threshold-group-count-button" aria-keyshortcuts="}">Copy threshold-group count</button>
+            <button type="button" id="copy-first-veto-group-button" aria-keyshortcuts="~">Copy first veto group</button>
+            <button type="button" id="copy-veto-group-count-button" aria-keyshortcuts="(">Copy veto-group count</button>
+            <button type="button" id="copy-first-non-veto-group-button" aria-keyshortcuts="*">Copy first non-veto group</button>
+            <button type="button" id="copy-last-veto-group-button" aria-keyshortcuts="$">Copy last veto group</button>
+            <button type="button" id="copy-last-non-veto-group-button" aria-keyshortcuts="5">Copy last non-veto group</button>
+            <button type="button" id="copy-last-below-threshold-group-button" aria-keyshortcuts="8">Copy last below-threshold group</button>
+            <button type="button" id="copy-first-below-threshold-group-button" aria-keyshortcuts="1">Copy first below-threshold group</button>
+            <button type="button" id="copy-last-group-at-or-above-threshold-button" aria-keyshortcuts="4">Copy last at-or-above-threshold group</button>
+            <button type="button" id="copy-first-group-at-or-above-threshold-button">Copy first at-or-above-threshold group</button>
+            <button type="button" id="copy-last-group-at-floor-button">Copy last at-floor group</button>
+            <button type="button" id="copy-first-group-at-floor-button">Copy first at-floor group</button>
+            <button type="button" id="copy-last-below-floor-group-button">Copy last below-floor group</button>
+            <button type="button" id="copy-last-group-without-floor-button">Copy last group without a support floor</button>
+            <button type="button" id="copy-first-group-without-floor-button">Copy first group without a support floor</button>
+            <button type="button" id="copy-groups-without-floor-count-button">Copy groups-without-floor count</button>
+            <button type="button" id="copy-groups-without-floor-remaining-button">Copy groups-without-floor remaining</button>
+            <button type="button" id="copy-last-group-without-floor-remaining-button">Copy last-without-floor remaining</button>
+            <button type="button" id="copy-first-group-without-floor-remaining-button">Copy first-without-floor remaining</button>
+            <button type="button" id="copy-first-group-without-floor-cost-button">Copy first-without-floor cost</button>
+            <button type="button" id="copy-last-group-without-floor-cost-button">Copy last-without-floor cost</button>
+          </div>
+        </details>
+        <button class="button button-secondary" type="button" id="share-button">Share link</button>
+        <details class="menu">
+          <summary>Help</summary>
+          <div class="menu-body">
+            <button type="button" id="coach-again">Show workshop tour</button>
+            <button type="button" id="shortcut-help-button">Keyboard shortcuts</button>
+            <button type="button" id="reset-button">Reset</button>
+          </div>
+        </details>
         <input id="import-file" type="file" accept="application/json,.json" hidden>
         <input id="locks-import-file" type="file" accept="application/json,.json" hidden>
         <input id="matrix-import-file" type="file" accept="text/csv,.csv" hidden>
         <input id="groups-import-file" type="file" accept="text/csv,.csv" hidden>
         <input id="clauses-import-file" type="file" accept="text/csv,.csv" hidden>
-      </div>
-    </header>
+    </div>
 
-    <nav class="workshop-nav" aria-label="Workshop sections"><a href="#workspace">Setup</a><a href="#clauses-heading">Clauses</a><a href="#results-heading">Recommendation</a><a href="#manual-heading">Custom package</a><a href="#comparison-heading">Compare rounds</a></nav>
-    <details class="workshop-guide"><summary>Run a useful negotiation round</summary><ol><li>Agree who is represented and how weights, scores, and costs were obtained. Presets contain synthetic assumptions.</li><li>Set an exact threshold, group floors, a cost budget, and any non-negotiable clause choices.</li><li>Save a named snapshot before changing assumptions. Undo restores up to 50 edits within this tab.</li><li>Compare passing packages and inspect who loses support. Try a custom package and test downside support.</li><li>Compare the working draft against an earlier snapshot. Take the changed assumptions back to participants.</li><li>Export JSON for reopening, CSV for all input evidence, and a brief or printed readout for discussion. Print readout includes a discussion worksheet with unmarked option boxes. It is a worksheet, not a recorded vote. Human participants decide next steps.</li></ol><p>Custom choices and support-drop settings are temporary analysis controls. JSON, CSV, and the Markdown brief describe the working proposal and optimized recommendation. Print includes the visible custom comparison, downside result, and discussion worksheet.</p></details>
-    <details class="agreement-review" id="agreement-review">
-      <summary>Review the package before discussion</summary>
-      <p>Choose one question about the recommended package, or the original when no recommendation is available. Review calculations do not edit the proposal.</p>
-      <label for="agreement-review-tool">Review question</label>
-      <div class="review-controls"><select id="agreement-review-tool"></select><button class="button button-secondary" id="agreement-review-run" type="button">Run review</button></div>
-      <div class="review-controls"><button class="button button-secondary" id="agreement-review-export" type="button" disabled>Export review packet</button><button class="button button-secondary" id="agreement-review-import" type="button">Inspect review packet</button><input id="agreement-review-file" type="file" accept="application/json,.json" hidden></div>
-      <p>Packets contain proposal names, scores and notes. They are unsigned consistency records; inspect before sharing.</p><p id="agreement-review-origin"></p>
-      <div id="agreement-review-output" aria-live="polite"></div>
-    </details>
+    <nav class="workshop-nav" aria-label="Workshop sections"><a href="#results-heading">Recommendation</a><a href="#clauses-heading">Clauses</a><a href="#groups-heading">Groups</a><a href="#manual-heading">Custom package</a><a href="#comparison-heading">Compare rounds</a><a href="#method-heading">Method</a></nav>
     <main id="workspace" class="workspace">
       <aside class="control-panel" aria-label="Proposal controls">
-        <div class="margin-note"><span>01</span> Shape the room before you ask it to decide.</div>
         <section class="panel-section">
           <label for="proposal-title">Proposal title</label>
           <input id="proposal-title" type="text" maxlength="120" autocomplete="off">
         </section>
-        <section class="panel-section" aria-labelledby="scenarios-heading">
+        <section class="panel-section threshold-panel" id="threshold-setup">
+          <div class="label-row"><label for="threshold">Approval threshold</label><output id="threshold-output"></output></div>
+          <input id="threshold" type="range" min="0" max="100" step="any">
+          <label for="threshold-number">Exact threshold (%)</label><input id="threshold-number" type="number" min="0" max="100" step="any" required>
+          <p>Weighted average support across all clauses and groups.</p>
+        </section>
+        <section class="panel-section">
+          <label for="max-change-cost">Maximum total change cost</label>
+          <input id="max-change-cost" type="number" min="0" max="20000000000" step="any" placeholder="Unlimited" aria-describedby="budget-note">
+          <p id="budget-note" class="field-note">Optional hard budget. Leave blank for no limit. Zero permits only zero-cost changes.</p>
+        </section>
+        <section class="panel-section">
+          <div class="section-heading"><h2 id="groups-heading" tabindex="-1">Participant groups</h2><button class="text-button" type="button" id="add-group" data-action="add-group">Add group</button></div>
+          <details class="disclosure screen-only" data-count-active>
+            <summary>Filter the group list</summary>
+            <div class="disclosure-body">
+          <p class="field-note">Every filter changes this list only. Hidden groups still count in the model, search, and export. Workspace JSON keeps your choices.</p>
+          <label class="veto-groups-filter" for="veto-groups-only"><input id="veto-groups-only" type="checkbox"> Show veto groups only</label>
+          <p id="veto-groups-filter-note" class="field-note">The filter hides group cards. Every group still participates in search and export. A veto is a numerical constraint, not a legal right.</p>
+          <label class="below-floor-groups-filter" for="below-floor-groups-only"><input id="below-floor-groups-only" type="checkbox"> Show groups below their support floor</label>
+          <p id="below-floor-groups-filter-note" class="field-note">Shows groups whose average on the inspected package is below their support floor, or the approval threshold when no floor is set.</p>
+          <label class="hide-groups-at-floor-filter" for="hide-groups-at-floor"><input id="hide-groups-at-floor" type="checkbox"> Hide groups currently meeting their support floor</label>
+          <p id="hide-groups-at-floor-filter-note" class="field-note">Hides groups whose average on the inspected package meets a declared support floor. Groups without a floor stay visible.</p>
+          <label class="hide-groups-without-floors-filter" for="hide-groups-without-floors"><input id="hide-groups-without-floors" type="checkbox"> Hide groups that have no support floor</label>
+          <p id="hide-groups-without-floors-filter-note" class="field-note">Hides groups that have no declared support floor. Groups with a floor stay visible.</p>
+          <label class="hide-groups-meeting-threshold-filter" for="hide-groups-meeting-threshold"><input id="hide-groups-meeting-threshold" type="checkbox"> Hide groups currently meeting the approval threshold</label>
+          <p id="hide-groups-meeting-threshold-filter-note" class="field-note">Hides groups whose average support on the inspected package currently meets the numeric approval threshold.</p>
+          <label class="hide-groups-below-threshold-filter" for="hide-groups-below-threshold"><input id="hide-groups-below-threshold" type="checkbox" aria-keyshortcuts="{"> Hide groups currently below the approval threshold</label>
+          <p id="hide-groups-below-threshold-filter-note" class="field-note">Hides groups whose average support on the inspected package is below the numeric approval threshold.</p>
+          <label class="hide-veto-groups-filter" for="hide-veto-groups"><input id="hide-veto-groups" type="checkbox" aria-keyshortcuts="|"> Hide veto groups</label>
+          <p id="hide-veto-groups-filter-note" class="field-note">Hides groups marked as a veto group. A veto is a number you entered, not a legal right.</p>
+          <label class="hide-non-veto-groups-filter" for="hide-non-veto-groups"><input id="hide-non-veto-groups" type="checkbox" aria-keyshortcuts="@"> Hide non-veto groups</label>
+          <p id="hide-non-veto-groups-filter-note" class="field-note">Hides groups that are not marked as a veto group. A veto is a number you entered, not a legal right.</p>
+          <label class="hide-first-veto-group-filter" for="hide-first-veto-group"><input id="hide-first-veto-group" type="checkbox" aria-keyshortcuts="#"> Hide first veto group</label>
+          <p id="hide-first-veto-group-filter-note" class="field-note">Hides only the first group marked as a veto group. A veto is a number you entered, not a legal right.</p>
+          <label class="hide-last-veto-group-filter" for="hide-last-veto-group"><input id="hide-last-veto-group" type="checkbox" aria-keyshortcuts="%"> Hide last veto group</label>
+          <p id="hide-last-veto-group-filter-note" class="field-note">Hides only the last group marked as a veto group. A veto is a number you entered, not a legal right.</p>
+          <label class="hide-first-non-veto-group-filter" for="hide-first-non-veto-group"><input id="hide-first-non-veto-group" type="checkbox" aria-keyshortcuts="`"> Hide first non-veto group</label>
+          <p id="hide-first-non-veto-group-filter-note" class="field-note">Hides only the first group that is not marked as a veto group. A veto is a number you entered, not a legal right.</p>
+          <label class="hide-last-non-veto-group-filter" for="hide-last-non-veto-group"><input id="hide-last-non-veto-group" type="checkbox"> Hide last non-veto group</label>
+          <p id="hide-last-non-veto-group-filter-note" class="field-note">Hides only the last group that is not marked as a veto group. A veto is a number you entered, not a legal right.</p>
+          <label class="hide-last-group-below-threshold-filter" for="hide-last-group-below-threshold"><input id="hide-last-group-below-threshold" type="checkbox" aria-keyshortcuts="7"> Hide last group currently below the approval threshold</label>
+          <p id="hide-last-group-below-threshold-filter-note" class="field-note">Hides only the last group whose average support on the inspected package is below the numeric approval threshold.</p>
+          <label class="hide-first-group-below-threshold-filter" for="hide-first-group-below-threshold"><input id="hide-first-group-below-threshold" type="checkbox" aria-keyshortcuts="0"> Hide first group currently below the approval threshold</label>
+          <p id="hide-first-group-below-threshold-filter-note" class="field-note">Hides only the first group whose average support on the inspected package is below the numeric approval threshold.</p>
+          <label class="hide-last-group-at-or-above-threshold-filter" for="hide-last-group-at-or-above-threshold"><input id="hide-last-group-at-or-above-threshold" type="checkbox" aria-keyshortcuts="3"> Hide last group currently at or above the approval threshold</label>
+          <p id="hide-last-group-at-or-above-threshold-filter-note" class="field-note">Hides only the last group whose average support on the inspected package is at or above the numeric approval threshold.</p>
+          <label class="hide-first-group-at-or-above-threshold-filter" for="hide-first-group-at-or-above-threshold"><input id="hide-first-group-at-or-above-threshold" type="checkbox"> Hide first group currently at or above the approval threshold</label>
+          <p id="hide-first-group-at-or-above-threshold-filter-note" class="field-note">Hides only the first group whose average support on the inspected package is at or above the numeric approval threshold.</p>
+          <label class="hide-last-group-at-floor-filter" for="hide-last-group-at-floor"><input id="hide-last-group-at-floor" type="checkbox"> Hide last group currently meeting their support floor</label>
+          <p id="hide-last-group-at-floor-filter-note" class="field-note">Hides only the last group whose average support on the inspected package currently meets their declared support floor. A floor is a number you entered, not a legal quorum.</p>
+          <label class="hide-first-group-at-floor-filter" for="hide-first-group-at-floor"><input id="hide-first-group-at-floor" type="checkbox"> Hide first group currently meeting their support floor</label>
+          <p id="hide-first-group-at-floor-filter-note" class="field-note">Hides only the first group whose average support on the inspected package currently meets their declared support floor. A floor is a number you entered, not a legal quorum.</p>
+          <label class="hide-first-group-below-floor-filter" for="hide-first-group-below-floor"><input id="hide-first-group-below-floor" type="checkbox"> Hide first group currently below their support floor</label>
+          <p id="hide-first-group-below-floor-filter-note" class="field-note">Hides only the first group whose average support on the inspected package is currently below their declared support floor. A floor is a number you entered, not a legal quorum.</p>
+          <label class="hide-last-group-below-floor-filter" for="hide-last-group-below-floor"><input id="hide-last-group-below-floor" type="checkbox"> Hide last group currently below their support floor</label>
+          <p id="hide-last-group-below-floor-filter-note" class="field-note">Hides only the last group whose average support on the inspected package is currently below their declared support floor. A floor is a number you entered, not a legal quorum.</p>
+          <label class="hide-last-group-without-floor-filter" for="hide-last-group-without-floor"><input id="hide-last-group-without-floor" type="checkbox"> Hide last group without a support floor</label>
+          <p id="hide-last-group-without-floor-filter-note" class="field-note">Hides only the last group that has no declared support floor. A floor is a number you entered, not a legal quorum.</p>
+          <label class="hide-first-group-without-floor-filter" for="hide-first-group-without-floor"><input id="hide-first-group-without-floor" type="checkbox"> Hide first group without a support floor</label>
+          <p id="hide-first-group-without-floor-filter-note" class="field-note">Hides only the first group that has no declared support floor. A floor is a number you entered, not a legal quorum.</p>
+            </div>
+          </details>
+          <p id="veto-groups-status" class="visually-hidden" role="status" aria-live="polite"></p>
+          <div id="groups-editor" class="groups-editor"></div>
+          <p class="field-note">Weights describe the model you choose. They do not create a right to decide.</p>
+          <p id="floor-note" class="field-note">Optional minimum support protects each named group's average across clauses, regardless of weight. Blank means no floor. A floor does not establish consent.</p>
+          <p id="veto-note" class="field-note">A veto group must reach the overall threshold (or its higher support floor, if one is set). Old drafts without this mark stay valid. A veto is a numerical constraint, not a legal right.</p>
+          <details class="disclosure screen-only">
+            <summary>Paste groups from a spreadsheet</summary>
+            <div class="disclosure-body">
+          <label class="groups-paste-label" for="groups-paste">Paste participant groups TSV or CSV</label>
+          <textarea id="groups-paste" rows="8" spellcheck="false" aria-describedby="groups-paste-note"></textarea>
+          <p id="groups-paste-note" class="field-note">Use the same columns as groups CSV import. The first non-blank line with tabs is treated as TSV. Import is undoable. Illegal strings are rejected. A partial paste is not applied.</p>
+          <button class="text-button" type="button" id="groups-paste-button">Import pasted groups</button>
+            </div>
+          </details>
+          <details class="disclosure screen-only">
+            <summary>Weight shares and renormalizing</summary>
+            <div class="disclosure-body">
+          <div id="weight-shares"></div>
+          <div id="weight-renorm" tabindex="-1"></div>
+            </div>
+          </details>
+        </section>
+        <section class="panel-section">
+          <div class="section-heading"><h2 id="relationships-heading" tabindex="-1">Option relationships</h2></div>
+          <p class="field-note">Prerequisites, incompatible pairs, and all-or-nothing sets across clauses. A requires cycle must be selected together. Contradictory and dangling rules are rejected with reasons. Relationships never relax a floor, veto, lock, or budget.</p>
+          <div class="scenario-actions">
+            <button class="text-button" type="button" data-action="add-requires">Add prerequisite</button>
+            <button class="text-button" type="button" data-action="add-excludes">Add incompatible pair</button>
+            <button class="text-button" type="button" data-action="add-linked">Add linked set</button>
+          </div>
+          <div id="relationships-editor" class="groups-editor"></div>
+          <p id="relationships-status" class="field-note" role="status"></p>
+        </section>
+        <section class="panel-section">
+          <details class="disclosure screen-only">
+            <summary>Saved snapshots</summary>
+            <div class="disclosure-body">
           <h2 id="scenarios-heading">Saved scenarios</h2>
           <label for="scenario-name">Snapshot name (optional)</label>
           <input id="scenario-name" type="text" maxlength="120" placeholder="For example, round two">
@@ -199,8 +308,11 @@ SOFTWARE.
           <select id="scenario-select"></select>
           <div class="scenario-actions"><button class="text-button" id="load-scenario" type="button">Load snapshot</button> <button class="text-button danger" id="delete-scenario" type="button">Delete snapshot</button></div>
           <p id="scenario-count" class="field-note"></p>
-        </section>
-        <section class="panel-section">
+            </div>
+          </details>
+          <details class="disclosure screen-only">
+            <summary>Negotiation rounds</summary>
+            <div class="disclosure-body">
           <div class="section-heading"><h2 id="rounds-heading" tabindex="-1">Negotiation rounds</h2></div>
           <p class="field-note">Save the current draft as an immutable round baseline. Notes and the recorded outcome are human-authored and stay separate from calculated results. A saved round is not a recorded vote unless the outcome says so.</p>
           <label for="round-name">Round name (optional)</label>
@@ -217,260 +329,33 @@ SOFTWARE.
           <select id="round-compare"></select>
           <div id="round-comparison" tabindex="-1"></div>
           <p id="round-count" class="field-note"></p>
-        </section>
-        <section class="panel-section threshold-panel" id="threshold-setup">
-          <div class="label-row"><label for="threshold">Approval threshold</label><output id="threshold-output"></output></div>
-          <input id="threshold" type="range" min="0" max="100" step="any">
-          <label for="threshold-number">Exact threshold (%)</label><input id="threshold-number" type="number" min="0" max="100" step="any" required>
-          <p>Weighted average support across all clauses and groups.</p>
-        </section>
-        <section class="panel-section">
-          <label for="max-change-cost">Maximum total change cost</label>
-          <input id="max-change-cost" type="number" min="0" max="20000000000" step="any" placeholder="Unlimited" aria-describedby="budget-note">
-          <p id="budget-note" class="field-note">Optional hard budget. Leave blank for no limit. Zero permits only zero-cost changes.</p>
-        </section>
-        <section class="panel-section">
-          <div class="section-heading"><h2 id="groups-heading" tabindex="-1">Participant groups</h2><button class="text-button" type="button" id="add-group" data-action="add-group">Add group</button></div>
-          <label class="veto-groups-filter" for="veto-groups-only"><input id="veto-groups-only" type="checkbox"> Show veto groups only</label>
-          <p id="veto-groups-filter-note" class="field-note">The filter hides group cards. Every group still participates in search and export. A veto is a numerical constraint, not a legal right.</p>
-          <label class="below-floor-groups-filter" for="below-floor-groups-only"><input id="below-floor-groups-only" type="checkbox"> Show groups below their support floor</label>
-          <p id="below-floor-groups-filter-note" class="field-note">Shows groups whose average on the inspected package is below their support floor, or the approval threshold when no floor is set. Hidden groups still count in the model. Solver counts stay the same.</p>
-          <label class="hide-groups-at-floor-filter" for="hide-groups-at-floor"><input id="hide-groups-at-floor" type="checkbox"> Hide groups currently meeting their support floor</label>
-          <p id="hide-groups-at-floor-filter-note" class="field-note">Hides groups whose average on the inspected package meets a declared support floor. Groups without a floor stay visible. Hidden groups still count in the model. The solver is unchanged.</p>
-          <label class="hide-groups-without-floors-filter" for="hide-groups-without-floors"><input id="hide-groups-without-floors" type="checkbox"> Hide groups that have no support floor</label>
-          <p id="hide-groups-without-floors-filter-note" class="field-note">Hides groups that have no declared support floor. Groups with a floor stay visible. Hidden groups still count in the model. The solver is unchanged. Distinct from hideLastGroupWithoutFloor and hideFirstGroupWithoutFloor.</p>
-          <label class="hide-groups-meeting-threshold-filter" for="hide-groups-meeting-threshold"><input id="hide-groups-meeting-threshold" type="checkbox"> Hide groups currently meeting the approval threshold</label>
-          <p id="hide-groups-meeting-threshold-filter-note" class="field-note">Hides groups whose average support on the inspected package currently meets the numeric approval threshold. Hidden groups still count in the model. The solver is unchanged. Distinct from hide-at-floor, hide-without-floors, leftover-budget, locked-clause, hide-unlocked, and hide-locked filters.</p>
-          <label class="hide-groups-below-threshold-filter" for="hide-groups-below-threshold"><input id="hide-groups-below-threshold" type="checkbox" aria-keyshortcuts="{"> Hide groups currently below the approval threshold</label>
-          <p id="hide-groups-below-threshold-filter-note" class="field-note">Hides groups whose average support on the inspected package is below the numeric approval threshold. Hidden groups still count in the model. The solver is unchanged. Distinct from hideGroupsAtFloor, hideGroupsWithoutFloors, hideGroupsMeetingThreshold, below-floor, leftover-budget, and locked-clause filters.</p>
-          <label class="hide-veto-groups-filter" for="hide-veto-groups"><input id="hide-veto-groups" type="checkbox" aria-keyshortcuts="|"> Hide veto groups</label>
-          <p id="hide-veto-groups-filter-note" class="field-note">Hides groups marked as a veto group. Hidden groups still count in the model. The solver is unchanged. Distinct from Show veto groups only, Hide non-veto groups, Hide first veto group, Hide last veto group, Hide first non-veto group, Hide last non-veto group, hideGroupsAtFloor, hideGroupsWithoutFloors, hideGroupsMeetingThreshold, hideGroupsBelowThreshold, leftover-budget, and locked-clause filters. A veto is a number you entered, not a legal right.</p>
-          <label class="hide-non-veto-groups-filter" for="hide-non-veto-groups"><input id="hide-non-veto-groups" type="checkbox" aria-keyshortcuts="@"> Hide non-veto groups</label>
-          <p id="hide-non-veto-groups-filter-note" class="field-note">Hides groups that are not marked as a veto group. Hidden groups still count in the model. The solver is unchanged. Distinct from Hide veto groups, Hide first veto group, Hide last veto group, Hide first non-veto group, Hide last non-veto group, Show veto groups only, hideGroupsAtFloor, hideGroupsWithoutFloors, hideGroupsMeetingThreshold, and hideGroupsBelowThreshold. A veto is a number you entered, not a legal right.</p>
-          <label class="hide-first-veto-group-filter" for="hide-first-veto-group"><input id="hide-first-veto-group" type="checkbox" aria-keyshortcuts="#"> Hide first veto group</label>
-          <p id="hide-first-veto-group-filter-note" class="field-note">Hides only the first group marked as a veto group. Hidden groups still count in the model. The solver is unchanged. Distinct from Hide veto groups, Hide non-veto groups, Hide last veto group, Hide first non-veto group, and Hide last non-veto group. Workspace JSON persists this optional boolean. Older files omit the key and show all groups. A veto is a number you entered, not a legal right.</p>
-          <label class="hide-last-veto-group-filter" for="hide-last-veto-group"><input id="hide-last-veto-group" type="checkbox" aria-keyshortcuts="%"> Hide last veto group</label>
-          <p id="hide-last-veto-group-filter-note" class="field-note">Hides only the last group marked as a veto group. Hidden groups still count in the model. The solver is unchanged. Distinct from Hide first veto group, Hide veto groups, Hide non-veto groups, Hide first non-veto group, and Hide last non-veto group. Workspace JSON persists this optional boolean. Older files omit the key and show all groups. A veto is a number you entered, not a legal right.</p>
-          <label class="hide-first-non-veto-group-filter" for="hide-first-non-veto-group"><input id="hide-first-non-veto-group" type="checkbox" aria-keyshortcuts="`"> Hide first non-veto group</label>
-          <p id="hide-first-non-veto-group-filter-note" class="field-note">Hides only the first group that is not marked as a veto group. Hidden groups still count in the model. The solver is unchanged. Distinct from Hide non-veto groups, Hide last non-veto group, Hide first veto group, and Hide last veto group. Workspace JSON persists this optional boolean. Older files omit the key and show all groups. A veto is a number you entered, not a legal right.</p>
-          <label class="hide-last-non-veto-group-filter" for="hide-last-non-veto-group"><input id="hide-last-non-veto-group" type="checkbox"> Hide last non-veto group</label>
-          <p id="hide-last-non-veto-group-filter-note" class="field-note">Hides only the last group that is not marked as a veto group. Hidden groups still count in the model. The solver is unchanged. Distinct from hideFirstNonVetoGroup and hideNonVetoGroups. Workspace JSON persists this optional boolean. Older files omit the key and show all groups. A veto is a number you entered, not a legal right.</p>
-          <label class="hide-last-group-below-threshold-filter" for="hide-last-group-below-threshold"><input id="hide-last-group-below-threshold" type="checkbox" aria-keyshortcuts="7"> Hide last group currently below the approval threshold</label>
-          <p id="hide-last-group-below-threshold-filter-note" class="field-note">Hides only the last group whose average support on the inspected package is below the numeric approval threshold. Hidden groups still count in the model. The solver is unchanged. Distinct from hideGroupsBelowThreshold, hideFirstGroupBelowThreshold, hideLastNonVetoGroup, hideFirstNonVetoGroup, and hideLastVetoGroup. Workspace JSON persists this optional boolean. Older files omit the key and show all groups.</p>
-          <label class="hide-first-group-below-threshold-filter" for="hide-first-group-below-threshold"><input id="hide-first-group-below-threshold" type="checkbox" aria-keyshortcuts="0"> Hide first group currently below the approval threshold</label>
-          <p id="hide-first-group-below-threshold-filter-note" class="field-note">Hides only the first group whose average support on the inspected package is below the numeric approval threshold. Hidden groups still count in the model. The solver is unchanged. Distinct from hideGroupsBelowThreshold, hideLastGroupBelowThreshold, and hideLastNonVetoGroup. Workspace JSON persists this optional boolean. Older files omit the key and show all groups.</p>
-          <label class="hide-last-group-at-or-above-threshold-filter" for="hide-last-group-at-or-above-threshold"><input id="hide-last-group-at-or-above-threshold" type="checkbox" aria-keyshortcuts="3"> Hide last group currently at or above the approval threshold</label>
-          <p id="hide-last-group-at-or-above-threshold-filter-note" class="field-note">Hides only the last group whose average support on the inspected package is at or above the numeric approval threshold. Hidden groups still count in the model. The solver is unchanged. Distinct from hideFirstGroupAtOrAboveThreshold, hideFirstGroupBelowThreshold, hideLastGroupBelowThreshold, and hideGroupsMeetingThreshold. Workspace JSON persists this optional boolean. Older files omit the key and show all groups.</p>
-          <label class="hide-first-group-at-or-above-threshold-filter" for="hide-first-group-at-or-above-threshold"><input id="hide-first-group-at-or-above-threshold" type="checkbox"> Hide first group currently at or above the approval threshold</label>
-          <p id="hide-first-group-at-or-above-threshold-filter-note" class="field-note">Hides only the first group whose average support on the inspected package is at or above the numeric approval threshold. Hidden groups still count in the model. The solver is unchanged. Distinct from hideLastGroupAtOrAboveThreshold, hideGroupsMeetingThreshold, and hideFirstGroupBelowThreshold. Workspace JSON persists this optional boolean. Older files omit the key and show all groups.</p>
-          <label class="hide-last-group-at-floor-filter" for="hide-last-group-at-floor"><input id="hide-last-group-at-floor" type="checkbox"> Hide last group currently meeting their support floor</label>
-          <p id="hide-last-group-at-floor-filter-note" class="field-note">Hides only the last group whose average support on the inspected package currently meets their declared support floor. Hidden groups still count in the model. The solver is unchanged. Distinct from hideGroupsAtFloor, hideFirstGroupAtFloor, hideFirstGroupAtOrAboveThreshold, and hideLastGroupAtOrAboveThreshold. Workspace JSON persists this optional boolean. Older files omit the key and show all groups. A floor is a number you entered, not a legal quorum.</p>
-          <label class="hide-first-group-at-floor-filter" for="hide-first-group-at-floor"><input id="hide-first-group-at-floor" type="checkbox"> Hide first group currently meeting their support floor</label>
-          <p id="hide-first-group-at-floor-filter-note" class="field-note">Hides only the first group whose average support on the inspected package currently meets their declared support floor. Hidden groups still count in the model. The solver is unchanged. Distinct from hideLastGroupAtFloor, hideGroupsAtFloor, and hideFirstGroupAtOrAboveThreshold. Workspace JSON persists this optional boolean. Older files omit the key and show all groups. A floor is a number you entered, not a legal quorum.</p>
-          <label class="hide-first-group-below-floor-filter" for="hide-first-group-below-floor"><input id="hide-first-group-below-floor" type="checkbox"> Hide first group currently below their support floor</label>
-          <p id="hide-first-group-below-floor-filter-note" class="field-note">Hides only the first group whose average support on the inspected package is currently below their declared support floor. Hidden groups still count in the model. The solver is unchanged. Distinct from hideFirstGroupAtFloor, hideLastGroupAtFloor, hideGroupsAtFloor, hideFirstGroupBelowThreshold, hideLastGroupBelowFloor, and belowFloorGroupsOnly. Workspace JSON persists this optional boolean. Older files omit the key and show all groups. A floor is a number you entered, not a legal quorum.</p>
-          <label class="hide-last-group-below-floor-filter" for="hide-last-group-below-floor"><input id="hide-last-group-below-floor" type="checkbox"> Hide last group currently below their support floor</label>
-          <p id="hide-last-group-below-floor-filter-note" class="field-note">Hides only the last group whose average support on the inspected package is currently below their declared support floor. Hidden groups still count in the model. The solver is unchanged. Distinct from hideFirstGroupBelowFloor, hideLastGroupBelowThreshold, hideLastGroupAtFloor, hideGroupsAtFloor, hideLastGroupWithoutFloor, and belowFloorGroupsOnly. Workspace JSON persists this optional boolean. Older files omit the key and show all groups. A floor is a number you entered, not a legal quorum.</p>
-          <label class="hide-last-group-without-floor-filter" for="hide-last-group-without-floor"><input id="hide-last-group-without-floor" type="checkbox"> Hide last group without a support floor</label>
-          <p id="hide-last-group-without-floor-filter-note" class="field-note">Hides only the last group that has no declared support floor. Hidden groups still count in the model. The solver is unchanged. Distinct from hideGroupsWithoutFloors, hideLastGroupBelowFloor, and hideFirstGroupWithoutFloor. Workspace JSON persists this optional boolean. Older files omit the key and show all groups. A floor is a number you entered, not a legal quorum.</p>
-          <label class="hide-first-group-without-floor-filter" for="hide-first-group-without-floor"><input id="hide-first-group-without-floor" type="checkbox"> Hide first group without a support floor</label>
-          <p id="hide-first-group-without-floor-filter-note" class="field-note">Hides only the first group that has no declared support floor. Hidden groups still count in the model. The solver is unchanged. Distinct from hideGroupsWithoutFloors, hideLastGroupWithoutFloor, hideLastGroupBelowFloor, hideFirstGroupBelowFloor, hideGroupsAtFloor, and hideLastGroupAtFloor. Workspace JSON persists this optional boolean. Older files omit the key and show all groups. A floor is a number you entered, not a legal quorum.</p>
-          <p id="veto-groups-status" class="visually-hidden" role="status" aria-live="polite"></p>
-          <label class="groups-paste-label" for="groups-paste">Paste participant groups TSV or CSV</label>
-          <textarea id="groups-paste" rows="8" spellcheck="false" aria-describedby="groups-paste-note"></textarea>
-          <p id="groups-paste-note" class="field-note">Use the same columns as groups CSV import. The first non-blank line with tabs is treated as TSV. Import is undoable. Illegal strings are rejected. A partial paste is not applied.</p>
-          <button class="text-button" type="button" id="groups-paste-button">Import pasted groups</button>
-          <div id="groups-editor" class="groups-editor"></div>
-          <p class="field-note">Weights describe the model you choose. They do not create a right to decide.</p>
-          <p id="floor-note" class="field-note">Optional minimum support protects each named group's average across clauses, regardless of weight. Blank means no floor. A floor does not establish consent.</p>
-          <p id="veto-note" class="field-note">A veto group must reach the overall threshold (or its higher support floor, if one is set). Old drafts without this mark stay valid. A veto is a numerical constraint, not a legal right.</p>
-          <div id="weight-shares"></div>
-          <div id="weight-renorm" tabindex="-1"></div>
-        </section>
-        <section class="panel-section">
-          <div class="section-heading"><h2 id="relationships-heading" tabindex="-1">Option relationships</h2></div>
-          <p class="field-note">Prerequisites, incompatible pairs, and all-or-nothing sets across clauses. A requires cycle must be selected together. Contradictory and dangling rules are rejected with reasons. Relationships never relax a floor, veto, lock, or budget.</p>
-          <div class="scenario-actions">
-            <button class="text-button" type="button" data-action="add-requires">Add prerequisite</button>
-            <button class="text-button" type="button" data-action="add-excludes">Add incompatible pair</button>
-            <button class="text-button" type="button" data-action="add-linked">Add linked set</button>
-          </div>
-          <div id="relationships-editor" class="groups-editor"></div>
-          <p id="relationships-status" class="field-note" role="status"></p>
+            </div>
+          </details>
         </section>
       </aside>
 
       <section class="workbench" aria-label="Clause workshop">
         <div class="proposal-line">
-          <p class="eyebrow">Working proposal</p>
           <h2 id="proposal-heading"></h2>
           <p id="autosave-status" class="autosave-status" role="status"></p>
         </div>
 
-        <section aria-labelledby="clauses-heading">
-          <div class="section-heading clause-heading">
-            <div><p class="eyebrow">Clause cards</p><h2 id="clauses-heading" tabindex="-1">What can change?</h2></div>
-            <div class="clause-tools">
-              <button class="text-button" type="button" id="clear-locks" data-action="clear-locks">Clear all locks</button>
-              <button class="button button-brick" type="button" id="add-clause" data-action="add-clause">Add clause</button>
-            </div>
-          </div>
-          <label class="clause-filter-label" for="clause-filter">Filter clauses by title or option label</label>
-          <input id="clause-filter" type="search" maxlength="120" placeholder="Type to filter visible cards" aria-describedby="clause-filter-note">
-          <label class="locked-clauses-filter" for="locked-clauses-only"><input id="locked-clauses-only" type="checkbox"> Show locked clauses only</label>
-          <p id="locked-clauses-filter-note" class="field-note">The filter hides unlocked clause cards. Every clause still participates in search and export. A lock is a draft choice, not a recorded vote.</p>
-          <label class="hide-unlocked-clauses-filter" for="hide-unlocked-clauses"><input id="hide-unlocked-clauses" type="checkbox"> Hide unlocked clauses</label>
-          <p id="hide-unlocked-clauses-filter-note" class="field-note">Hides clause cards that currently have no lock. Hidden cards still count in the model. The solver is unchanged. Distinct from Show locked clauses only. A lock is a draft choice, not a legal hold.</p>
-          <label class="hide-locked-clauses-filter" for="hide-locked-clauses"><input id="hide-locked-clauses" type="checkbox"> Hide locked clauses</label>
-          <p id="hide-locked-clauses-filter-note" class="field-note">Hides clause cards that currently have a lock. Hidden locked clauses still count in the model. The solver is unchanged. Distinct from Show locked clauses only, Hide unlocked clauses, leftover-budget, and at-floor filters. A lock is a draft choice, not a legal hold.</p>
-          <label class="changed-clauses-filter" for="changed-clauses-only"><input id="changed-clauses-only" type="checkbox"> Show clauses that differ from the recommendation</label>
-          <p id="changed-clauses-filter-note" class="field-note">Shows clause cards whose original option is not the recommended option. Hidden cards still count in the model. The solver is unchanged.</p>
-          <label class="over-budget-clauses-filter" for="over-budget-clauses-only"><input id="over-budget-clauses-only" type="checkbox"> Show clauses whose cheapest remaining change exceeds remaining budget</label>
-          <p id="over-budget-clauses-filter-note" class="field-note">Shows clause cards whose cheapest remaining change costs more than leftover budget. When the budget is exhausted, every clause card is shown. Hidden cards still count in the model. The solver is unchanged.</p>
-          <label class="no-cheaper-remaining-clauses-filter" for="no-cheaper-remaining-clauses-only"><input id="no-cheaper-remaining-clauses-only" type="checkbox"> Show clauses with no remaining cheaper option than the recommendation</label>
-          <p id="no-cheaper-remaining-clauses-filter-note" class="field-note">Shows clause cards whose other options all cost at least as much as the recommended option. Hidden cards still count in the model. The solver is unchanged. This is not a recorded vote.</p>
-          <label class="clause-density-label" for="clause-density">Clause card density
-            <select id="clause-density">
-              <option value="comfortable">Comfortable</option>
-              <option value="compact">Compact</option>
-            </select>
-          </label>
-          <p id="clause-filter-note" class="field-note">Filtering hides cards whose title or option labels do not match, that have no lock when Show locked clauses only is on, that have no lock when Hide unlocked clauses is on, that have a lock when Hide locked clauses is on, that match the original when Show clauses that differ from the recommendation is on, whose cheapest remaining change fits leftover budget when Show clauses whose cheapest remaining change exceeds remaining budget is on, or that still have a cheaper remaining option than the recommendation when that filter is on. When the budget is exhausted, the leftover-budget filter shows every clause. Every clause still participates in search and export. Move up and down change clause order, which is also the model's tie-breaker order. Locks are draft choices, not recorded votes.</p>
-          <p id="clause-filter-status" class="visually-hidden" role="status" aria-live="polite"></p>
-          <label class="clause-paste-label" for="clause-paste">Paste clause options TSV or CSV</label>
-          <textarea id="clause-paste" rows="8" spellcheck="false" aria-describedby="clause-paste-note"></textarea>
-          <p id="clause-paste-note" class="field-note">Use the same columns as clause CSV import. The first non-blank line with tabs is treated as TSV. Import is undoable. Matching ids keep support scores; new options start at 50. The solver still ignores notes.</p>
-          <button class="text-button" type="button" id="clause-paste-button">Import pasted clauses</button>
-          <div id="clauses-editor" class="clauses-editor"></div>
-        </section>
-
         <section class="results-section" aria-labelledby="results-heading">
           <div class="section-heading">
-            <div><p class="eyebrow">Agreement readout</p><h2 id="results-heading" tabindex="-1">The smallest agreement</h2></div>
+            <div><h2 id="results-heading" tabindex="-1">The smallest agreement</h2></div>
             <p id="search-meta" class="search-meta"></p>
           </div>
           <p class="print-only facilitator-pack-kicker">Facilitator pack. The workshop tour is hidden. Original, solver, and pin columns stay visible, along with facilitator notes, veto highlights, recommended package option labels, a one-line remaining change-budget, the numeric approval threshold on the worksheet, a one-line lock count, and the first locked clause option label as one line on the worksheet, plus a one-line below-floor group count, the first below-floor group label as one line, a one-line threshold-group count, the first veto group label as one line, a one-line veto-group count, the first non-veto group label as one line, and the last veto group label as one line. This leftover is a draft accounting line, not a legal appropriation. The threshold is a number you entered, not a legal quorum. Locks are draft choices, not a legal hold. A floor is a number you entered, not a legal quorum. This is a decision aid, not a recorded vote.</p>
           <h2 id="print-heading" class="visually-hidden" tabindex="-1">Facilitator pack</h2>
           <div id="result-alert" class="result-alert" role="status" aria-live="polite"></div>
+          <div id="approval-meter" class="approval-meter"></div>
           <div id="result-summary" class="result-summary"></div>
-          <section class="result-card" aria-labelledby="side-by-side-heading">
-            <h3 id="side-by-side-heading">Side-by-side package</h3>
-            <p>Pin the current original selections, the solver recommendation, and your custom package in three columns. Each row is one clause. Group scores and overall approval use the same formula as the rest of the workshop. This comparison is a readout, not a vote.</p>
-            <div id="side-by-side"></div>
-            <label class="package-markdown-fallback-label" for="package-markdown-fallback">Recommended package Markdown</label>
-            <textarea id="package-markdown-fallback" readonly rows="8" spellcheck="false" aria-describedby="package-markdown-fallback-note"></textarea>
-            <p id="package-markdown-fallback-note" class="field-note">Each clause title is followed by the recommended option label. It is a decision aid, not a recorded vote. If the clipboard is blocked, copy from this box.</p>
-            <label class="option-count-fallback-label" for="option-count-fallback">Recommended package option count Markdown</label>
-            <textarea id="option-count-fallback" readonly rows="3" spellcheck="false" aria-describedby="option-count-fallback-note"></textarea>
-            <p id="option-count-fallback-note" class="field-note">One line with the recommended package option count only. It is a decision aid, not a recorded vote. If the clipboard is blocked, copy from this box.</p>
-            <label class="original-versus-recommended-fallback-label" for="original-versus-recommended-fallback">Original versus recommended Markdown</label>
-            <textarea id="original-versus-recommended-fallback" readonly rows="8" spellcheck="false" aria-describedby="original-versus-recommended-fallback-note"></textarea>
-            <p id="original-versus-recommended-fallback-note" class="field-note">Each clause lists original and recommended option labels and costs only. It is a decision aid, not a recorded vote. If the clipboard is blocked, copy from this box.</p>
-            <label class="group-support-fallback-label" for="group-support-fallback">Group support Markdown</label>
-            <textarea id="group-support-fallback" readonly rows="8" spellcheck="false" aria-describedby="group-support-fallback-note"></textarea>
-            <p id="group-support-fallback-note" class="field-note">The table lists group name, mixing weight, and average support on the inspected package. Mixing weights are not a legal right. If the clipboard is blocked, copy from this box.</p>
-            <label class="remaining-budget-fallback-label" for="remaining-budget-fallback">Remaining change-budget Markdown</label>
-            <textarea id="remaining-budget-fallback" readonly rows="3" spellcheck="false" aria-describedby="remaining-budget-fallback-note"></textarea>
-            <p id="remaining-budget-fallback-note" class="field-note">One line of leftover change-budget. It is a draft accounting line, not a legal appropriation. If the clipboard is blocked, copy from this box.</p>
-            <label class="approval-threshold-fallback-label" for="approval-threshold-fallback">Approval threshold Markdown</label>
-            <textarea id="approval-threshold-fallback" readonly rows="3" spellcheck="false" aria-describedby="approval-threshold-fallback-note"></textarea>
-            <p id="approval-threshold-fallback-note" class="field-note">One line of the approval threshold you entered. It is a number you entered, not a legal quorum. If the clipboard is blocked, copy from this box.</p>
-            <label class="package-table-fallback-label" for="package-table-fallback">Package table Markdown</label>
-            <textarea id="package-table-fallback" readonly rows="8" spellcheck="false" aria-describedby="package-table-fallback-note"></textarea>
-            <p id="package-table-fallback-note" class="field-note">The table lists clause titles and option labels for the original, recommended, and pinned packages. It is a decision aid, not a recorded vote. If the clipboard is blocked, copy from this box.</p>
-            <h3 id="locks-heading" tabindex="-1">Locks</h3>
-            <label class="locks-markdown-fallback-label" for="locks-markdown-fallback">Current locks Markdown</label>
-            <textarea id="locks-markdown-fallback" readonly rows="8" spellcheck="false" aria-describedby="locks-markdown-fallback-note"></textarea>
-            <p id="locks-markdown-fallback-note" class="field-note">Each clause title is followed by the locked option label, or Unlocked. It is a draft choice list, not a legal hold. If the clipboard is blocked, copy from this box.</p>
-            <label class="lock-count-fallback-label" for="lock-count-fallback">Current lock count Markdown</label>
-            <textarea id="lock-count-fallback" readonly rows="3" spellcheck="false" aria-describedby="lock-count-fallback-note"></textarea>
-            <p id="lock-count-fallback-note" class="field-note">One line of the current clause lock count. Locks are draft choices, not a legal hold. If the clipboard is blocked, copy from this box.</p>
-            <label class="first-locked-option-fallback-label" for="first-locked-option-fallback">First locked option Markdown</label>
-            <textarea id="first-locked-option-fallback" readonly rows="3" spellcheck="false" aria-describedby="first-locked-option-fallback-note"></textarea>
-            <p id="first-locked-option-fallback-note" class="field-note">One line of the first locked clause option label, or an honest empty line when none. Distinct from lock-count copy and current-locks copy. Locks are draft choices, not a legal hold. If the clipboard is blocked, copy from this box.</p>
-            <label class="below-floor-count-fallback-label" for="below-floor-count-fallback">Below-floor group count Markdown</label>
-            <textarea id="below-floor-count-fallback" readonly rows="3" spellcheck="false" aria-describedby="below-floor-count-fallback-note"></textarea>
-            <p id="below-floor-count-fallback-note" class="field-note">One line of the count of groups currently below their declared support floor, or an honest zero. Distinct from lock-count copy and remaining change-budget copy. A floor is a number you entered, not a legal quorum. If the clipboard is blocked, copy from this box.</p>
-            <label class="first-below-floor-group-fallback-label" for="first-below-floor-group-fallback">First below-floor group Markdown</label>
-            <textarea id="first-below-floor-group-fallback" readonly rows="3" spellcheck="false" aria-describedby="first-below-floor-group-fallback-note"></textarea>
-            <p id="first-below-floor-group-fallback-note" class="field-note">One line of the first group currently below its declared support floor, or an honest empty line when none. Distinct from below-floor count copy, lock-count copy, and first-locked-option copy. A floor is a number you entered, not a legal quorum. The label is not a legal identity. If the clipboard is blocked, copy from this box.</p>
-            <label class="threshold-group-count-fallback-label" for="threshold-group-count-fallback">Groups-meeting-threshold count Markdown</label>
-            <textarea id="threshold-group-count-fallback" readonly rows="3" spellcheck="false" aria-describedby="threshold-group-count-fallback-note"></textarea>
-            <p id="threshold-group-count-fallback-note" class="field-note">One line of the count of groups currently meeting the numeric approval threshold, or an honest zero. Distinct from below-floor count copy and first-below-floor group copy. A threshold is a number you entered, not a legal quorum. If the clipboard is blocked, copy from this box.</p>
-            <label class="first-veto-group-fallback-label" for="first-veto-group-fallback">First veto group Markdown</label>
-            <textarea id="first-veto-group-fallback" readonly rows="3" spellcheck="false" aria-describedby="first-veto-group-fallback-note"></textarea>
-            <p id="first-veto-group-fallback-note" class="field-note">One line of the first group marked as a veto group, or an honest empty line when none. Distinct from first-below-floor group copy and threshold-group count copy. A veto is a number you entered, not a legal right. If the clipboard is blocked, copy from this box.</p>
-            <label class="veto-group-count-fallback-label" for="veto-group-count-fallback">Veto-group count Markdown</label>
-            <textarea id="veto-group-count-fallback" readonly rows="3" spellcheck="false" aria-describedby="veto-group-count-fallback-note"></textarea>
-            <p id="veto-group-count-fallback-note" class="field-note">One line of the count of groups marked as a veto group, or an honest zero. Distinct from threshold-group count copy and first veto group copy. A veto is a number you entered, not a legal right. If the clipboard is blocked, copy from this box.</p>
-            <label class="first-non-veto-group-fallback-label" for="first-non-veto-group-fallback">First non-veto group Markdown</label>
-            <textarea id="first-non-veto-group-fallback" readonly rows="3" spellcheck="false" aria-describedby="first-non-veto-group-fallback-note"></textarea>
-            <p id="first-non-veto-group-fallback-note" class="field-note">One line of the first group that is not marked as a veto group, or an honest empty line when none. Distinct from first veto group copy, veto-group count copy, last veto group copy, and last non-veto group copy. A veto is a number you entered, not a legal right. The label is not a legal identity. If the clipboard is blocked, copy from this box.</p>
-            <label class="last-veto-group-fallback-label" for="last-veto-group-fallback">Last veto group Markdown</label>
-            <textarea id="last-veto-group-fallback" readonly rows="3" spellcheck="false" aria-describedby="last-veto-group-fallback-note"></textarea>
-            <p id="last-veto-group-fallback-note" class="field-note">One line of the last group marked as a veto group, or an honest empty line when none. Distinct from first veto group copy, first non-veto group copy, and last non-veto group copy. A veto is a number you entered, not a legal right. If the clipboard is blocked, copy from this box.</p>
-            <label class="last-non-veto-group-fallback-label" for="last-non-veto-group-fallback">Last non-veto group Markdown</label>
-            <textarea id="last-non-veto-group-fallback" readonly rows="3" spellcheck="false" aria-describedby="last-non-veto-group-fallback-note"></textarea>
-            <p id="last-non-veto-group-fallback-note" class="field-note">One line of the last group that is not marked as a veto group, or an honest empty line when none. Distinct from last veto group copy, first non-veto group copy, and last below-threshold group copy. A veto is a number you entered, not a legal right. The label is not a legal identity. If the clipboard is blocked, copy from this box.</p>
-            <label class="last-below-threshold-group-fallback-label" for="last-below-threshold-group-fallback">Last below-threshold group Markdown</label>
-            <textarea id="last-below-threshold-group-fallback" readonly rows="3" spellcheck="false" aria-describedby="last-below-threshold-group-fallback-note"></textarea>
-            <p id="last-below-threshold-group-fallback-note" class="field-note">One line of the last group whose average support on the inspected package is below the numeric approval threshold, or an honest empty line when none. Distinct from last non-veto group copy, first-below-floor group copy, and first below-threshold group copy. A threshold is a number you entered, not a legal quorum. The label is not a legal identity. If the clipboard is blocked, copy from this box.</p>
-            <label class="first-below-threshold-group-fallback-label" for="first-below-threshold-group-fallback">First below-threshold group Markdown</label>
-            <textarea id="first-below-threshold-group-fallback" readonly rows="3" spellcheck="false" aria-describedby="first-below-threshold-group-fallback-note"></textarea>
-            <p id="first-below-threshold-group-fallback-note" class="field-note">One line of the first group whose average support on the inspected package is below the numeric approval threshold, or an honest empty line when none. Distinct from last below-threshold group copy and first-below-floor group copy. A threshold is a number you entered, not a legal quorum. The label is not a legal identity. If the clipboard is blocked, copy from this box.</p>
-            <label class="last-group-at-or-above-threshold-fallback-label" for="last-group-at-or-above-threshold-fallback">Last at-or-above-threshold group Markdown</label>
-            <textarea id="last-group-at-or-above-threshold-fallback" readonly rows="3" spellcheck="false" aria-describedby="last-group-at-or-above-threshold-fallback-note"></textarea>
-            <p id="last-group-at-or-above-threshold-fallback-note" class="field-note">One line of the last group whose average support on the inspected package is at or above the numeric approval threshold, or an honest empty line when none. Distinct from last below-threshold group copy, first below-threshold group copy, and threshold-group count copy. A threshold is a number you entered, not a legal quorum. The label is not a legal identity. If the clipboard is blocked, copy from this box.</p>
-            <label class="first-group-at-or-above-threshold-fallback-label" for="first-group-at-or-above-threshold-fallback">First at-or-above-threshold group Markdown</label>
-            <textarea id="first-group-at-or-above-threshold-fallback" readonly rows="3" spellcheck="false" aria-describedby="first-group-at-or-above-threshold-fallback-note"></textarea>
-            <p id="first-group-at-or-above-threshold-fallback-note" class="field-note">One line of the first group whose average support on the inspected package is at or above the numeric approval threshold, or an honest empty line when none. Distinct from last at-or-above-threshold group copy and first below-threshold group copy. A threshold is a number you entered, not a legal quorum. The label is not a legal identity. If the clipboard is blocked, copy from this box.</p>
-            <label class="last-group-at-floor-fallback-label" for="last-group-at-floor-fallback">Last at-floor group Markdown</label>
-            <textarea id="last-group-at-floor-fallback" readonly rows="3" spellcheck="false" aria-describedby="last-group-at-floor-fallback-note"></textarea>
-            <p id="last-group-at-floor-fallback-note" class="field-note">One line of the last group whose average support on the inspected package currently meets their declared support floor, or an honest empty line when none. Distinct from last at-or-above-threshold group copy, first at-or-above-threshold group copy, first at-floor group copy, and hideLastGroupAtFloor. A floor is a number you entered, not a legal quorum. The label is not a legal identity. If the clipboard is blocked, copy from this box.</p>
-            <label class="first-group-at-floor-fallback-label" for="first-group-at-floor-fallback">First at-floor group Markdown</label>
-            <textarea id="first-group-at-floor-fallback" readonly rows="3" spellcheck="false" aria-describedby="first-group-at-floor-fallback-note"></textarea>
-            <p id="first-group-at-floor-fallback-note" class="field-note">One line of the first group whose average support on the inspected package currently meets their declared support floor, or an honest empty line when none. Distinct from last at-floor group copy, first at-or-above-threshold group copy, and hideFirstGroupAtFloor. A floor is a number you entered, not a legal quorum. The label is not a legal identity. If the clipboard is blocked, copy from this box.</p>
-            <label class="last-below-floor-group-fallback-label" for="last-below-floor-group-fallback">Last below-floor group Markdown</label>
-            <textarea id="last-below-floor-group-fallback" readonly rows="3" spellcheck="false" aria-describedby="last-below-floor-group-fallback-note"></textarea>
-            <p id="last-below-floor-group-fallback-note" class="field-note">One line of the last group whose average support on the inspected package is currently below their declared support floor, or an honest empty line when none. Distinct from first-below-floor group copy, last below-threshold group copy, last at-floor group copy, hideFirstGroupBelowFloor, hideLastGroupBelowFloor, and last group-without-floor copy. A floor is a number you entered, not a legal quorum. The label is not a legal identity. If the clipboard is blocked, copy from this box.</p>
-            <label class="last-group-without-floor-fallback-label" for="last-group-without-floor-fallback">Last group without a support floor Markdown</label>
-            <textarea id="last-group-without-floor-fallback" readonly rows="3" spellcheck="false" aria-describedby="last-group-without-floor-fallback-note"></textarea>
-            <p id="last-group-without-floor-fallback-note" class="field-note">One line of the last group without a declared support floor, or an honest empty line when none. Distinct from first at-floor group copy, last at-floor group copy, first-below-floor group copy, last-below-floor group copy, first group-without-floor copy, groups-without-floor count copy, hideGroupsWithoutFloors, and hideLastGroupWithoutFloor. A floor is a number you entered, not a legal quorum. The label is not a legal identity. If the clipboard is blocked, copy from this box.</p>
-            <label class="first-group-without-floor-fallback-label" for="first-group-without-floor-fallback">First group without a support floor Markdown</label>
-            <textarea id="first-group-without-floor-fallback" readonly rows="3" spellcheck="false" aria-describedby="first-group-without-floor-fallback-note"></textarea>
-            <p id="first-group-without-floor-fallback-note" class="field-note">One line of the first group without a declared support floor, or an honest empty line when none. Distinct from last group-without-floor copy, first at-floor group copy, last at-floor group copy, first-below-floor group copy, last-below-floor group copy, groups-without-floor count copy, hideGroupsWithoutFloors, hideLastGroupWithoutFloor, and hideFirstGroupWithoutFloor. A floor is a number you entered, not a legal quorum. The label is not a legal identity. If the clipboard is blocked, copy from this box.</p>
-            <label class="groups-without-floor-count-fallback-label" for="groups-without-floor-count-fallback">Groups-without-floor count Markdown</label>
-            <textarea id="groups-without-floor-count-fallback" readonly rows="3" spellcheck="false" aria-describedby="groups-without-floor-count-fallback-note"></textarea>
-            <p id="groups-without-floor-count-fallback-note" class="field-note">One line of the count of groups without a declared support floor, or an honest zero. Distinct from first group-without-floor label copy and last group-without-floor label copy. A floor is a number you entered, not a legal quorum. If the clipboard is blocked, copy from this box.</p>
-            <label class="groups-without-floor-remaining-fallback-label" for="groups-without-floor-remaining-fallback">Groups-without-floor remaining Markdown</label>
-            <textarea id="groups-without-floor-remaining-fallback" readonly rows="3" spellcheck="false" aria-describedby="groups-without-floor-remaining-fallback-note"></textarea>
-            <p id="groups-without-floor-remaining-fallback-note" class="field-note">One line of remaining mixing-weight total of groups without a declared support floor, or an honest zero. Distinct from last-without-floor remaining copy, first-without-floor remaining copy, groups-without-floor count copy, first group-without-floor label copy, last group-without-floor label copy, and remaining change-budget copy. A floor is a number you entered, not a legal quorum. Mixing weights are not a legal right. If the clipboard is blocked, copy from this box.</p>
-            <label class="last-group-without-floor-remaining-fallback-label" for="last-group-without-floor-remaining-fallback">Last-without-floor remaining Markdown</label>
-            <textarea id="last-group-without-floor-remaining-fallback" readonly rows="3" spellcheck="false" aria-describedby="last-group-without-floor-remaining-fallback-note"></textarea>
-            <p id="last-group-without-floor-remaining-fallback-note" class="field-note">One line of remaining mixing weight of the last group without a declared support floor, or an honest zero. Distinct from last-without-floor cost copy, first-without-floor remaining copy, aggregate groups-without-floor remaining copy, groups-without-floor count copy, first group-without-floor label copy, last group-without-floor label copy, and remaining change-budget copy. A floor is a number you entered, not a legal quorum. Mixing weights are not a legal right. If the clipboard is blocked, copy from this box.</p>
-            <label class="first-group-without-floor-remaining-fallback-label" for="first-group-without-floor-remaining-fallback">First-without-floor remaining Markdown</label>
-            <textarea id="first-group-without-floor-remaining-fallback" readonly rows="3" spellcheck="false" aria-describedby="first-group-without-floor-remaining-fallback-note"></textarea>
-            <p id="first-group-without-floor-remaining-fallback-note" class="field-note">One line of remaining mixing weight of the first group without a declared support floor, or an honest zero. Distinct from first-without-floor cost copy, last-without-floor cost copy, last-without-floor remaining copy, aggregate groups-without-floor remaining copy, groups-without-floor count copy, first group-without-floor label copy, last group-without-floor label copy, and remaining change-budget copy. A floor is a number you entered, not a legal quorum. Mixing weights are not a legal right. If the clipboard is blocked, copy from this box.</p>
-            <label class="first-group-without-floor-cost-fallback-label" for="first-group-without-floor-cost-fallback">First-without-floor cost Markdown</label>
-            <textarea id="first-group-without-floor-cost-fallback" readonly rows="3" spellcheck="false" aria-describedby="first-group-without-floor-cost-fallback-note"></textarea>
-            <p id="first-group-without-floor-cost-fallback-note" class="field-note">One line of mixing-weight cost of the first group without a declared support floor, or an honest zero. Distinct from last-without-floor cost copy, first-without-floor remaining copy, last-without-floor remaining copy, aggregate groups-without-floor remaining copy, groups-without-floor count copy, first group-without-floor label copy, last group-without-floor label copy, and remaining change-budget copy. A floor is a number you entered, not a legal quorum. Mixing weights are not a legal right. If the clipboard is blocked, copy from this box.</p>
-            <label class="last-group-without-floor-cost-fallback-label" for="last-group-without-floor-cost-fallback">Last-without-floor cost Markdown</label>
-            <textarea id="last-group-without-floor-cost-fallback" readonly rows="3" spellcheck="false" aria-describedby="last-group-without-floor-cost-fallback-note"></textarea>
-            <p id="last-group-without-floor-cost-fallback-note" class="field-note">One line of mixing-weight cost of the last group without a declared support floor, or an honest zero. Distinct from First-without-floor cost, First-without-floor remaining, Last-without-floor remaining, Groups-without-floor remaining, Groups without a support floor count, first/last group-without-floor label, and remaining change-budget. A floor is a number you entered, not a legal quorum. Mixing weights are not a legal right. If the clipboard is blocked, copy from this box.</p>
-            <label class="change-cost-csv-fallback-label" for="change-cost-csv-fallback">Change-cost CSV</label>
-            <textarea id="change-cost-csv-fallback" readonly rows="8" spellcheck="false" aria-describedby="change-cost-csv-fallback-note"></textarea>
-            <p id="change-cost-csv-fallback-note" class="field-note">Compact CSV of clause, original option, recommended option, and cost delta. Cells that look like spreadsheet formulas receive a leading apostrophe. If the clipboard is blocked, copy from this box.</p>
-          </section>
-          <section class="result-card constraint-card" aria-labelledby="constraints-heading">
-            <h3 id="constraints-heading">Constraint checks</h3>
-            <div id="constraint-checks" tabindex="-1"></div>
-          </section>
           <div class="results-grid">
             <section class="result-card coalition-card" aria-labelledby="coalition-heading">
-              <h3 id="coalition-heading">Coalition view</h3>
+              <h3 id="coalition-heading">Support by group</h3>
               <canvas id="coalition-canvas" role="img" tabindex="0" aria-label="Approval by participant group"></canvas>
-              <p class="canvas-note">Blue is current support. Brick is the recommended support. The table gives the same values.</p>
-              <div id="coalition-table"></div>
+              <p class="canvas-note">Blue is current support. Brick is the recommended support. The upright line is the approval threshold. The table gives the same values.</p>
+              <div id="coalition-table" tabindex="0" role="region" aria-label="Support by group values"></div>
             </section>
             <section class="result-card" aria-labelledby="changes-heading">
               <h3 id="changes-heading">Changed clauses</h3>
@@ -479,27 +364,70 @@ SOFTWARE.
               <div id="support-shifts"></div>
             </section>
           </div>
-          <section class="result-card" aria-labelledby="contribution-heading">
-            <h3 id="contribution-heading">Clause contribution</h3>
-            <p>Each clause contributes equally to overall approval. The chart shows how the recommended package's clause scores differ from the original options. This is an accounting of the supplied scores, not bargaining power or a forecast.</p>
-            <div id="clause-contribution"></div>
+          <section class="result-card" aria-labelledby="side-by-side-heading">
+            <h3 id="side-by-side-heading">Side-by-side package</h3>
+            <p>Pin the current original selections, the solver recommendation, and your custom package in three columns. Each row is one clause. Group scores and overall approval use the same formula as the rest of the workshop. This comparison is a readout, not a vote.</p>
+            <div id="side-by-side"></div>
           </section>
-          <section class="result-card" aria-labelledby="alternatives-heading"><h3 id="alternatives-heading">Passing packages</h3><div id="passing-alternatives"></div></section>
-          <section class="result-card" aria-labelledby="lock-preview-heading">
-            <h3 id="lock-preview-heading" tabindex="-1">Try this option</h3>
-            <p>Lock one alternative and re-run the solver on the remaining unlocked clauses. Review the preview before applying. Apply is an ordinary draft edit, so undo restores the previous locks.</p>
-            <div id="lock-preview"></div>
+          <section class="result-card constraint-card" aria-labelledby="constraints-heading">
+            <h3 id="constraints-heading">Constraint checks</h3>
+            <div id="constraint-checks" tabindex="-1"></div>
           </section>
-          <section class="result-card" aria-labelledby="leave-one-heading">
-            <h3 id="leave-one-heading">Leave one group out</h3>
-            <p>Each row omits that group's weight from the weighted average. Remaining weights are used as written, which renormalizes them. This is a sensitivity readout of the supplied scores, not a forecast of what people would do without that group.</p>
-            <div id="leave-one-out"></div>
-          </section>
-          <section class="result-card" aria-labelledby="group-contribution-heading">
-            <h3 id="group-contribution-heading">Group contribution</h3>
-            <p>Each group's pull on overall approval is its weight share times its average support. That is an accounting of the supplied scores, not bargaining power or a forecast of what a group could extract.</p>
-            <div id="group-contribution"></div>
-          </section>
+        </section>
+
+        <section aria-labelledby="clauses-heading">
+          <div class="section-heading clause-heading">
+            <div><h2 id="clauses-heading" tabindex="-1">What can change?</h2></div>
+            <div class="clause-tools">
+              <button class="button button-secondary" type="button" id="find-agreement">Find agreement</button>
+              <button class="text-button" type="button" id="clear-locks" data-action="clear-locks">Clear all locks</button>
+              <button class="button button-brick" type="button" id="add-clause" data-action="add-clause">Add clause</button>
+            </div>
+          </div>
+          <label class="clause-filter-label" for="clause-filter">Filter clauses by title or option label</label>
+          <input id="clause-filter" type="search" maxlength="120" placeholder="Type to filter visible cards" aria-describedby="clause-filter-note">
+          <p id="clause-filter-status" class="visually-hidden" role="status" aria-live="polite"></p>
+          <details class="disclosure screen-only" data-count-active>
+            <summary>More clause filters and card density</summary>
+            <div class="disclosure-body">
+          <label class="locked-clauses-filter" for="locked-clauses-only"><input id="locked-clauses-only" type="checkbox"> Show locked clauses only</label>
+          <p id="locked-clauses-filter-note" class="field-note">The filter hides unlocked clause cards. Every clause still participates in search and export. A lock is a draft choice, not a recorded vote.</p>
+          <label class="hide-unlocked-clauses-filter" for="hide-unlocked-clauses"><input id="hide-unlocked-clauses" type="checkbox"> Hide unlocked clauses</label>
+          <p id="hide-unlocked-clauses-filter-note" class="field-note">Hides clause cards that currently have no lock. Hidden cards still count in the model. A lock is a draft choice, not a legal hold.</p>
+          <label class="hide-locked-clauses-filter" for="hide-locked-clauses"><input id="hide-locked-clauses" type="checkbox"> Hide locked clauses</label>
+          <p id="hide-locked-clauses-filter-note" class="field-note">Hides clause cards that currently have a lock. Hidden locked clauses still count in the model. A lock is a draft choice, not a legal hold.</p>
+          <label class="changed-clauses-filter" for="changed-clauses-only"><input id="changed-clauses-only" type="checkbox"> Show clauses that differ from the recommendation</label>
+          <p id="changed-clauses-filter-note" class="field-note">Shows clause cards whose original option is not the recommended option. Hidden cards still count in the model.</p>
+          <label class="over-budget-clauses-filter" for="over-budget-clauses-only"><input id="over-budget-clauses-only" type="checkbox"> Show clauses whose cheapest remaining change exceeds remaining budget</label>
+          <p id="over-budget-clauses-filter-note" class="field-note">Shows clause cards whose cheapest remaining change costs more than leftover budget. When the budget is exhausted, every clause card is shown. Hidden cards still count in the model.</p>
+          <label class="no-cheaper-remaining-clauses-filter" for="no-cheaper-remaining-clauses-only"><input id="no-cheaper-remaining-clauses-only" type="checkbox"> Show clauses with no remaining cheaper option than the recommendation</label>
+          <p id="no-cheaper-remaining-clauses-filter-note" class="field-note">Shows clause cards whose other options all cost at least as much as the recommended option. Hidden cards still count in the model. This is not a recorded vote.</p>
+          <label class="clause-density-label" for="clause-density">Clause card density
+            <select id="clause-density">
+              <option value="comfortable">Comfortable</option>
+              <option value="compact">Compact</option>
+            </select>
+          </label>
+          <p id="clause-filter-note" class="field-note">Filtering hides cards whose title or option labels do not match, that have no lock when Show locked clauses only is on, that have no lock when Hide unlocked clauses is on, that have a lock when Hide locked clauses is on, that match the original when Show clauses that differ from the recommendation is on, whose cheapest remaining change fits leftover budget when Show clauses whose cheapest remaining change exceeds remaining budget is on, or that still have a cheaper remaining option than the recommendation when that filter is on. When the budget is exhausted, the leftover-budget filter shows every clause. Every clause still participates in search and export. Move up and down change clause order, which is also the model's tie-breaker order. Locks are draft choices, not recorded votes.</p>
+            </div>
+          </details>
+          <p class="section-note">Cost is an explicit human estimate of disruption, scope expansion, or process burden. It is not a measure of merit.</p>
+          <div id="clauses-editor" class="clauses-editor"></div>
+          <details class="disclosure screen-only">
+            <summary>Paste clauses from a spreadsheet</summary>
+            <div class="disclosure-body">
+          <label class="clause-paste-label" for="clause-paste">Paste clause options TSV or CSV</label>
+          <textarea id="clause-paste" rows="8" spellcheck="false" aria-describedby="clause-paste-note"></textarea>
+          <p id="clause-paste-note" class="field-note">Use the same columns as clause CSV import. The first non-blank line with tabs is treated as TSV. Import is undoable. Matching ids keep support scores; new options start at 50. The solver still ignores notes.</p>
+          <button class="text-button" type="button" id="clause-paste-button">Import pasted clauses</button>
+            </div>
+          </details>
+        </section>
+      </section>
+
+      <div class="analysis-column">
+        <section class="results-section analysis-section" aria-labelledby="analysis-heading">
+          <h2 id="analysis-heading">Test the recommendation</h2>
           <section class="result-card" aria-labelledby="manual-heading">
             <h3 id="manual-heading" tabindex="-1">Try your own package</h3>
             <p>Choose one option per clause to inspect tradeoffs. This comparison does not change the draft, locks, or recommendation. Choices reset when you reload.</p>
@@ -518,6 +446,38 @@ SOFTWARE.
             </div>
             <div id="stress-result" role="status" aria-live="polite"></div>
           </section>
+          <section class="near-misses" aria-labelledby="near-misses-heading">
+            <div class="section-heading"><div><h3 id="near-misses-heading">Near-miss explorer</h3></div></div>
+            <p>Near misses meet every configured constraint but miss the overall threshold. Cheaper misses cost less than the recommended package. Next packages over the threshold are later passing combinations, not a fairness ranking. Gaps are in approval points and change cost only. Lock this package applies every clause lock in one undoable step.</p>
+            <label class="near-miss-sort-label" for="near-miss-sort">Sort near misses
+              <select id="near-miss-sort">
+                <option value="approval_gap">By approval gap</option>
+                <option value="change_cost">By change cost</option>
+              </select>
+            </label>
+            <div id="near-misses-list"></div>
+          </section>
+          <section class="result-card" aria-labelledby="alternatives-heading"><h3 id="alternatives-heading">Passing packages</h3><div id="passing-alternatives"></div></section>
+          <section class="result-card" aria-labelledby="contribution-heading">
+            <h3 id="contribution-heading">Clause contribution</h3>
+            <p>Each clause contributes equally to overall approval. The chart shows how the recommended package's clause scores differ from the original options. This is an accounting of the supplied scores, not bargaining power or a forecast.</p>
+            <div id="clause-contribution"></div>
+          </section>
+          <section class="result-card" aria-labelledby="lock-preview-heading">
+            <h3 id="lock-preview-heading" tabindex="-1">Try this option</h3>
+            <p>Lock one alternative and re-run the solver on the remaining unlocked clauses. Review the preview before applying. Apply is an ordinary draft edit, so undo restores the previous locks.</p>
+            <div id="lock-preview"></div>
+          </section>
+          <section class="result-card" aria-labelledby="leave-one-heading">
+            <h3 id="leave-one-heading">Leave one group out</h3>
+            <p>Each row omits that group's weight from the weighted average. Remaining weights are used as written, which renormalizes them. This is a sensitivity readout of the supplied scores, not a forecast of what people would do without that group.</p>
+            <div id="leave-one-out"></div>
+          </section>
+          <section class="result-card" aria-labelledby="group-contribution-heading">
+            <h3 id="group-contribution-heading">Group contribution</h3>
+            <p>Each group's pull on overall approval is its weight share times its average support. That is an accounting of the supplied scores, not bargaining power or a forecast of what a group could extract.</p>
+            <div id="group-contribution"></div>
+          </section>
           <section class="result-card" aria-labelledby="file-compare-heading">
             <h3 id="file-compare-heading">Compare workshop files</h3>
             <p>Compare two exported workshop JSON files by group and clause identifiers. Missing identifiers are listed. Support scores are not filled with zeros for groups that exist on only one side.</p>
@@ -533,17 +493,194 @@ SOFTWARE.
             <label for="comparison-select">Saved scenario</label><select id="comparison-select"></select>
             <div id="scenario-comparison"></div>
           </section>
-          <section class="near-misses" aria-labelledby="near-misses-heading">
-            <div class="section-heading"><div><p class="eyebrow">Alternatives</p><h3 id="near-misses-heading">Near-miss explorer</h3></div></div>
-            <p>Near misses meet every configured constraint but miss the overall threshold. Cheaper misses cost less than the recommended package. Next packages over the threshold are later passing combinations, not a fairness ranking. Gaps are in approval points and change cost only. Lock this package applies every clause lock in one undoable step.</p>
-            <label class="near-miss-sort-label" for="near-miss-sort">Sort near misses
-              <select id="near-miss-sort">
-                <option value="approval_gap">By approval gap</option>
-                <option value="change_cost">By change cost</option>
-              </select>
-            </label>
-            <div id="near-misses-list"></div>
-          </section>
+    <details class="agreement-review" id="agreement-review">
+      <summary>Review the package before discussion</summary>
+      <p>Choose one question about the recommended package, or the original when no recommendation is available. Review calculations do not edit the proposal.</p>
+      <label for="agreement-review-tool">Review question</label>
+      <div class="review-controls"><select id="agreement-review-tool"></select><button class="button button-secondary" id="agreement-review-run" type="button">Run review</button></div>
+      <div class="review-controls"><button class="button button-secondary" id="agreement-review-export" type="button" disabled>Export review packet</button><button class="button button-secondary" id="agreement-review-import" type="button">Inspect review packet</button><input id="agreement-review-file" type="file" accept="application/json,.json" hidden></div>
+      <p>Packets contain proposal names, scores and notes. They are unsigned consistency records; inspect before sharing.</p><p id="agreement-review-origin"></p>
+      <div id="agreement-review-output" aria-live="polite"></div>
+    </details>
+          <details class="disclosure screen-only">
+            <summary>Text versions of every readout (34)</summary>
+            <div class="disclosure-body">
+            <p class="field-note">Use these when the browser blocks the clipboard. Each box holds what the matching Copy command copies.</p>
+            <div class="text-versions">
+            <h3 id="locks-heading" tabindex="-1">Text versions</h3>
+            <div class="text-version">
+            <label class="package-markdown-fallback-label" for="package-markdown-fallback">Recommended package Markdown</label>
+            <textarea id="package-markdown-fallback" readonly rows="8" spellcheck="false" aria-describedby="package-markdown-fallback-note"></textarea>
+            <p id="package-markdown-fallback-note" class="field-note">Each clause title is followed by the recommended option label. It is a decision aid, not a recorded vote. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            <div class="text-version">
+            <label class="option-count-fallback-label" for="option-count-fallback">Recommended package option count Markdown</label>
+            <textarea id="option-count-fallback" readonly rows="3" spellcheck="false" aria-describedby="option-count-fallback-note"></textarea>
+            <p id="option-count-fallback-note" class="field-note">One line with the recommended package option count only. It is a decision aid, not a recorded vote. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            <div class="text-version">
+            <label class="original-versus-recommended-fallback-label" for="original-versus-recommended-fallback">Original versus recommended Markdown</label>
+            <textarea id="original-versus-recommended-fallback" readonly rows="8" spellcheck="false" aria-describedby="original-versus-recommended-fallback-note"></textarea>
+            <p id="original-versus-recommended-fallback-note" class="field-note">Each clause lists original and recommended option labels and costs only. It is a decision aid, not a recorded vote. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            <div class="text-version">
+            <label class="group-support-fallback-label" for="group-support-fallback">Group support Markdown</label>
+            <textarea id="group-support-fallback" readonly rows="8" spellcheck="false" aria-describedby="group-support-fallback-note"></textarea>
+            <p id="group-support-fallback-note" class="field-note">The table lists group name, mixing weight, and average support on the inspected package. Mixing weights are not a legal right. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            <div class="text-version">
+            <label class="remaining-budget-fallback-label" for="remaining-budget-fallback">Remaining change-budget Markdown</label>
+            <textarea id="remaining-budget-fallback" readonly rows="3" spellcheck="false" aria-describedby="remaining-budget-fallback-note"></textarea>
+            <p id="remaining-budget-fallback-note" class="field-note">One line of leftover change-budget. It is a draft accounting line, not a legal appropriation. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            <div class="text-version">
+            <label class="approval-threshold-fallback-label" for="approval-threshold-fallback">Approval threshold Markdown</label>
+            <textarea id="approval-threshold-fallback" readonly rows="3" spellcheck="false" aria-describedby="approval-threshold-fallback-note"></textarea>
+            <p id="approval-threshold-fallback-note" class="field-note">One line of the approval threshold you entered. It is a number you entered, not a legal quorum. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            <div class="text-version">
+            <label class="package-table-fallback-label" for="package-table-fallback">Package table Markdown</label>
+            <textarea id="package-table-fallback" readonly rows="8" spellcheck="false" aria-describedby="package-table-fallback-note"></textarea>
+            <p id="package-table-fallback-note" class="field-note">The table lists clause titles and option labels for the original, recommended, and pinned packages. It is a decision aid, not a recorded vote. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            <div class="text-version">
+            <label class="locks-markdown-fallback-label" for="locks-markdown-fallback">Current locks Markdown</label>
+            <textarea id="locks-markdown-fallback" readonly rows="8" spellcheck="false" aria-describedby="locks-markdown-fallback-note"></textarea>
+            <p id="locks-markdown-fallback-note" class="field-note">Each clause title is followed by the locked option label, or Unlocked. It is a draft choice list, not a legal hold. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            <div class="text-version">
+            <label class="lock-count-fallback-label" for="lock-count-fallback">Current lock count Markdown</label>
+            <textarea id="lock-count-fallback" readonly rows="3" spellcheck="false" aria-describedby="lock-count-fallback-note"></textarea>
+            <p id="lock-count-fallback-note" class="field-note">One line of the current clause lock count. Locks are draft choices, not a legal hold. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            <div class="text-version">
+            <label class="first-locked-option-fallback-label" for="first-locked-option-fallback">First locked option Markdown</label>
+            <textarea id="first-locked-option-fallback" readonly rows="3" spellcheck="false" aria-describedby="first-locked-option-fallback-note"></textarea>
+            <p id="first-locked-option-fallback-note" class="field-note">One line of the first locked clause option label, or an honest empty line when none. Locks are draft choices, not a legal hold. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            <div class="text-version">
+            <label class="below-floor-count-fallback-label" for="below-floor-count-fallback">Below-floor group count Markdown</label>
+            <textarea id="below-floor-count-fallback" readonly rows="3" spellcheck="false" aria-describedby="below-floor-count-fallback-note"></textarea>
+            <p id="below-floor-count-fallback-note" class="field-note">One line of the count of groups currently below their declared support floor, or an honest zero. A floor is a number you entered, not a legal quorum. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            <div class="text-version">
+            <label class="first-below-floor-group-fallback-label" for="first-below-floor-group-fallback">First below-floor group Markdown</label>
+            <textarea id="first-below-floor-group-fallback" readonly rows="3" spellcheck="false" aria-describedby="first-below-floor-group-fallback-note"></textarea>
+            <p id="first-below-floor-group-fallback-note" class="field-note">One line of the first group currently below its declared support floor, or an honest empty line when none. A floor is a number you entered, not a legal quorum. The label is not a legal identity. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            <div class="text-version">
+            <label class="threshold-group-count-fallback-label" for="threshold-group-count-fallback">Groups-meeting-threshold count Markdown</label>
+            <textarea id="threshold-group-count-fallback" readonly rows="3" spellcheck="false" aria-describedby="threshold-group-count-fallback-note"></textarea>
+            <p id="threshold-group-count-fallback-note" class="field-note">One line of the count of groups currently meeting the numeric approval threshold, or an honest zero. A threshold is a number you entered, not a legal quorum. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            <div class="text-version">
+            <label class="first-veto-group-fallback-label" for="first-veto-group-fallback">First veto group Markdown</label>
+            <textarea id="first-veto-group-fallback" readonly rows="3" spellcheck="false" aria-describedby="first-veto-group-fallback-note"></textarea>
+            <p id="first-veto-group-fallback-note" class="field-note">One line of the first group marked as a veto group, or an honest empty line when none. A veto is a number you entered, not a legal right. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            <div class="text-version">
+            <label class="veto-group-count-fallback-label" for="veto-group-count-fallback">Veto-group count Markdown</label>
+            <textarea id="veto-group-count-fallback" readonly rows="3" spellcheck="false" aria-describedby="veto-group-count-fallback-note"></textarea>
+            <p id="veto-group-count-fallback-note" class="field-note">One line of the count of groups marked as a veto group, or an honest zero. A veto is a number you entered, not a legal right. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            <div class="text-version">
+            <label class="first-non-veto-group-fallback-label" for="first-non-veto-group-fallback">First non-veto group Markdown</label>
+            <textarea id="first-non-veto-group-fallback" readonly rows="3" spellcheck="false" aria-describedby="first-non-veto-group-fallback-note"></textarea>
+            <p id="first-non-veto-group-fallback-note" class="field-note">One line of the first group that is not marked as a veto group, or an honest empty line when none. A veto is a number you entered, not a legal right. The label is not a legal identity. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            <div class="text-version">
+            <label class="last-veto-group-fallback-label" for="last-veto-group-fallback">Last veto group Markdown</label>
+            <textarea id="last-veto-group-fallback" readonly rows="3" spellcheck="false" aria-describedby="last-veto-group-fallback-note"></textarea>
+            <p id="last-veto-group-fallback-note" class="field-note">One line of the last group marked as a veto group, or an honest empty line when none. A veto is a number you entered, not a legal right. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            <div class="text-version">
+            <label class="last-non-veto-group-fallback-label" for="last-non-veto-group-fallback">Last non-veto group Markdown</label>
+            <textarea id="last-non-veto-group-fallback" readonly rows="3" spellcheck="false" aria-describedby="last-non-veto-group-fallback-note"></textarea>
+            <p id="last-non-veto-group-fallback-note" class="field-note">One line of the last group that is not marked as a veto group, or an honest empty line when none. A veto is a number you entered, not a legal right. The label is not a legal identity. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            <div class="text-version">
+            <label class="last-below-threshold-group-fallback-label" for="last-below-threshold-group-fallback">Last below-threshold group Markdown</label>
+            <textarea id="last-below-threshold-group-fallback" readonly rows="3" spellcheck="false" aria-describedby="last-below-threshold-group-fallback-note"></textarea>
+            <p id="last-below-threshold-group-fallback-note" class="field-note">One line of the last group whose average support on the inspected package is below the numeric approval threshold, or an honest empty line when none. A threshold is a number you entered, not a legal quorum. The label is not a legal identity. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            <div class="text-version">
+            <label class="first-below-threshold-group-fallback-label" for="first-below-threshold-group-fallback">First below-threshold group Markdown</label>
+            <textarea id="first-below-threshold-group-fallback" readonly rows="3" spellcheck="false" aria-describedby="first-below-threshold-group-fallback-note"></textarea>
+            <p id="first-below-threshold-group-fallback-note" class="field-note">One line of the first group whose average support on the inspected package is below the numeric approval threshold, or an honest empty line when none. A threshold is a number you entered, not a legal quorum. The label is not a legal identity. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            <div class="text-version">
+            <label class="last-group-at-or-above-threshold-fallback-label" for="last-group-at-or-above-threshold-fallback">Last at-or-above-threshold group Markdown</label>
+            <textarea id="last-group-at-or-above-threshold-fallback" readonly rows="3" spellcheck="false" aria-describedby="last-group-at-or-above-threshold-fallback-note"></textarea>
+            <p id="last-group-at-or-above-threshold-fallback-note" class="field-note">One line of the last group whose average support on the inspected package is at or above the numeric approval threshold, or an honest empty line when none. A threshold is a number you entered, not a legal quorum. The label is not a legal identity. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            <div class="text-version">
+            <label class="first-group-at-or-above-threshold-fallback-label" for="first-group-at-or-above-threshold-fallback">First at-or-above-threshold group Markdown</label>
+            <textarea id="first-group-at-or-above-threshold-fallback" readonly rows="3" spellcheck="false" aria-describedby="first-group-at-or-above-threshold-fallback-note"></textarea>
+            <p id="first-group-at-or-above-threshold-fallback-note" class="field-note">One line of the first group whose average support on the inspected package is at or above the numeric approval threshold, or an honest empty line when none. A threshold is a number you entered, not a legal quorum. The label is not a legal identity. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            <div class="text-version">
+            <label class="last-group-at-floor-fallback-label" for="last-group-at-floor-fallback">Last at-floor group Markdown</label>
+            <textarea id="last-group-at-floor-fallback" readonly rows="3" spellcheck="false" aria-describedby="last-group-at-floor-fallback-note"></textarea>
+            <p id="last-group-at-floor-fallback-note" class="field-note">One line of the last group whose average support on the inspected package currently meets their declared support floor, or an honest empty line when none. A floor is a number you entered, not a legal quorum. The label is not a legal identity. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            <div class="text-version">
+            <label class="first-group-at-floor-fallback-label" for="first-group-at-floor-fallback">First at-floor group Markdown</label>
+            <textarea id="first-group-at-floor-fallback" readonly rows="3" spellcheck="false" aria-describedby="first-group-at-floor-fallback-note"></textarea>
+            <p id="first-group-at-floor-fallback-note" class="field-note">One line of the first group whose average support on the inspected package currently meets their declared support floor, or an honest empty line when none. A floor is a number you entered, not a legal quorum. The label is not a legal identity. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            <div class="text-version">
+            <label class="last-below-floor-group-fallback-label" for="last-below-floor-group-fallback">Last below-floor group Markdown</label>
+            <textarea id="last-below-floor-group-fallback" readonly rows="3" spellcheck="false" aria-describedby="last-below-floor-group-fallback-note"></textarea>
+            <p id="last-below-floor-group-fallback-note" class="field-note">One line of the last group whose average support on the inspected package is currently below their declared support floor, or an honest empty line when none. A floor is a number you entered, not a legal quorum. The label is not a legal identity. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            <div class="text-version">
+            <label class="last-group-without-floor-fallback-label" for="last-group-without-floor-fallback">Last group without a support floor Markdown</label>
+            <textarea id="last-group-without-floor-fallback" readonly rows="3" spellcheck="false" aria-describedby="last-group-without-floor-fallback-note"></textarea>
+            <p id="last-group-without-floor-fallback-note" class="field-note">One line of the last group without a declared support floor, or an honest empty line when none. A floor is a number you entered, not a legal quorum. The label is not a legal identity. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            <div class="text-version">
+            <label class="first-group-without-floor-fallback-label" for="first-group-without-floor-fallback">First group without a support floor Markdown</label>
+            <textarea id="first-group-without-floor-fallback" readonly rows="3" spellcheck="false" aria-describedby="first-group-without-floor-fallback-note"></textarea>
+            <p id="first-group-without-floor-fallback-note" class="field-note">One line of the first group without a declared support floor, or an honest empty line when none. A floor is a number you entered, not a legal quorum. The label is not a legal identity. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            <div class="text-version">
+            <label class="groups-without-floor-count-fallback-label" for="groups-without-floor-count-fallback">Groups-without-floor count Markdown</label>
+            <textarea id="groups-without-floor-count-fallback" readonly rows="3" spellcheck="false" aria-describedby="groups-without-floor-count-fallback-note"></textarea>
+            <p id="groups-without-floor-count-fallback-note" class="field-note">One line of the count of groups without a declared support floor, or an honest zero. A floor is a number you entered, not a legal quorum. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            <div class="text-version">
+            <label class="groups-without-floor-remaining-fallback-label" for="groups-without-floor-remaining-fallback">Groups-without-floor remaining Markdown</label>
+            <textarea id="groups-without-floor-remaining-fallback" readonly rows="3" spellcheck="false" aria-describedby="groups-without-floor-remaining-fallback-note"></textarea>
+            <p id="groups-without-floor-remaining-fallback-note" class="field-note">One line of remaining mixing-weight total of groups without a declared support floor, or an honest zero. A floor is a number you entered, not a legal quorum. Mixing weights are not a legal right. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            <div class="text-version">
+            <label class="last-group-without-floor-remaining-fallback-label" for="last-group-without-floor-remaining-fallback">Last-without-floor remaining Markdown</label>
+            <textarea id="last-group-without-floor-remaining-fallback" readonly rows="3" spellcheck="false" aria-describedby="last-group-without-floor-remaining-fallback-note"></textarea>
+            <p id="last-group-without-floor-remaining-fallback-note" class="field-note">One line of remaining mixing weight of the last group without a declared support floor, or an honest zero. A floor is a number you entered, not a legal quorum. Mixing weights are not a legal right. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            <div class="text-version">
+            <label class="first-group-without-floor-remaining-fallback-label" for="first-group-without-floor-remaining-fallback">First-without-floor remaining Markdown</label>
+            <textarea id="first-group-without-floor-remaining-fallback" readonly rows="3" spellcheck="false" aria-describedby="first-group-without-floor-remaining-fallback-note"></textarea>
+            <p id="first-group-without-floor-remaining-fallback-note" class="field-note">One line of remaining mixing weight of the first group without a declared support floor, or an honest zero. A floor is a number you entered, not a legal quorum. Mixing weights are not a legal right. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            <div class="text-version">
+            <label class="first-group-without-floor-cost-fallback-label" for="first-group-without-floor-cost-fallback">First-without-floor cost Markdown</label>
+            <textarea id="first-group-without-floor-cost-fallback" readonly rows="3" spellcheck="false" aria-describedby="first-group-without-floor-cost-fallback-note"></textarea>
+            <p id="first-group-without-floor-cost-fallback-note" class="field-note">One line of mixing-weight cost of the first group without a declared support floor, or an honest zero. A floor is a number you entered, not a legal quorum. Mixing weights are not a legal right. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            <div class="text-version">
+            <label class="last-group-without-floor-cost-fallback-label" for="last-group-without-floor-cost-fallback">Last-without-floor cost Markdown</label>
+            <textarea id="last-group-without-floor-cost-fallback" readonly rows="3" spellcheck="false" aria-describedby="last-group-without-floor-cost-fallback-note"></textarea>
+            <p id="last-group-without-floor-cost-fallback-note" class="field-note">One line of mixing-weight cost of the last group without a declared support floor, or an honest zero. A floor is a number you entered, not a legal quorum. Mixing weights are not a legal right. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            <div class="text-version">
+            <label class="change-cost-csv-fallback-label" for="change-cost-csv-fallback">Change-cost CSV</label>
+            <textarea id="change-cost-csv-fallback" readonly rows="8" spellcheck="false" aria-describedby="change-cost-csv-fallback-note"></textarea>
+            <p id="change-cost-csv-fallback-note" class="field-note">Compact CSV of clause, original option, recommended option, and cost delta. Cells that look like spreadsheet formulas receive a leading apostrophe. If the clipboard is blocked, copy from this box.</p>
+            </div>
+            </div>
+            </div>
+          </details>
         </section>
         <section id="printable-ballot" class="print-only" aria-labelledby="ballot-heading">
           <h2 id="ballot-heading">Discussion worksheet</h2>
@@ -551,22 +688,21 @@ SOFTWARE.
           <div id="ballot-body"></div>
         </section>
 
+    <details class="workshop-guide"><summary>Run a useful negotiation round</summary><ol><li>Agree who is represented and how weights, scores, and costs were obtained. Presets contain synthetic assumptions.</li><li>Set an exact threshold, group floors, a cost budget, and any non-negotiable clause choices.</li><li>Save a named snapshot before changing assumptions. Undo restores up to 50 edits within this tab.</li><li>Compare passing packages and inspect who loses support. Try a custom package and test downside support.</li><li>Compare the working draft against an earlier snapshot. Take the changed assumptions back to participants.</li><li>Export JSON for reopening, CSV for all input evidence, and a brief or printed readout for discussion. Print readout includes a discussion worksheet with unmarked option boxes. It is a worksheet, not a recorded vote. Human participants decide next steps.</li></ol><p>Custom choices and support-drop settings are temporary analysis controls. JSON, CSV, and the Markdown brief describe the working proposal and optimized recommendation. Print includes the visible custom comparison, downside result, and discussion worksheet.</p></details>
         <section class="method-grid" aria-label="Method and limits">
           <article>
-            <p class="eyebrow">Method</p>
             <h2 id="method-heading" tabindex="-1">How it works</h2>
             <p>Count what changes. For each combination of one option per clause, the workshop computes a weighted average of the group support scores. It selects a passing combination by lowest change cost, then fewest changed clauses, then higher approval, then option ID order.</p>
             <p>Only combinations meeting every support floor, cost budget, veto, and clause lock can pass. Near misses meet those constraints but miss the overall threshold.</p>
             <p>The search is exhaustive only up to 50,000 lock-permitted combinations. Above that, it stops and tells you to reduce the choice set. The workshop also enumerates passing alternatives for comparison, even when the original already passes.</p>
           </article>
           <article>
-            <p class="eyebrow">Limits</p>
             <h2>Keep human judgment in the room</h2>
             <p>Scores, weights, and costs are supplied by people. The workshop makes no semantic judgment about text, fairness, representation, or scope.</p>
             <p>Small textual edits can have large semantic effects. A passing result is a deliberation prompt, not democratic legitimacy, consent, or authority to adopt a policy. This workshop does not provide legal advice.</p>
           </article>
         </section>
-      </section>
+      </div>
     </main>
     <footer class="site-footer">Local only. Your draft is stored in this browser unless you export or share it.</footer>
     <div id="coach-overlay" class="coach-overlay" hidden>

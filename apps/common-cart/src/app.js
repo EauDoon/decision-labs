@@ -101,7 +101,6 @@ import {
 
 const STORAGE_KEY = "common-cart.scenario.v1";
 const WORKSPACE_KEY = "common-cart.workspace.v1";
-const COACH_KEY = "common-cart.coach.v1";
 const elements = {
   title: document.querySelector("#scenario-title"),
   currency: document.querySelector("#currency"),
@@ -175,7 +174,7 @@ renderEditor();
 refresh();
 bindStaticEvents();
 renderWorkspace();
-maybeShowCoach();
+updateActiveCounts();
 
 function loadWorkspace() {
   try {
@@ -508,12 +507,10 @@ function bindStaticEvents() {
   });
   document.querySelector("#show-coach").addEventListener("click", () => openCoach());
   const coachDialog = document.querySelector("#coach-dialog");
-  coachDialog.addEventListener("close", () => {
-    try { localStorage.setItem(COACH_KEY, "dismissed"); } catch { /* Coach memory is optional. */ }
-  });
   coachDialog.addEventListener("keydown", (event) => {
     if (event.key === "Escape") coachDialog.close("dismiss");
   });
+  document.querySelector("#show-shortcuts").addEventListener("click", openShortcutHelp);
   document.querySelector("#undo-button").addEventListener("click", () => restoreHistory(false));
   document.querySelector("#redo-button").addEventListener("click", () => restoreHistory(true));
   elements.title.addEventListener("input", (event) => updateRoot("title", event.target.value));
@@ -1025,6 +1022,7 @@ function bindStaticEvents() {
     }
   });
   document.querySelector("#shortcut-help-close").addEventListener("click", () => document.querySelector("#shortcut-help").close());
+  wireDisclosures();
   window.addEventListener("keydown", handleShortcut);
 }
 
@@ -1040,8 +1038,7 @@ function openShortcutHelp() {
     dialog.close();
     return;
   }
-  if (typeof dialog.showModal === "function") dialog.showModal();
-  else dialog.setAttribute("open", "");
+  showDialog(dialog);
   document.querySelector("#shortcut-help-close")?.focus();
 }
 
@@ -1056,6 +1053,7 @@ function handleShortcut(event) {
   if (isTypingTarget(event.target) && event.key !== "Escape") return;
   if (event.key === "?" || (event.shiftKey && event.key === "/")) {
     event.preventDefault();
+    if (coachOpen) return;
     openShortcutHelp();
     return;
   }
@@ -1198,7 +1196,7 @@ function handleShortcut(event) {
 function focusBuyersList() {
   const buyerTab = document.querySelector("#buyer-tab");
   if (buyerTab) activateTab(buyerTab);
-  document.querySelector("#buyers-list")?.focus();
+  focusTarget("#buyers-list");
 }
 
 function focusWinnerSummary() {
@@ -1209,33 +1207,33 @@ function focusWinnerSummary() {
     summary.focus();
     return;
   }
-  document.querySelector("#inspector-summary")?.focus();
+  focusTarget("#inspector-summary");
 }
 
 function focusResidualCoverage() {
   const buyerTab = document.querySelector("#buyer-tab");
   if (buyerTab) activateTab(buyerTab);
-  document.querySelector("#residual-title")?.focus();
+  focusTarget("#residual-title");
 }
 
 function focusLeftoverHeadroom() {
   const buyerTab = document.querySelector("#buyer-tab");
   if (buyerTab) activateTab(buyerTab);
-  document.querySelector("#leftover-headroom")?.focus();
+  focusTarget("#leftover-headroom");
 }
 
 function focusGroupHeadroom() {
-  document.querySelector("#metric-savings")?.focus();
+  focusTarget("#metric-savings");
 }
 
 function focusRequestedUnits() {
-  document.querySelector("#metric-units")?.focus();
+  focusTarget("#metric-units");
 }
 
 function focusPrivateBuyerReport() {
   const buyerTab = document.querySelector("#buyer-tab");
   if (buyerTab) activateTab(buyerTab);
-  document.querySelector("#buyer-report")?.focus();
+  focusTarget("#buyer-report");
 }
 
 function focusCartReview() {
@@ -1258,7 +1256,7 @@ function printLeftoverOnePager() {
 function focusVariantOverlap() {
   const merchantTab = document.querySelector("#merchant-tab");
   if (merchantTab) activateTab(merchantTab);
-  document.querySelector("#variant-overlap-region")?.focus();
+  focusTarget("#variant-overlap-region");
 }
 
 function focusUncoveredLeftover() {
@@ -1271,10 +1269,10 @@ function focusUncoveredLeftover() {
   }
   const leftoverExists = document.querySelector("#leftover-buyer-rows tr") || document.querySelector("#uncovered-leftover.leftover-uncovered");
   if (leftoverExists) {
-    document.querySelector("#uncovered-leftover")?.focus();
+    focusTarget("#uncovered-leftover");
     return;
   }
-  document.querySelector("#residual-title")?.focus();
+  focusTarget("#residual-title");
 }
 
 function focusUncoveredLeftoverCoverageRow() {
@@ -1285,7 +1283,7 @@ function focusUncoveredLeftoverCoverageRow() {
     uncovered.focus();
     return;
   }
-  document.querySelector("#residual-title")?.focus();
+  focusTarget("#residual-title");
 }
 
 function focusTertiaryLeftoverFill() {
@@ -1298,10 +1296,10 @@ function focusTertiaryLeftoverFill() {
     tertiary = false;
   }
   if (tertiary) {
-    document.querySelector("#tertiary-fill")?.focus();
+    focusTarget("#tertiary-fill");
     return;
   }
-  document.querySelector("#residual-title")?.focus();
+  focusTarget("#residual-title");
 }
 
 function focusLeftoverFill() {
@@ -1318,52 +1316,138 @@ function focusLeftoverFill() {
     row.focus();
     return;
   }
-  document.querySelector("#residual-title")?.focus();
+  focusTarget("#residual-title");
 }
 
 function focusBuyerPaste() {
   const buyerTab = document.querySelector("#buyer-tab");
   if (buyerTab) activateTab(buyerTab);
-  document.querySelector("#paste-buyers")?.focus();
+  focusTarget("#paste-buyers");
 }
 
 function focusOffersList() {
   const merchantTab = document.querySelector("#merchant-tab");
   if (merchantTab) activateTab(merchantTab);
-  document.querySelector("#offers-list")?.focus();
+  focusTarget("#offers-list");
 }
 
 function focusOfferFulfillmentFilter() {
   const merchantTab = document.querySelector("#merchant-tab");
   if (merchantTab) activateTab(merchantTab);
-  document.querySelector("#offer-fulfillment-filter")?.focus();
+  focusTarget("#offer-fulfillment-filter");
 }
 
 function focusMerchantInspector() {
   const merchantTab = document.querySelector("#merchant-tab");
   const buyerTab = document.querySelector("#buyer-tab");
   if (merchantTab?.getAttribute("aria-selected") === "true") {
-    document.querySelector("#merchant-panel")?.focus();
+    focusTarget("#merchant-panel");
     return;
   }
   if (buyerTab) activateTab(buyerTab);
-  document.querySelector("#merchant-inspector-region")?.focus();
+  focusTarget("#merchant-inspector-region");
 }
 
-function maybeShowCoach() {
-  if (window.location.hash.startsWith("#scenario=")) return;
-  try {
-    if (localStorage.getItem(COACH_KEY) === "dismissed") return;
-  } catch {
-    return;
+// Menus and disclosures keep secondary controls one click away. Each filter
+// disclosure says how many of its controls are active, so a closed one never
+// hides a filter that is changing the list.
+function openAncestors(node) {
+  for (let parent = node?.parentElement; parent; parent = parent.parentElement) {
+    if (parent.tagName === "DETAILS" && !parent.open) parent.open = true;
   }
-  openCoach();
+}
+
+function focusNode(node) {
+  openAncestors(node);
+  node?.focus();
+}
+
+function focusTarget(selector) {
+  focusNode(document.querySelector(selector));
+}
+
+function closeMenus(except = null) {
+  let closed = null;
+  for (const menu of document.querySelectorAll("details.menu[open]")) {
+    if (menu === except) continue;
+    menu.open = false;
+    closed = menu;
+  }
+  return closed;
+}
+
+// A menu near the right edge of the window slides left until it fits.
+function keepMenuInside(menu) {
+  const body = menu.querySelector(".menu-body");
+  if (!body?.getBoundingClientRect) return;
+  body.style.translate = "";
+  const edge = document.documentElement.clientWidth - 8;
+  const { left, right } = body.getBoundingClientRect();
+  if (right > edge) body.style.translate = `${Math.max(edge - right, 8 - left)}px 0`;
+}
+
+function countActiveControls(details) {
+  const controls = [...details.querySelectorAll("input[type=checkbox], select")].filter((control) => !control.id.endsWith("-sort-mode"));
+  return controls.filter((control) => control.tagName === "SELECT" ? control.selectedIndex > 0 : control.checked).length;
+}
+
+function updateActiveCounts() {
+  for (const details of document.querySelectorAll("details[data-count-active]")) {
+    const summary = details.querySelector("summary");
+    summary.dataset.label ||= summary.textContent;
+    const count = countActiveControls(details);
+    const text = count ? `${summary.dataset.label} (${count} active)` : summary.dataset.label;
+    if (summary.textContent !== text) summary.textContent = text;
+  }
+}
+
+function wireDisclosures() {
+  document.addEventListener("click", (event) => {
+    const menu = event.target.closest?.("details.menu");
+    closeMenus(menu);
+    if (menu && event.target.closest(".menu-body button")) {
+      menu.open = false;
+      if (menu.contains(document.activeElement)) menu.querySelector("summary").focus();
+    }
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    const closed = closeMenus();
+    if (closed) closed.querySelector("summary").focus();
+  });
+  document.addEventListener("toggle", (event) => {
+    if (event.target.matches?.("details.menu[open]")) keepMenuInside(event.target);
+  }, true);
+  document.addEventListener("change", updateActiveCounts);
+  window.addEventListener("beforeprint", () => {
+    for (const details of document.querySelectorAll("details.disclosure:not([open])")) {
+      details.open = true;
+      details.dataset.openedForPrint = "true";
+    }
+  });
+  window.addEventListener("afterprint", () => {
+    for (const details of document.querySelectorAll("[data-opened-for-print]")) {
+      details.open = false;
+      delete details.dataset.openedForPrint;
+    }
+  });
+}
+
+// A closing dialog returns focus to the control that opened it. A command in a
+// menu is hidden once the menu closes, so move to the menu itself first.
+function showDialog(dialog) {
+  const menu = document.activeElement?.closest?.("details.menu");
+  if (menu) {
+    menu.open = false;
+    menu.querySelector("summary").focus();
+  }
+  if (typeof dialog.showModal === "function") dialog.showModal();
+  else dialog.setAttribute("open", "");
 }
 
 function openCoach() {
   const dialog = document.querySelector("#coach-dialog");
-  if (typeof dialog.showModal === "function") dialog.showModal();
-  else dialog.setAttribute("open", "");
+  showDialog(dialog);
   document.querySelector("#coach-dismiss")?.focus();
 }
 
@@ -1573,6 +1657,7 @@ function applyOfferFulfillmentFilter(activeEditor = null) {
   if (hidePositiveRemainingControl) hidePositiveRemainingControl.checked = hideOffersWithRemainingCapacity;
   const restorePositiveRemaining = document.querySelector("#restore-offers-with-remaining-capacity");
   if (restorePositiveRemaining) restorePositiveRemaining.disabled = !hideOffersWithRemainingCapacity;
+  updateActiveCounts();
   const note = document.querySelector("#offer-filter-note");
   if (!note) return { shown, error };
   const hiddenCount = scenario.offers.length - shown;
@@ -1612,6 +1697,7 @@ function applyBuyerVariantFilter() {
 }
 
 function applyBuyerDisplayFilters() {
+  updateActiveCounts();
   let visibleIds;
   try {
     visibleIds = new Set(buyerVariantFilter
@@ -1817,7 +1903,7 @@ function focusVisibleRow(body, filter, order = []) {
   const visible = [...body.querySelectorAll("tr[data-id]:not([hidden])")];
   const byId = new Map(visible.map(item => [item.dataset.id, item]));
   const target = byId.get(order.find(id => byId.has(id))) ?? visible[0];
-  (target?.querySelector("input") ?? document.querySelector(filter))?.focus();
+  focusNode(target?.querySelector("input") ?? document.querySelector(filter));
 }
 
 // Keep the existing inputs and filters when a committed edit changes the preview order.
@@ -1955,7 +2041,7 @@ function focusAfterTierRemoval(offerIndex, tierIndex) {
   // Removing a discount can make the entire offer disappear under a filter.
   const neighbor = cards.slice(offerIndex + 1).find(item => !item.hidden)
     ?? cards.slice(0, offerIndex).reverse().find(item => !item.hidden);
-  (neighbor?.querySelector("input, button:enabled") ?? document.querySelector("#offer-fulfillment-filter")).focus();
+  focusNode(neighbor?.querySelector("input, button:enabled") ?? document.querySelector("#offer-fulfillment-filter"));
 }
 
 function updateTierLabels(card, offer) {
@@ -2072,6 +2158,7 @@ function refresh() {
   } catch (error) {
     invalidDraft = true;
     document.querySelector("#save-state").textContent = "Invalid draft, not autosaved. Undo restores the last valid room.";
+    markScrollRegion(document.querySelector("#comparison-summary"));
     document.querySelector("#comparison-summary").textContent = "Correct invalid inputs to compare this room.";
     updateHistoryButtons();
     clearTimeout(saveTimer);
@@ -2130,10 +2217,21 @@ function refresh() {
   }
 }
 
+// A wide table scrolls sideways on its own, so the keyboard must reach it.
+function markScrollRegion(node, label = "") {
+  if (!label) {
+    for (const name of ["tabindex", "role", "aria-label"]) node.removeAttribute(name);
+    return;
+  }
+  node.tabIndex = 0;
+  node.setAttribute("role", "region");
+  node.setAttribute("aria-label", label);
+}
+
 function renderComparison() {
   const summary = document.querySelector("#comparison-summary");
   document.querySelector("#clear-baseline").disabled = !baseline;
-  if (!baseline) { summary.textContent = "Pin this room, then change constraints or load another snapshot to compare winners, participation, and cost. Baselines last until this page closes."; return; }
+  if (!baseline) { markScrollRegion(summary); summary.textContent = "Pin this room, then change constraints or load another snapshot to compare winners, participation, and cost. Baselines last until this page closes."; return; }
   const comparison = compareScenarios(baseline, scenario);
   const { baseline: before, current: after } = comparison;
   const rows = [
@@ -2159,6 +2257,7 @@ function renderComparison() {
   note.textContent = `${comparison.sameDemand ? "Buyer demand is unchanged." : "Buyer demand changed; cost differences are not like-for-like savings."} ${comparison.currencyWarning ?? "Totals may cover different allocated orders."}`;
   if (comparison.currencyWarning) note.className = "status-short";
   summary.replaceChildren(table, note);
+  markScrollRegion(summary, "Pinned room comparison");
 }
 
 function renderThreeRoomComparison(comparison) {
@@ -2202,13 +2301,15 @@ function renderThreeRoomComparison(comparison) {
   }
   table.append(body);
   host.replaceChildren(table);
+  markScrollRegion(host, "Three room comparison");
 }
 
 function addDuplicateAction(row, kind, entry) {
   row.querySelectorAll("input").forEach(input => input.setAttribute("aria-label", `${input.getAttribute("aria-label")} (${entry.id})`));
   const button = document.createElement("button");
   button.type = "button";
-  button.textContent = "Copy";
+  button.className = "row-action";
+  button.textContent = "Duplicate";
   button.disabled = scenario[kind].length >= 40;
   button.addEventListener("click", () => {
     try {
@@ -2229,6 +2330,7 @@ function addDuplicateAction(row, kind, entry) {
   }
   const tierSet = document.createElement("button");
   tierSet.type = "button";
+  tierSet.className = "row-action";
   tierSet.textContent = "As tier set";
   tierSet.disabled = scenario.offers.length >= 40;
   tierSet.addEventListener("click", () => {
@@ -2243,6 +2345,7 @@ function addDuplicateAction(row, kind, entry) {
   row.lastElementChild.append(tierSet);
   const pickup = document.createElement("button");
   pickup.type = "button";
+  pickup.className = "row-action";
   pickup.textContent = "As pickup";
   pickup.disabled = scenario.offers.length >= 40;
   pickup.addEventListener("click", () => {
@@ -2282,10 +2385,10 @@ function renderSummary(market) {
   elements.buyers.textContent = `${market.buyerCount} ${market.buyerCount === 1 ? "buyer" : "buyers"}`;
   elements.winner.textContent = winner ? `${winner.offer.merchant} / ${winner.offer.variant}` : "Not unlocked";
   elements.winnerNote.textContent = winner
-    ? `${winner.fulfilledUnits} units at ${formatter.format(winner.averageLandedUnitCost)} landed per unit. ${computeResidualCoverage(market.scenario).leftoverUnits} units leftover after the winner.`
+    ? `${plural(winner.fulfilledUnits, "unit")} at ${formatter.format(winner.averageLandedUnitCost)} landed per unit. ${plural(computeResidualCoverage(market.scenario).leftoverUnits, "unit")} leftover after the winner.`
     : "No bid reaches its minimum with compatible whole orders.";
   elements.fulfilled.textContent = winner ? percent(winner.fulfillmentRate) : "0%";
-  elements.delivered.textContent = winner ? `${winner.deliveredBuyers} buyers included` : "0 buyers included";
+  elements.delivered.textContent = winner ? `${plural(winner.deliveredBuyers, "buyer")} included` : "0 buyers included";
   elements.savings.textContent = formatter.format(winner?.savings ?? 0);
 }
 
@@ -2318,7 +2421,7 @@ function renderResults(market) {
     addCell(row, String(result.deliveredBuyers));
     addCell(row, result.effectiveUnitPrice === null ? "Not available" : formatter.format(result.effectiveUnitPrice));
     addCell(row, formatter.format(result.totalCost));
-    addCell(row, gap.unitsNeeded === null ? gap.reason : `${gap.unitsNeeded} units (${gap.supplierBuyerCount} excluded buyers, ${gap.supplierUnits} units they hold)`);
+    addCell(row, gap.unitsNeeded === null ? gap.reason : `${plural(gap.unitsNeeded, "unit")} (${plural(gap.supplierBuyerCount, "excluded buyer")}, ${plural(gap.supplierUnits, "unit")} they hold)`);
     return row;
   }));
   // A partial variant or tier can lock the offer. Filter results immediately,
@@ -2353,7 +2456,7 @@ function renderResidualCoverage(rawScenario) {
   appendDetail(list, "Winner units", coverage.primary.fulfilledUnits);
   appendDetail(list, "Winner included buyers", coverage.primary.deliveredBuyers);
   appendDetail(list, "Winner landed total", formatter.format(coverage.primary.totalCost));
-  appendDetail(list, "Leftover after winner", `${coverage.leftoverBuyerCount} buyers, ${coverage.leftoverUnits} units`);
+  appendDetail(list, "Leftover after winner", `${plural(coverage.leftoverBuyerCount, "buyer")}, ${plural(coverage.leftoverUnits, "unit")}`);
   if (coverage.secondary) {
     appendDetail(list, "Next-best leftover offer", `${coverage.secondary.merchant} / ${coverage.secondary.variant}`);
     appendDetail(list, "Leftover units that fit", coverage.secondary.fulfilledUnits);
@@ -2368,7 +2471,7 @@ function renderResidualCoverage(rawScenario) {
   } else {
     appendDetail(list, "Third leftover offer", "No third distinct offer on remaining whole orders");
   }
-  appendDetail(list, "Still unfilled", `${coverage.unfilledBuyerCount} buyers, ${coverage.unfilledUnits} units`);
+  appendDetail(list, "Still unfilled", `${plural(coverage.unfilledBuyerCount, "buyer")}, ${plural(coverage.unfilledUnits, "unit")}`);
   const leftoverNote = document.createElement("p");
   leftoverNote.className = "canvas-note";
   leftoverNote.textContent = leftover.note;
@@ -2506,7 +2609,7 @@ function renderInspector(market) {
     return;
   }
   elements.inspectorSummary.textContent = result.qualifies
-    ? `${result.deliveredBuyers} buyers and ${result.fulfilledUnits} units are included at ${money(market.scenario.currency).format(result.effectiveUnitPrice)} per item. ${result.activeTierIndex === 0 ? "Base price" : `Tier ${result.activeTierIndex}`} applies to every included unit. Fulfillment is ${result.offer.fulfillment === "pickup" ? "pickup, so shipping is not charged" : "shipping"}.`
+    ? `${plural(result.deliveredBuyers, "buyer")} and ${plural(result.fulfilledUnits, "unit")} are included at ${money(market.scenario.currency).format(result.effectiveUnitPrice)} per item. ${result.activeTierIndex === 0 ? "Base price" : `Tier ${result.activeTierIndex}`} applies to every included unit. Fulfillment is ${result.offer.fulfillment === "pickup" ? "pickup, so shipping is not charged" : "shipping"}.`
     : "No whole-buyer cohort reaches a valid price band. The table below shows each band's allocation shortfall.";
   const formatter = money(market.scenario.currency);
   elements.tierRows.replaceChildren(...result.tierProgress.map((tier) => {
@@ -2549,9 +2652,9 @@ function renderCapacityBar(rawScenario, offerId) {
   const svg = document.querySelector("#capacity-bar");
   if (!text || !svg) return;
   const bar = capacityBar(rawScenario, offerId);
-  const next = bar.nextTierThreshold === null ? "No cheaper tier threshold." : `Next cheaper tier starts at ${bar.nextTierThreshold} units.`;
+  const next = bar.nextTierThreshold === null ? "No cheaper tier threshold." : `Next cheaper tier starts at ${plural(bar.nextTierThreshold, "unit")}.`;
   text.textContent = bar.qualifies
-    ? `${bar.filledUnits} of ${bar.capacity} capacity units are filled. ${bar.leftoverUnits} units remain unused. Offer minimum is ${bar.minimumUnits}. ${next}`
+    ? `${bar.filledUnits} of ${bar.capacity} capacity units are filled. ${plural(bar.leftoverUnits, "unit")} remain unused. Offer minimum is ${bar.minimumUnits}. ${next}`
     : `No units are filled. Capacity is ${bar.capacity} and the offer minimum is ${bar.minimumUnits}. ${next}`;
   const width = 400;
   const height = 48;
@@ -2587,11 +2690,11 @@ function renderNextTierGap(rawScenario, offerId, buyers, formatter) {
   if (gap.nextMinimum === null) {
     appendDetail(list, "Next cheaper tier", "None");
   } else {
-    appendDetail(list, "Next cheaper tier", `${gap.nextMinimum} units at ${formatter.format(gap.nextPrice)}`);
+    appendDetail(list, "Next cheaper tier", `${plural(gap.nextMinimum, "unit")} at ${formatter.format(gap.nextPrice)}`);
     appendDetail(list, "Whole units still needed", gap.unitsNeeded === null ? "Not available" : gap.unitsNeeded);
     appendDetail(list, "Compatible units at next price", gap.compatibleUnitsAtNext);
     appendDetail(list, "Whole units that already fit next band", gap.allocatedUnitsAtNext);
-    appendDetail(list, "Excluded buyers who could add units", `${gap.supplierBuyerCount} buyers, ${gap.supplierUnits} units`);
+    appendDetail(list, "Excluded buyers who could add units", `${plural(gap.supplierBuyerCount, "buyer")}, ${plural(gap.supplierUnits, "unit")}`);
   }
   appendDetail(list, "Reachable with current buyers", gap.reachable ? "Yes" : "No");
   const reason = document.createElement("p");
@@ -2724,7 +2827,7 @@ function renderDeliveryHeatmap(rawScenario) {
   const svg = document.querySelector("#delivery-heatmap");
   if (!text || !svg) return;
   const map = deliveryHeatmap(rawScenario);
-  text.textContent = map.buckets.map((bucket) => `${bucket.label}: ${bucket.buyerCount} buyers, ${bucket.units} units`).join(". ") + ".";
+  text.textContent = map.buckets.map((bucket) => `${bucket.label}: ${plural(bucket.buyerCount, "buyer")}, ${plural(bucket.units, "unit")}`).join(". ") + ".";
   svg.replaceChildren();
   const ns = "http://www.w3.org/2000/svg";
   const maxUnits = Math.max(1, ...map.buckets.map((bucket) => bucket.units));
@@ -2748,7 +2851,7 @@ function renderVariantOverlap(rawScenario) {
   const body = document.querySelector("#variant-overlap-rows");
   if (!note || !head || !body) return;
   const matrix = variantOverlapMatrix(rawScenario);
-  note.textContent = matrix.variants.map((entry) => `${entry.variant}: ${entry.buyerCount} buyers, ${entry.units} units (${entry.offerCount} offers)`).join(". ") + ".";
+  note.textContent = matrix.variants.map((entry) => `${entry.variant}: ${plural(entry.buyerCount, "buyer")}, ${plural(entry.units, "unit")} (${plural(entry.offerCount, "offer")})`).join(". ") + ".";
   const headerRow = document.createElement("tr");
   const corner = document.createElement("th");
   corner.scope = "col";
@@ -2804,7 +2907,7 @@ function drawChart(market) {
   const bounds = canvas.getBoundingClientRect();
   if (bounds.width === 0) return;
   const ratio = Math.min(window.devicePixelRatio || 1, 2);
-  const height = Math.max(280, market.results.length * 64 + 40);
+  const height = Math.max(200, market.results.length * 64 + 12);
   canvas.style.height = `${height}px`;
   canvas.width = Math.floor(bounds.width * ratio);
   canvas.height = Math.floor(height * ratio);
@@ -2812,35 +2915,42 @@ function drawChart(market) {
   context.scale(ratio, ratio);
   const width = bounds.width;
   context.clearRect(0, 0, width, height);
-  context.font = "12px system-ui";
   context.textBaseline = "middle";
-  const left = Math.min(150, Math.max(95, width * 0.28));
-  const right = 42;
-  const top = 20;
+  const top = 4;
   const rowHeight = 64;
   const threshold = result => result.tierProgress.find(tier => tier.selected)?.minimumUnits ?? result.offer.minimumUnits;
   const max = Math.max(1, ...market.results.map((result) => Math.max(result.fulfilledUnits, threshold(result))));
+  const bar = (y, length, color) => {
+    context.fillStyle = color;
+    context.beginPath();
+    context.roundRect(0, y + 25, length, 20, 4);
+    context.fill();
+  };
 
   market.results.forEach((result, index) => {
     const y = top + index * rowHeight;
-    context.fillStyle = "#d8d0c3";
-    context.fillRect(left, y + 14, width - left - right, 20);
-    const candidateWidth = (result.fulfilledUnits / max) * (width - left - right);
-    context.fillStyle = result.qualifies ? "#f36f3d" : "#a9a090";
-    context.fillRect(left, y + 14, candidateWidth, 20);
-    const minimumX = left + (threshold(result) / max) * (width - left - right);
-    context.strokeStyle = "#211f55";
-    context.lineWidth = 2;
-    context.beginPath();
-    context.moveTo(minimumX, y + 9);
-    context.lineTo(minimumX, y + 39);
-    context.stroke();
-    context.fillStyle = "#17162b";
+    bar(y, width, "#ece6da");
+    if (result.fulfilledUnits > 0) bar(y, (result.fulfilledUnits / max) * width, result.qualifies ? "#f36f3d" : "#a9a090");
+    const minimumX = Math.min((threshold(result) / max) * width, width - 1);
+    context.fillStyle = "#211f55";
+    context.fillRect(minimumX - 1, y + 20, 2, 30);
+    context.font = "13px system-ui";
+    context.fillStyle = "#636174";
     context.textAlign = "right";
-    context.fillText(trimLabel(result.offer.merchant, 18), left - 10, y + 24);
+    const count = `${result.fulfilledUnits} fulfilled / ${threshold(result)} minimum`;
+    context.fillText(count, width, y + 10);
     context.textAlign = "left";
-    context.fillText(`${result.fulfilledUnits} fulfilled / ${threshold(result)} minimum`, left, y + 49);
+    context.font = "600 13px system-ui";
+    context.fillStyle = "#17162b";
+    const room = width - context.measureText(count).width - 24;
+    let name = `${result.offer.merchant} / ${result.offer.variant}`;
+    while (name.length > 4 && context.measureText(name).width > room) name = trimLabel(name, name.length - 1);
+    context.fillText(name, 0, y + 10);
   });
+}
+
+function plural(count, noun) {
+  return `${count} ${noun}${count === 1 ? "" : "s"}`;
 }
 
 function trimLabel(value, limit) {
@@ -3335,6 +3445,7 @@ function renderContingencyResults() {
   const buyerById = new Map(scenario.buyers.map((buyer) => [buyer.id, buyer]));
   resultRows.replaceChildren();
   orderRows.replaceChildren();
+  for (const id of ["#contingency-results", "#contingency-orders"]) document.querySelector(id).hidden = contingencyRuns.length === 0;
   if (!contingencyRuns.length) {
     status.textContent = "No contingency experiment has run on this room yet.";
     return;
@@ -3371,6 +3482,7 @@ function clearContingencyResults() {
     const body = document.querySelector(id);
     if (body) body.replaceChildren();
   }
+  for (const id of ["#contingency-results", "#contingency-orders"]) document.querySelector(id).hidden = true;
 }
 
 function clearCartReview() {

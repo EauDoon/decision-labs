@@ -149,3 +149,26 @@ test("print leftover one-pager includes tertiary fill evidence block", async () 
   assert.equal(leftover.includes("leftoverBuyerIds"), false);
   assert.match(app, /leftover-print-tertiary-evidence/u);
 });
+
+test("print one-pager hides every organizer table that lists private buyer labels", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const tables = html.match(/<div [^>]*class="table-shell[^"]*"[^>]*>\s*<table>[\s\S]*?<\/table>/gu);
+  const labelled = tables.filter((table) => /Private label|Included locally|Lost orders|<th scope="col">Buyers<\/th><th scope="col">Units<\/th><th scope="col">Unit price/u.test(table));
+  assert.ok(labelled.length >= 7, `found ${labelled.length}`);
+  for (const table of labelled) {
+    const caption = table.match(/<caption[^>]*>([^<]*)/u)?.[1];
+    const position = html.indexOf(table);
+    const hidden = /^<div [^>]*print-private/u.test(table) || html.slice(position - 700, position).includes('class="panel print-private"');
+    assert.ok(hidden, `${caption} must not print`);
+  }
+});
+
+test("menus, filters, and copy tools start closed, and the guide opens only on request", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const app = await readFile(new URL("../src/app.js", import.meta.url), "utf8");
+  assert.equal(/<details[^>]*\sopen/u.test(html), false);
+  assert.equal(app.match(/openCoach\(/gu).length, 2, "one definition and one click handler");
+  const visible = html.replace(/<details[\s\S]*?<\/details>/gu, "");
+  assert.ok((visible.match(/data-preset=/gu) ?? []).length <= 6, "a short list of examples stays visible");
+  assert.ok(html.indexOf('id="result-rows"') < html.indexOf('id="buyers-list"'), "the ranked answer comes before the inputs");
+});

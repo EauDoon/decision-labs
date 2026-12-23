@@ -333,7 +333,7 @@ test("Sunday breakfast FX open is available as a preset button and is not an FX 
   assert.ok(sundaySunrisePreset !== -1 && sundayBreakfastPreset > sundaySunrisePreset);
   assert.ok(sundayBrunchPreset > sundayBreakfastPreset);
   assert.ok(sundayLunchPreset > sundayBrunchPreset);
-  assert.match(html, /Sunday breakfast FX open \(synthetic\)/);
+  assert.match(html, />Sunday breakfast FX open<\/button>/);
   assert.match(html, /id="sundayBreakfastFxOpen"/);
   assert.match(html, /Keep Sunday FX open 07:00 to 09:00/);
   assert.match(html, /Keep Sunday FX open 09:00 to 11:00/);

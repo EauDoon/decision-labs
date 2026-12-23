@@ -49,7 +49,7 @@ test("Thin Saturday FX preset keeps the Normal Friday calendar with Saturday bur
 test("Thin Saturday FX is available as a preset button and is not a live queue", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /data-preset="thinSaturdayFx"/);
-  assert.match(html, /Thin Saturday FX \(synthetic\)/);
+  assert.match(html, />Thin Saturday FX<\/button>/);
   assert.match(html, /value="saturdayBurst"/);
   assert.doesNotMatch(html, /live queue/i);
 });

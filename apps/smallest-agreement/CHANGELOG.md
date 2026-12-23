@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.9.0 - 2026-12-23
+
+### Added
+
+- An approval meter shows the original and the recommended package against the threshold, and says when raising the threshold would show a change.
+
+### Changed
+
+- The recommendation, its approval and its cost come first. Commands sit in one compact bar with menus, analysis tools use the full page width, and filters and copy tools open when you ask for them. Every control and shortcut is still there. The page is about half as long on a desktop.
+- Clause options become cards on a phone, so support scores and buttons stay readable without sideways scrolling. Option buttons are shorter and still name their option to screen readers.
+- The workshop tour no longer covers the page on a first visit. Open it with Help, then Show workshop tour.
+- The README is a short guide with a current screenshot. The earlier long-form reference is kept word for word in RELEASE_NOTES.md.
+
+### Fixed
+
+- Tables that scroll sideways can be reached and scrolled with the keyboard, and each has a name for screen readers.
+- The support by group table and the file comparison inputs made the page scroll sideways at 320px.
+
 ## 1.8.0 - 2026-12-11
 
 - The analyst CLI imports edited support, group and option tables into proposals and saved workspaces. CSV round trips preserve group IDs and leading apostrophes in text.
