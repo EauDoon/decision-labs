@@ -26,7 +26,7 @@ SOFTWARE.
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="generator" content="Common Cart 1.11.20">
+  <meta name="generator" content="Common Cart 1.12.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Pool compatible purchase constraints and compare synthetic merchant offers without exposing individual buyer records.">
@@ -47,7 +47,10 @@ SOFTWARE.
   --red: #a5332c;
   --line: #d8d0c3;
   --line-strong: #a9a090;
-  --shadow: 0 12px 36px rgba(33, 31, 85, 0.08);
+  --soft: #f3eee4;
+  --radius: 10px;
+  --control-radius: 7px;
+  --shadow: 0 10px 30px rgba(33, 31, 85, 0.07);
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
@@ -109,10 +112,11 @@ kbd {
   background: #eee8dd;
   font: 700 0.8rem ui-monospace, monospace;
 }
-.capacity-bar { display: block; width: min(100%, 520px); height: 48px; margin: 0.4rem 0 1rem; }
+.capacity-bar { display: block; width: min(100%, 520px); height: auto; margin: 0.4rem 0 1rem; }
+.row-action { min-height: 32px; margin-left: 0.25rem; padding: 0.25rem 0.5rem; font-size: 0.82rem; }
 
 .masthead {
-  min-height: 76px;
+  min-height: 68px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -120,7 +124,7 @@ kbd {
   padding: 0.8rem clamp(1rem, 4vw, 4rem);
   color: white;
   background: var(--indigo);
-  border-bottom: 5px solid var(--orange);
+  border-bottom: 4px solid var(--orange);
 }
 
 .brand-lockup, .header-actions, .button-row, .panel-heading, .unit-input {
@@ -131,71 +135,115 @@ kbd {
 .brand-mark {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   border: 2px solid var(--orange);
+  border-radius: 9px;
   font-weight: 900;
   letter-spacing: -0.05em;
 }
 .brand-name, .eyebrow { margin: 0; }
 .brand-name { font-family: Georgia, serif; font-size: 1.28rem; }
-.eyebrow { color: #c7c5e7; font-size: 0.7rem; letter-spacing: 0.13em; text-transform: uppercase; }
+.eyebrow { color: #c7c5e7; font-size: 0.8rem; }
 .header-actions { gap: 0.45rem; flex-wrap: wrap; justify-content: flex-end; }
 
-button {
+button, .menu > summary {
+  min-height: 40px;
   border: 1px solid var(--line-strong);
-  border-radius: 3px;
-  padding: 0.62rem 0.85rem;
+  border-radius: var(--control-radius);
+  padding: 0.5rem 0.85rem;
   color: var(--ink);
   background: var(--surface);
-  font-weight: 700;
+  font-size: 0.9rem;
+  font-weight: 650;
+  line-height: 1.3;
 }
-button:hover { border-color: var(--orange); }
-button.quiet { color: white; background: transparent; border-color: #65629b; }
-button.quiet:hover { border-color: var(--orange); }
+button:hover:enabled, .menu > summary:hover { border-color: var(--indigo-2); background: #f1eefb; }
+button:active:enabled { transform: translateY(1px); }
+.header-actions button.quiet, .header-actions .menu > summary { color: white; background: transparent; border-color: #65629b; }
+.header-actions button.quiet:hover:enabled, .header-actions .menu > summary:hover, .header-actions .menu[open] > summary { background: #34317a; border-color: #a5a2dc; }
+.header-actions button.accent { color: var(--indigo); background: white; border-color: white; }
+
+.menu { position: relative; }
+.menu > summary { display: flex; align-items: center; gap: 0.5rem; list-style: none; cursor: pointer; }
+.menu > summary::-webkit-details-marker { display: none; }
+.menu > summary::after { content: ""; width: 0.42rem; height: 0.42rem; border-right: 1.5px solid; border-bottom: 1.5px solid; transform: translateY(-0.12rem) rotate(45deg); }
+.menu:has(.preset.active) > summary { color: white; background: var(--green); border-color: var(--green); }
+.menu-body {
+  position: absolute;
+  z-index: 15;
+  top: calc(100% + 6px);
+  left: 0;
+  display: grid;
+  gap: 2px;
+  width: max-content;
+  max-width: min(22rem, calc(100vw - 2rem));
+  padding: 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 16px 40px rgba(23, 22, 43, 0.2);
+}
+.header-actions .menu-body, .menu.end .menu-body { left: auto; right: 0; }
+.menu-body button { width: 100%; border-color: transparent; background: transparent; text-align: left; }
+.menu.wide .menu-body { grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(38rem, calc(100vw - 2rem)); max-width: none; max-height: min(26rem, 60vh); overflow-y: auto; }
+
+.disclosure { margin-top: 0.9rem; border: 1px solid var(--line); border-radius: var(--radius); background: #fffefa; }
+.disclosure > summary { padding: 0.7rem 1rem; border-radius: var(--radius); cursor: pointer; font-weight: 650; font-size: 0.92rem; }
+.disclosure > summary:hover { background: var(--soft); }
+.disclosure-body { padding: 0.25rem 1rem 1rem; }
+.disclosure + .table-shell { margin-top: 0.75rem; }
+.disclosure-row { display: grid; gap: 0.6rem; margin-top: 0.9rem; }
+.disclosure-row .disclosure { margin-top: 0; }
+.tool-row { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem; margin-top: 0.9rem; }
+.note-list { margin: 0.8rem 0 0; padding-left: 1.1rem; color: var(--muted); font-size: 0.82rem; }
+.compare-block { padding-top: 0.5rem; }
 button.primary { color: white; background: var(--indigo-2); border-color: var(--indigo-2); }
+button.primary:hover:enabled { background: var(--indigo); }
 button.danger { color: var(--red); border-color: var(--red); background: transparent; }
 
 main { width: min(1500px, 100%); margin: 0 auto; padding: 0 clamp(1rem, 4vw, 4rem) 4rem; }
 
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(280px, 0.75fr);
-  gap: clamp(2rem, 7vw, 7rem);
-  align-items: end;
-  padding: clamp(3rem, 8vw, 7rem) 0 clamp(2.4rem, 5vw, 4rem);
-  border-bottom: 1px solid var(--line-strong);
+  gap: 0.75rem;
+  padding: clamp(1.75rem, 3.5vw, 2.75rem) 0 0.5rem;
 }
-.kicker { margin: 0 0 0.75rem; color: var(--orange-ink); font-weight: 800; }
 h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; line-height: 1.05; }
-h1 { margin: 0; max-width: 850px; font-size: clamp(2.7rem, 6vw, 5.2rem); letter-spacing: -0.045em; }
-h2 { margin: 0.25rem 0 0.65rem; font-size: clamp(1.8rem, 3vw, 2.8rem); }
-h3 { margin: 0.2rem 0; font-size: 1.5rem; }
-.lede { margin: 0; padding-left: 1.25rem; border-left: 4px solid var(--orange); color: #464355; font-size: 1.08rem; }
+h1 { margin: 0; font-size: clamp(2rem, 3.6vw, 3.1rem); letter-spacing: -0.03em; text-wrap: balance; }
+h2 { margin: 0.25rem 0 0.65rem; font-size: clamp(1.5rem, 2.2vw, 1.95rem); letter-spacing: -0.015em; }
+h3, .result-grid h2 { margin: 0.2rem 0; font-size: 1.35rem; letter-spacing: -0.01em; }
+.lede { margin: 0; max-width: 78ch; color: #464355; font-size: 1.02rem; }
 
 .preset-bar {
   display: grid;
-  grid-template-columns: minmax(360px, 1fr) minmax(220px, 0.7fr) 120px;
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 260px) 90px;
   gap: 1.25rem;
-  align-items: end;
-  padding: 1.4rem 0;
+  align-items: start;
+  padding: 1rem 0 0.75rem;
 }
-.field-label, label { color: var(--muted); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.04em; }
-.button-row { gap: 0.45rem; margin-top: 0.45rem; flex-wrap: wrap; }
-.preset.active { color: white; background: var(--green); border-color: var(--green); }
+.field-label, label { color: var(--muted); font-size: 0.84rem; font-weight: 650; }
+.button-row { gap: 0.45rem; margin-top: 0.4rem; flex-wrap: wrap; }
+.preset.active, .preset.active:hover:enabled { color: white; background: var(--green); border-color: var(--green); }
 label { display: grid; gap: 0.4rem; }
-input {
+input, select {
   min-width: 0;
   width: 100%;
+  min-height: 40px;
   border: 1px solid var(--line-strong);
-  border-radius: 2px;
-  padding: 0.58rem 0.65rem;
+  border-radius: var(--control-radius);
+  padding: 0.5rem 0.65rem;
   color: var(--ink);
   background: #fffefa;
 }
+select { width: auto; }
+input[type="checkbox"] { width: 1.05rem; height: 1.05rem; min-height: 0; margin: 0; padding: 0; accent-color: var(--indigo-2); }
+input[type="file"] { padding: 0.35rem; font-size: 0.85rem; }
+input[type="file"]::file-selector-button { margin-right: 0.6rem; border: 1px solid var(--line-strong); border-radius: 5px; padding: 0.3rem 0.6rem; background: var(--soft); color: var(--ink); font-weight: 650; }
+.checkbox-field { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.6rem; }
 input:invalid { border-color: var(--red); }
-small { color: var(--muted); }
-.status-line { min-height: 1.5rem; color: var(--red); font-size: 0.88rem; font-weight: 700; }
+small { color: var(--muted); font-size: 0.8rem; }
+.status-line { color: var(--red); font-size: 0.88rem; font-weight: 700; }
 .status-line.success { color: var(--green); }
 
 .scoreboard {
@@ -203,27 +251,30 @@ small { color: var(--muted); }
   grid-template-columns: 1.55fr repeat(3, 1fr);
   color: white;
   background: var(--indigo);
+  border-radius: var(--radius);
+  overflow: hidden;
   box-shadow: var(--shadow);
 }
-.metric { min-height: 145px; padding: 1.25rem; border-left: 1px solid #4b487d; }
+.metric { padding: 1.2rem 1.25rem; border-left: 1px solid #4b487d; }
 .metric.feature { border-left: 0; background: var(--indigo-2); }
-.metric-label { display: block; margin-bottom: 0.55rem; color: #c8c6e4; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
-.metric strong { display: block; margin-bottom: 0.35rem; font-family: Georgia, serif; font-size: clamp(1.7rem, 3vw, 2.55rem); line-height: 1; }
+.metric-label { display: block; margin-bottom: 0.45rem; color: #d3d1ec; font-size: 0.84rem; font-weight: 650; }
+.metric strong { display: block; margin-bottom: 0.35rem; font-family: Georgia, serif; font-size: clamp(1.6rem, 2.5vw, 2.2rem); line-height: 1.05; }
 .metric small { color: #d7d5e8; }
 
-.workbench { margin-top: 2rem; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.workbench { margin-top: 1.25rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
 .tabs { display: flex; overflow-x: auto; border-bottom: 1px solid var(--line); }
-.tabs button { min-width: 170px; border: 0; border-right: 1px solid var(--line); border-radius: 0; padding: 1rem 1.2rem; background: transparent; }
+.tabs button { min-width: 150px; min-height: 48px; border: 0; border-right: 1px solid var(--line); border-radius: 0; padding: 0.8rem 1.2rem; background: transparent; white-space: nowrap; }
 .tabs button[aria-selected="true"] { color: var(--indigo); background: #f1ecff; box-shadow: inset 0 -4px var(--orange); }
-[role="tabpanel"] { padding: clamp(1.25rem, 3vw, 2.25rem); }
-.section-heading { display: flex; justify-content: space-between; align-items: end; gap: 2rem; margin-bottom: 1.3rem; }
+[role="tabpanel"] { padding: clamp(1rem, 2vw, 1.5rem); }
+.section-heading { display: flex; justify-content: space-between; align-items: end; gap: 2rem; margin: 2rem 0 0.75rem; }
+#merchant-panel > .section-heading:first-child { margin-top: 0; }
+.section-heading .button-row { flex-shrink: 0; }
 .section-heading p { max-width: 780px; margin: 0.25rem 0 0; color: var(--muted); }
-.section-number { margin: 0; color: var(--orange-ink); font-size: 0.73rem; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase; }
 
-.table-shell { width: 100%; overflow-x: auto; border: 1px solid var(--line); }
+.table-shell { width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); }
 pre.canvas-note { white-space: pre-wrap; overflow-wrap: anywhere; }
 table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
-th { padding: 0.65rem; color: #4f4c5e; background: #eee8dd; text-align: left; font-size: 0.69rem; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+th { padding: 0.6rem 0.65rem; color: #4f4c5e; background: var(--soft); text-align: left; vertical-align: bottom; font-size: 0.8rem; font-weight: 650; line-height: 1.25; }
 .th-note { margin-left: 0.35rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted); }
 td.empty-state { color: var(--muted); font-style: italic; }
 .empty-recovery {
@@ -234,36 +285,45 @@ td.empty-state { color: var(--muted); font-style: italic; }
 }
 .empty-recovery p { margin: 0 0 0.75rem; color: var(--muted); }
 td { padding: 0.48rem; border-top: 1px solid var(--line); vertical-align: middle; }
+#buyer-rows td input, #offer-rows td input { font-variant-numeric: tabular-nums; }
 td input { min-width: 86px; border-color: transparent; background: transparent; }
 td select {
   min-width: 86px;
   width: 100%;
   border: 1px solid transparent;
-  border-radius: 2px;
-  padding: 0.58rem 0.45rem;
+  border-radius: var(--control-radius);
+  padding: 0.5rem 0.45rem;
   color: var(--ink);
   background: transparent;
 }
 td select:hover, td select:focus { border-color: var(--line-strong); background: white; }
 td input:hover, td input:focus { border-color: var(--line-strong); background: white; }
-.unit-input { min-width: 112px; }
+#buyer-rows td[data-label="Variants"] input { min-width: 180px; }
+#offer-rows td[data-label="Merchant"] input, #offer-rows td[data-label="Variant"] input { min-width: 125px; }
+#offer-rows input[type="number"] { min-width: 62px; }
+#buyer-rows td[data-label="Quantity"] input { min-width: 64px; }
+.unit-input { min-width: 104px; }
 .unit-input input { min-width: 60px; }
-.unit-input span { margin-left: -0.2rem; color: var(--muted); font-size: 0.75rem; }
+.unit-input { gap: 0.35rem; }
+.unit-input span { color: var(--muted); font-size: 0.75rem; }
+#buyer-rows td:last-child, #offer-rows td:last-child { white-space: nowrap; }
 .icon-button { width: 34px; height: 34px; padding: 0; color: var(--red); background: transparent; border-color: transparent; font-size: 1.35rem; }
-.compact { border: 0; }
+.compact { margin-top: 0.75rem; }
 .compact td, .compact th { padding: 0.7rem 0.55rem; }
 .status-pass { color: var(--green); font-weight: 800; }
 .status-short { color: var(--red); font-weight: 800; }
 
-.result-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 1rem; margin-top: 1rem; }
-.panel { min-width: 0; padding: 1.2rem; border: 1px solid var(--line); background: #fffefa; }
+.result-grid { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 1rem; }
+.demand-grid { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); margin-top: 1rem; }
+.panel { min-width: 0; padding: 1.2rem; border: 1px solid var(--line); border-radius: var(--radius); background: #fffefa; }
 .panel-heading { justify-content: space-between; gap: 1rem; margin-bottom: 0.65rem; }
-.legend { color: var(--muted); font-size: 0.75rem; }
-.legend i { display: inline-block; width: 10px; height: 10px; margin-right: 0.3rem; background: var(--orange); }
-canvas { display: block; width: 100%; height: 280px; }
+.legend { color: var(--muted); font-size: 0.8rem; }
+.legend i { display: inline-block; width: 10px; height: 10px; margin-right: 0.3rem; border-radius: 2px; background: var(--orange); }
+.legend i.mark { width: 2px; height: 13px; margin-left: 0.6rem; vertical-align: -2px; background: var(--indigo); }
+canvas { display: block; width: 100%; height: 200px; }
 .chart-scroll { max-height: 430px; overflow-y: auto; }
 .chart-scroll:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-.canvas-note { margin: 0.4rem 0 0; color: var(--muted); font-size: 0.75rem; }
+.canvas-note { margin: 0.4rem 0 0; max-width: 95ch; color: var(--muted); font-size: 0.82rem; }
 .inspector-panel { margin-top: 1rem; }
 .inspector-panel:focus-visible, #merchant-panel:focus-visible {
   outline: 3px solid rgba(243, 111, 61, 0.55);
@@ -272,15 +332,18 @@ canvas { display: block; width: 100%; height: 280px; }
 .inspector-heading { display: flex; align-items: end; }
 .inspector-heading h3 { margin-bottom: 0.2rem; }
 .inspector-summary { margin: 0; color: var(--muted); }
-.inspector-picker { min-width: min(100%, 270px); color: var(--muted); font-size: 0.75rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
-.inspector-picker select { width: 100%; margin-top: 0.35rem; color: var(--text); letter-spacing: 0; text-transform: none; }
-.residual-panel { margin-top: 1rem; }
+.inspector-picker { min-width: min(100%, 270px); color: var(--muted); }
+.inspector-picker select { width: 100%; }
+.residual-panel, .multi-merchant-panel, .contingency-panel { margin-top: 1rem; }
 .residual-summary dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.75rem; margin: 0.75rem 0 0; }
-.residual-summary dt { color: var(--muted); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.residual-summary dt { color: var(--muted); font-size: 0.8rem; }
 .residual-summary dd { margin: 0.15rem 0 0; font-weight: 800; }
 .tier-section { margin: 1.5rem 0; }
 .tier-editors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 1rem; }
-.tier-editor { min-width: 0; border: 1px solid var(--line); padding: 1rem; }
+.tier-editor { min-width: 0; margin: 0; border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; }
+.contingency-builder { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; margin-top: 0.9rem; padding: 1rem; border-radius: var(--control-radius); background: var(--soft); }
+.contingency-builder .field { display: grid; gap: 0.35rem; min-width: 150px; }
+.contingency-builder .canvas-note { flex-basis: 100%; order: 1; margin: 0; }
 .tier-editor legend { font-weight: 800; padding: 0 0.4rem; }
 .tier-input-row { display: flex; align-items: end; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 0.8rem; }
 .tier-input-row label { flex: 1; min-width: 110px; }
@@ -288,24 +351,25 @@ caption { padding: 0.65rem; text-align: left; color: var(--muted); }
 button:disabled { cursor: not-allowed; opacity: 0.55; }
 
 .demand-groups { display: grid; gap: 0.75rem; }
-.demand-card { padding: 0.9rem; border-left: 5px solid var(--orange); background: #f3eee4; }
+.demand-card { padding: 0.9rem 1rem; border-radius: var(--control-radius); background: var(--soft); }
 .demand-card strong { font-family: Georgia, serif; font-size: 1.2rem; }
 .demand-card p { margin: 0.65rem 0 0.25rem; }
 .demand-card ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1.75rem; margin: 0; padding-left: 1.25rem; }
 .demand-card li { overflow-wrap: anywhere; }
 .demand-card dl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.65rem; margin: 0.75rem 0 0; }
-.demand-card dt { color: var(--muted); font-size: 0.68rem; text-transform: uppercase; }
+.demand-card dt { color: var(--muted); font-size: 0.8rem; }
 .demand-card dd { margin: 0.15rem 0 0; font-weight: 800; }
-.privacy-panel { background: var(--indigo); color: white; }
+.privacy-panel { align-self: start; background: var(--indigo); color: white; }
 .privacy-panel li { margin-bottom: 0.65rem; color: #dedcf0; }
 
 .method-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(1.5rem, 4vw, 4rem); }
 .method-grid article { min-width: 0; }
 .method-grid p, .method-grid li { color: #4f4c5e; }
 .method-grid li { margin-bottom: 0.55rem; }
-.local-note { padding: 1.25rem; color: white; background: var(--indigo); }
+.local-note { padding: 1.25rem; border-radius: var(--radius); color: white; background: var(--indigo); }
+.local-note button.danger { color: white; border-color: #ff9a8f; }
+.local-note button.danger:hover:enabled { background: var(--red); }
 .local-note p { color: #dcdaee; }
-.local-note .section-number { color: #ff9a70; }
 
 footer {
   display: flex;
@@ -313,7 +377,7 @@ footer {
   gap: 1rem;
   padding: 1.5rem clamp(1rem, 4vw, 4rem);
   color: var(--muted);
-  background: #ebe3d6;
+  background: #efe8dc;
   font-size: 0.82rem;
 }
 
@@ -331,8 +395,7 @@ footer {
 }
 
 @media (max-width: 960px) {
-  .hero, .result-grid, .method-grid { grid-template-columns: 1fr; }
-  .hero { gap: 1.5rem; }
+  .result-grid, .demand-grid, .method-grid { grid-template-columns: minmax(0, 1fr); }
   .preset-bar { grid-template-columns: 1fr 1fr; }
   .preset-bar > :first-child { grid-column: 1 / -1; }
   .scoreboard { grid-template-columns: 1fr 1fr; }
@@ -343,38 +406,63 @@ footer {
 
 @media (max-width: 680px) {
   .masthead, footer, .section-heading { align-items: stretch; flex-direction: column; }
-  .header-actions { justify-content: flex-start; }
+  .header-actions { position: relative; justify-content: flex-start; }
+  .header-actions .menu, .button-row .menu { position: static; }
+  .button-row { position: relative; }
+  .header-actions .menu-body, .menu.end .menu-body, .menu.wide .menu-body { left: 0; right: 0; width: auto; max-width: none; top: 100%; }
+  .menu.wide .menu-body { grid-template-columns: 1fr 1fr; }
+  .tabs button { min-width: 0; padding-inline: 0.8rem; }
+  .contingency-builder .field, .contingency-builder .field select { width: 100%; }
   main { padding-inline: 0.75rem; }
-  h1 { font-size: clamp(2.5rem, 15vw, 4.5rem); }
   .preset-bar { grid-template-columns: 1fr; }
   .preset-bar > :first-child { grid-column: auto; }
-  .scoreboard { grid-template-columns: 1fr; }
-  .metric { min-height: 115px; border-left: 0; border-top: 1px solid #4b487d; }
-  .metric.feature { border-top: 0; }
+  .scoreboard { grid-template-columns: 1fr 1fr 1fr; }
+  .metric { padding: 0.85rem 0.8rem; border-top: 1px solid #4b487d; }
+  .metric:nth-child(2) { border-left: 0; }
+  .metric:nth-child(3) { border-left: 1px solid #4b487d; }
+  .metric.feature { grid-column: 1 / -1; border-top: 0; }
+  .metric:not(.feature) strong { font-size: 1.3rem; }
+  .metric-label, .metric small { font-size: 0.78rem; }
   [role="tabpanel"] { padding: 1rem; }
   .demand-card dl { grid-template-columns: 1fr 1fr; }
+  /* Editor rows become cards: every field stays readable without a sideways scroll. */
+  #buyers-list table, #buyers-list tbody, #offers-list table, #offers-list tbody { display: block; }
+  #buyers-list thead, #offers-list thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+  #buyers-list tr:not([hidden]), #offers-list tr:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 0.75rem; padding: 0.9rem; border-top: 1px solid var(--line); }
+  #buyers-list tr:first-child, #offers-list tr:first-child { border-top: 0; }
+  #buyers-list td, #offers-list td { display: block; min-width: 0; padding: 0; border: 0; }
+  #buyers-list td[data-label]::before, #offers-list td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 0.2rem; color: var(--muted); font-size: 0.8rem; font-weight: 650; }
+  #buyers-list td input, #buyers-list td select, #offers-list td input, #offers-list td select { width: 100%; border-color: var(--line-strong); }
+  #buyers-list td[data-label="Variants"], #buyers-list td:last-child, #offers-list td:last-child { grid-column: 1 / -1; }
+  #buyers-list td:last-child, #offers-list td:last-child { text-align: right; }
+  .panel-heading:not(.inspector-heading) { align-items: start; flex-direction: column; gap: 0.3rem; }
+  #result-rows td, #inspector-rows td { min-width: 5.5rem; }
+  #result-rows td:last-child, #inspector-rows td:nth-child(4) { min-width: 12rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
- .snapshot-bar { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin-block: 1rem; padding: 1rem; border: 1px solid #b9b0a0; border-radius: 12px; }
- .snapshot-bar label { display: grid; gap: .35rem; min-width: 180px; max-width: 100%; }
- .snapshot-bar .checkbox-field { display: flex; gap: .45rem; align-items: center; min-width: auto; }
- .snapshot-bar .checkbox-field input { width: auto; }
- .snapshot-bar select { max-width: 100%; }
- .snapshot-bar p { flex-basis: 100%; margin: 0; font-size: .85rem; }
- .snapshot-bar textarea { width: min(100%, 48rem); min-height: 7rem; padding: 0.55rem 0.65rem; border: 1px solid #b9b0a0; border-radius: 8px; resize: vertical; }
- .compare-pre { flex-basis: 100%; margin: 0.35rem 0 0; padding: 0.75rem 0.85rem; overflow: auto; white-space: pre-wrap; border: 1px solid #b9b0a0; border-radius: 8px; background: #fffdf8; font: 0.82rem/1.45 ui-monospace, monospace; }
+.table-shell:not(:has(table)):not(:empty) { padding: 0.8rem 1rem; }
+#room-tools { margin: 0 1.5rem 1.5rem; }
+.snapshot-bar { display: flex; flex-wrap: wrap; gap: 0.6rem 0.9rem; align-items: end; margin-top: 0.75rem; }
+.snapshot-bar + .snapshot-bar { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.snapshot-bar label { display: grid; gap: .35rem; min-width: 180px; max-width: 100%; }
+.snapshot-bar .checkbox-field { flex: 1 1 19rem; display: flex; min-width: auto; margin: 0; }
+.snapshot-bar select { max-width: 100%; }
+.snapshot-bar p { flex-basis: 100%; margin: 0; max-width: 110ch; color: var(--muted); font-size: 0.82rem; }
+.snapshot-bar textarea { width: min(100%, 48rem); min-height: 7rem; padding: 0.55rem 0.65rem; border: 1px solid var(--line-strong); border-radius: 8px; resize: vertical; }
+.compare-pre { flex-basis: 100%; margin: 0.35rem 0 0; padding: 0.75rem 0.85rem; overflow: auto; white-space: pre-wrap; border: 1px solid var(--line-strong); border-radius: 8px; background: #fffdf8; font: 0.82rem/1.45 ui-monospace, monospace; }
 
 @media print {
-  .skip-link, .header-actions, .preset-bar .button-row, #coach-dialog, #shortcut-help,
+  .menu, .disclosure > summary, .skip-link, .header-actions, .preset-bar .button-row, #coach-dialog, #shortcut-help,
   #show-coach, .print-chrome, .print-private, #status, #save-state,
   .inspector-heading, #method-panel {
     display: none !important;
   }
-  .print-keep, .scoreboard, .residual-panel, #page-title, .brand-name, #delivery-heatmap {
+  .disclosure, .disclosure-body { border: 0; margin: 0; padding: 0; }
+  .print-keep:not([hidden]), .scoreboard, .residual-panel, #page-title, .brand-name, #delivery-heatmap {
     display: block !important;
   }
   body { background: white; color: black; }
@@ -431,20 +519,20 @@ footer {
   }
 }
 
-.cart-review { margin-block: 1.2rem; }
-.cart-review summary { cursor: pointer; font-weight: 700; padding-block: .5rem; }
+.cart-review { margin-top: 1rem; }
+.cart-review summary { cursor: pointer; font-weight: 650; }
 .cart-review-controls { display: flex; flex-wrap: wrap; gap: .7rem; margin-block: .7rem; }
 .cart-review-controls select { min-width: 0; max-width: 100%; flex: 1 1 16rem; }
 .cart-review-controls button { min-height: 44px; }
 .cart-review-table { overflow: auto; max-height: 28rem; }
 .cart-review-table table { min-width: 36rem; }
-.cart-review-table caption { text-align: left; padding-block: .7rem; }</style>
+.cart-review-table caption { text-align: left; padding-block: .7rem; }
+.save-state { margin: 0 0 0.5rem; }</style>
 </head>
 <body>
   <a class="skip-link" href="#workspace">Skip to workspace</a>
   <dialog id="coach-dialog" aria-labelledby="coach-title">
     <form method="dialog" class="coach-card">
-      <p class="section-number">First run</p>
       <h2 id="coach-title">How this pooled-purchase room works</h2>
       <ol class="coach-steps">
         <li>
@@ -460,13 +548,12 @@ footer {
           Open the offer inspector for price, delivery, variant, budget, and capacity reasons. The merchant table still shows aggregates only.
         </li>
       </ol>
-      <p class="canvas-note">This is a local planning aid, not a checkout. You can reopen this guide from the header.</p>
+      <p class="canvas-note">This is a local planning aid, not a checkout. You can reopen this guide from the Help menu.</p>
       <button id="coach-dismiss" class="primary" value="dismiss" type="submit">Got it</button>
     </form>
   </dialog>
   <dialog id="shortcut-help" aria-labelledby="shortcut-help-title">
     <div class="coach-card">
-      <p class="section-number">Keyboard</p>
       <h2 id="shortcut-help-title">Shortcuts</h2>
                         <ul class="shortcut-list">
           <li><kbd>?</kbd> Open this help</li>
@@ -496,7 +583,7 @@ footer {
           <li><kbd>x</kbd> Focus Export private buyer report (organizer private)</li>
           <li><kbd>y</kbd> Copy leftover fill evidence (organizer private)</li>
           <li><kbd>z</kbd> Focus leftover fill, or leftover heading if none</li>
-          <li><kbd>Esc</kbd> Close help or the first-run guide</li>
+          <li><kbd>Esc</kbd> Close help, a menu, or the guide</li>
                         </ul>
       <p class="canvas-note">Shortcuts are ignored while you type in a field, list, or dialog.</p>
       <button id="shortcut-help-close" class="primary" type="button">Close</button>
@@ -510,24 +597,35 @@ footer {
         <p class="brand-name">Common Cart</p>
       </div>
     </div>
+    
     <nav class="header-actions" aria-label="Scenario actions">
-      <button class="quiet" id="show-coach" type="button">How this room works</button>
       <button class="quiet" id="undo-button" type="button" disabled>Undo</button>
       <button class="quiet" id="redo-button" type="button" disabled>Redo</button>
       <button class="quiet" id="import-button" type="button">Import</button>
       <input id="import-file" type="file" accept="application/json" hidden>
-      <button class="quiet" id="export-button" type="button">Export</button>
-      <button class="quiet" id="screenshot-mode" type="button" aria-pressed="false">Screenshot mode</button>
-      <button class="quiet" id="export-redacted" type="button">Export redacted JSON</button>
-      <button class="quiet" id="share-button" type="button">Copy share link</button>
-      <button class="quiet" id="share-redacted-button" type="button">Copy redacted share link</button>
+      <button class="accent" id="export-button" type="button">Export</button>
+      <details class="menu">
+        <summary>Share</summary>
+        <div class="menu-body">
+          <button id="share-button" type="button">Copy share link</button>
+          <button id="share-redacted-button" type="button">Copy redacted share link</button>
+          <button id="export-redacted" type="button">Export redacted JSON</button>
+          <button id="screenshot-mode" type="button" aria-pressed="false">Screenshot mode</button>
+        </div>
+      </details>
+      <details class="menu">
+        <summary>Help</summary>
+        <div class="menu-body">
+          <button id="show-coach" type="button">How this room works</button>
+          <button id="show-shortcuts" type="button">Keyboard shortcuts</button>
+        </div>
+      </details>
     </nav>
   </header>
 
   <main id="workspace">
     <section class="hero print-keep" aria-labelledby="page-title">
       <div>
-        <p class="kicker">Demand is more useful when buyers can combine it.</p>
         <h1 id="page-title">Find the offer a group can actually unlock.</h1>
       </div>
       <p class="lede">Common Cart matches private buyer constraints to synthetic merchant offers. It reveals only cohort totals, so you can test pooled purchasing without accounts, payments, or individual targeting.</p>
@@ -542,61 +640,66 @@ footer {
           <button class="preset" data-preset="pantry" type="button">Pantry staples</button>
           <button class="preset" data-preset="officePantry" type="button">Office pantry</button>
           <button class="preset" data-preset="hardware" type="button">Hardware tools</button>
-          <button class="preset" data-preset="garden" type="button">Garden seed</button>
-          <button class="preset" data-preset="schoolFete" type="button">School fete</button>
-          <button class="preset" data-preset="officeFruit" type="button">Office fruit</button>
-          <button class="preset" data-preset="libraryPaper" type="button">Library paper</button>
-          <button class="preset" data-preset="sportsKit" type="button">Sports kit</button>
-          <button class="preset" data-preset="surfFirstAid" type="button">Surf first-aid</button>
-          <button class="preset" data-preset="theatreWardrobe" type="button">Theatre wardrobe</button>
-          <button class="preset" data-preset="choirFolders" type="button">Choir folders</button>
-          <button class="preset" data-preset="scoutCamp" type="button">Scout camp</button>
-          <button class="preset" data-preset="schoolExcursionLunch" type="button">School excursion</button>
-          <button class="preset" data-preset="netballCanteen" type="button">Netball canteen</button>
-          <button class="preset" data-preset="swimmingCarnivalLunch" type="button">Swimming carnival</button>
-          <button class="preset" data-preset="athleticsCarnivalLunch" type="button">Athletics carnival</button>
-          <button class="preset" data-preset="cricketCarnivalLunch" type="button">Cricket carnival</button>
-          <button class="preset" data-preset="tennisCarnivalLunch" type="button">Tennis carnival</button>
-          <button class="preset" data-preset="basketballCarnivalLunch" type="button">Basketball carnival</button>
-          <button class="preset" data-preset="volleyballCarnivalLunch" type="button">Volleyball carnival</button>
-          <button class="preset" data-preset="soccerCarnivalLunch" type="button">Soccer carnival</button>
-          <button class="preset" data-preset="rugbyCarnivalLunch" type="button">Rugby carnival</button>
-          <button class="preset" data-preset="hockeyCarnivalLunch" type="button">Hockey carnival</button>
-          <button class="preset" data-preset="baseballCarnivalLunch" type="button">Baseball carnival</button>
-          <button class="preset" data-preset="softballCarnivalLunch" type="button">Softball carnival</button>
-          <button class="preset" data-preset="waterPoloCarnivalLunch" type="button">Water polo carnival</button>
-          <button class="preset" data-preset="rowingCarnivalLunch" type="button">Rowing carnival</button>
-          <button class="preset" data-preset="sailingCarnivalLunch" type="button">Sailing carnival</button>
-          <button class="preset" data-preset="canoeingCarnivalLunch" type="button">Canoeing carnival</button>
-          <button class="preset" data-preset="kayakingCarnivalLunch" type="button">Kayaking carnival</button>
-          <button class="preset" data-preset="dragonBoatCarnivalLunch" type="button">Dragon boat carnival</button>
-          <button class="preset" data-preset="surfCarnivalLunch" type="button">Surf carnival</button>
-          <button class="preset" data-preset="triathlonCarnivalLunch" type="button">Triathlon carnival</button>
-          <button class="preset" data-preset="cyclingCarnivalLunch" type="button">Cycling carnival</button>
-          <button class="preset" data-preset="mountainBikeCarnivalLunch" type="button">Mountain bike carnival</button>
-          <button class="preset" data-preset="bmxCarnivalLunch" type="button">BMX carnival</button>
-          <button class="preset" data-preset="cycloCrossCarnivalLunch" type="button">Cyclo-cross carnival</button>
-          <button class="preset" data-preset="trackCyclingCarnivalLunch" type="button">Track cycling carnival</button>
-          <button class="preset" data-preset="gravelCyclingCarnivalLunch" type="button">Gravel cycling carnival</button>
-          <button class="preset" data-preset="roadCyclingCarnivalLunch" type="button">Road cycling carnival</button>
-          <button class="preset" data-preset="criteriumCyclingCarnivalLunch" type="button">Criterium cycling carnival</button>
-          <button class="preset" data-preset="timeTrialCyclingCarnivalLunch" type="button">Time-trial cycling carnival</button>
-          <button class="preset" data-preset="hillClimbCyclingCarnivalLunch" type="button">Hill-climb cycling carnival</button>
-          <button class="preset" data-preset="keirinCyclingCarnivalLunch" type="button">Keirin cycling carnival</button>
-          <button class="preset" data-preset="madisonCyclingCarnivalLunch" type="button">Madison cycling carnival</button>
-          <button class="preset" data-preset="omniumCyclingCarnivalLunch" type="button">Omnium cycling carnival</button>
-          <button class="preset" data-preset="pointsRaceCyclingCarnivalLunch" type="button">Points-race cycling carnival</button>
-          <button class="preset" data-preset="scratchCyclingCarnivalLunch" type="button">Scratch cycling carnival</button>
-          <button class="preset" data-preset="individualPursuitCyclingCarnivalLunch" type="button">Individual-pursuit cycling carnival</button>
-          <button class="preset" data-preset="teamPursuitCyclingCarnivalLunch" type="button">Team-pursuit cycling carnival</button>
-          <button class="preset" data-preset="teamSprintCyclingCarnivalLunch" type="button">Team-sprint cycling carnival</button>
-          <button class="preset" data-preset="firstAidCyclingCarnivalLunch" type="button">First-aid cycling carnival</button>
-          <button class="preset" data-preset="feedZoneCyclingCarnivalLunch" type="button">Feed-zone cycling carnival</button>
-          <button class="preset" data-preset="leadOutCyclingCarnivalLunch" type="button">Lead-out cycling carnival</button>
-          <button class="preset" data-preset="soigneurCyclingCarnivalLunch" type="button">Soigneur cycling carnival</button>
-          <button class="preset" data-preset="domestiqueCyclingCarnivalLunch" type="button">Domestique cycling carnival</button>
-          <button class="preset" data-preset="bottleHandCyclingCarnivalLunch" type="button">Bottle-hand cycling carnival</button>
-          <button class="preset" data-preset="tiers" type="button">Price ladder</button>
+          <details class="menu wide">
+            <summary>More examples (55)</summary>
+            <div class="menu-body">
+              <button class="preset" data-preset="garden" type="button">Garden seed</button>
+              <button class="preset" data-preset="schoolFete" type="button">School fete</button>
+              <button class="preset" data-preset="officeFruit" type="button">Office fruit</button>
+              <button class="preset" data-preset="libraryPaper" type="button">Library paper</button>
+              <button class="preset" data-preset="sportsKit" type="button">Sports kit</button>
+              <button class="preset" data-preset="surfFirstAid" type="button">Surf first-aid</button>
+              <button class="preset" data-preset="theatreWardrobe" type="button">Theatre wardrobe</button>
+              <button class="preset" data-preset="choirFolders" type="button">Choir folders</button>
+              <button class="preset" data-preset="scoutCamp" type="button">Scout camp</button>
+              <button class="preset" data-preset="schoolExcursionLunch" type="button">School excursion</button>
+              <button class="preset" data-preset="netballCanteen" type="button">Netball canteen</button>
+              <button class="preset" data-preset="swimmingCarnivalLunch" type="button">Swimming carnival</button>
+              <button class="preset" data-preset="athleticsCarnivalLunch" type="button">Athletics carnival</button>
+              <button class="preset" data-preset="cricketCarnivalLunch" type="button">Cricket carnival</button>
+              <button class="preset" data-preset="tennisCarnivalLunch" type="button">Tennis carnival</button>
+              <button class="preset" data-preset="basketballCarnivalLunch" type="button">Basketball carnival</button>
+              <button class="preset" data-preset="volleyballCarnivalLunch" type="button">Volleyball carnival</button>
+              <button class="preset" data-preset="soccerCarnivalLunch" type="button">Soccer carnival</button>
+              <button class="preset" data-preset="rugbyCarnivalLunch" type="button">Rugby carnival</button>
+              <button class="preset" data-preset="hockeyCarnivalLunch" type="button">Hockey carnival</button>
+              <button class="preset" data-preset="baseballCarnivalLunch" type="button">Baseball carnival</button>
+              <button class="preset" data-preset="softballCarnivalLunch" type="button">Softball carnival</button>
+              <button class="preset" data-preset="waterPoloCarnivalLunch" type="button">Water polo carnival</button>
+              <button class="preset" data-preset="rowingCarnivalLunch" type="button">Rowing carnival</button>
+              <button class="preset" data-preset="sailingCarnivalLunch" type="button">Sailing carnival</button>
+              <button class="preset" data-preset="canoeingCarnivalLunch" type="button">Canoeing carnival</button>
+              <button class="preset" data-preset="kayakingCarnivalLunch" type="button">Kayaking carnival</button>
+              <button class="preset" data-preset="dragonBoatCarnivalLunch" type="button">Dragon boat carnival</button>
+              <button class="preset" data-preset="surfCarnivalLunch" type="button">Surf carnival</button>
+              <button class="preset" data-preset="triathlonCarnivalLunch" type="button">Triathlon carnival</button>
+              <button class="preset" data-preset="cyclingCarnivalLunch" type="button">Cycling carnival</button>
+              <button class="preset" data-preset="mountainBikeCarnivalLunch" type="button">Mountain bike carnival</button>
+              <button class="preset" data-preset="bmxCarnivalLunch" type="button">BMX carnival</button>
+              <button class="preset" data-preset="cycloCrossCarnivalLunch" type="button">Cyclo-cross carnival</button>
+              <button class="preset" data-preset="trackCyclingCarnivalLunch" type="button">Track cycling carnival</button>
+              <button class="preset" data-preset="gravelCyclingCarnivalLunch" type="button">Gravel cycling carnival</button>
+              <button class="preset" data-preset="roadCyclingCarnivalLunch" type="button">Road cycling carnival</button>
+              <button class="preset" data-preset="criteriumCyclingCarnivalLunch" type="button">Criterium cycling carnival</button>
+              <button class="preset" data-preset="timeTrialCyclingCarnivalLunch" type="button">Time-trial cycling carnival</button>
+              <button class="preset" data-preset="hillClimbCyclingCarnivalLunch" type="button">Hill-climb cycling carnival</button>
+              <button class="preset" data-preset="keirinCyclingCarnivalLunch" type="button">Keirin cycling carnival</button>
+              <button class="preset" data-preset="madisonCyclingCarnivalLunch" type="button">Madison cycling carnival</button>
+              <button class="preset" data-preset="omniumCyclingCarnivalLunch" type="button">Omnium cycling carnival</button>
+              <button class="preset" data-preset="pointsRaceCyclingCarnivalLunch" type="button">Points-race cycling carnival</button>
+              <button class="preset" data-preset="scratchCyclingCarnivalLunch" type="button">Scratch cycling carnival</button>
+              <button class="preset" data-preset="individualPursuitCyclingCarnivalLunch" type="button">Individual-pursuit cycling carnival</button>
+              <button class="preset" data-preset="teamPursuitCyclingCarnivalLunch" type="button">Team-pursuit cycling carnival</button>
+              <button class="preset" data-preset="teamSprintCyclingCarnivalLunch" type="button">Team-sprint cycling carnival</button>
+              <button class="preset" data-preset="firstAidCyclingCarnivalLunch" type="button">First-aid cycling carnival</button>
+              <button class="preset" data-preset="feedZoneCyclingCarnivalLunch" type="button">Feed-zone cycling carnival</button>
+              <button class="preset" data-preset="leadOutCyclingCarnivalLunch" type="button">Lead-out cycling carnival</button>
+              <button class="preset" data-preset="soigneurCyclingCarnivalLunch" type="button">Soigneur cycling carnival</button>
+              <button class="preset" data-preset="domestiqueCyclingCarnivalLunch" type="button">Domestique cycling carnival</button>
+              <button class="preset" data-preset="bottleHandCyclingCarnivalLunch" type="button">Bottle-hand cycling carnival</button>
+              <button class="preset" data-preset="tiers" type="button">Price ladder</button>
+            </div>
+          </details>
         </div>
       </div>
       <label class="title-field">Room name
@@ -615,15 +718,7 @@ footer {
       </label>
     </div>
     <p id="entry-cap-warning" class="status-short print-chrome" hidden></p>
-    <p id="save-state" class="canvas-note" role="status" aria-live="polite"></p>
-    <section class="snapshot-bar print-chrome" aria-label="Saved room workspace">
-      <label>Saved rooms <select id="saved-rooms" aria-describedby="snapshot-help"></select></label>
-      <button id="save-room" type="button">Save named snapshot</button>
-      <button id="duplicate-room" type="button">Duplicate room as snapshot</button>
-      <button id="load-room" type="button">Load snapshot</button>
-      <button id="delete-room" type="button">Delete snapshot</button>
-      <p id="snapshot-help">Up to 12 local snapshots, named by the room title. Export JSON for a portable backup. Browser data can be cleared.</p>
-    </section>
+    <p id="save-state" class="canvas-note save-state" role="status" aria-live="polite"></p>
 
     <section class="scoreboard print-keep" id="winner-summary" tabindex="-1" aria-label="Market summary">
       <article class="metric feature">
@@ -656,41 +751,58 @@ footer {
       </div>
 
       <div id="buyer-panel" role="tabpanel" aria-labelledby="buyer-tab">
-        <details class="panel print-chrome cart-review" id="cart-review">
-          <summary>Review buyer coverage and offer resilience</summary>
-          <p>Choose one question, then review the current room. This organizer-only view can contain private buyer labels. It does not change offers or make purchases.</p>
-          <label for="cart-review-tool">Review question</label>
-          <div class="cart-review-controls"><select id="cart-review-tool"></select><button id="cart-review-run" type="button">Run review</button></div>
-          <div class="cart-review-controls"><button id="cart-review-export" type="button" disabled>Export private review</button><button id="cart-review-import" type="button">Inspect review packet</button><input id="cart-review-file" type="file" accept="application/json,.json" hidden></div>
-          <p id="cart-review-origin"></p>
-          <div id="cart-review-output" aria-live="polite"></div>
-        </details>
-        <section class="panel print-chrome" aria-labelledby="comparison-heading">
-          <h2 id="comparison-heading">Compare a decision</h2>
-          <button id="pin-baseline" type="button">Pin current as baseline</button>
-          <button id="clear-baseline" type="button" disabled>Clear baseline</button>
-          <button id="compare-three" type="button">Compare current with two snapshots</button>
-          <label>First snapshot <select id="compare-room-a"></select></label>
-          <label>Second snapshot <select id="compare-room-b"></select></label>
-          <div id="three-room-summary" class="table-shell"></div>
-          <div id="comparison-summary" class="table-shell"></div>
-        </section>
+        <div class="result-grid">
+          <article class="panel chart-panel print-chrome">
+            <div class="panel-heading">
+              <div>
+                <h2>Units each offer unlocks</h2>
+              </div>
+              <span class="legend"><i></i> Qualified units <i class="mark"></i> Units needed to unlock</span>
+            </div>
+            <div class="chart-scroll" tabindex="0" role="region" aria-label="Scrollable offer chart, equivalent values follow in the ranked table">
+              <canvas id="offer-chart" height="280" aria-hidden="true"></canvas>
+            </div>
+                <p class="canvas-note">The chart and table report the same fulfilled-unit result.</p>
+          </article>
+          <article class="panel print-private">
+            <div class="panel-heading">
+              <div>
+                <h2>What the room can choose</h2>
+              </div>
+            </div>
+            <div class="table-shell compact">
+              <table>
+                <caption class="sr-only">Ranked offer outcomes</caption>
+                <thead><tr><th scope="col">Offer</th><th scope="col">Status</th><th scope="col">Units</th><th scope="col">Item price</th><th scope="col">Landed / unit</th><th scope="col">Base-price discount</th><th scope="col">Headroom</th><th scope="col">Included locally</th></tr></thead>
+                <tbody id="result-rows"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+
         <div class="section-heading print-chrome">
           <div>
-            <p class="section-number">01 / buyers</p>
             <h2>Describe acceptable purchases</h2>
             <p>Labels stay inside this browser. Merchant-facing views use grouped ranges only. Empty or invalid fields are named in the status line until they are corrected.</p>
           </div>
           <div class="button-row print-chrome">
             <button id="add-buyer" class="primary" type="button">Add buyer</button>
+            <button id="restore-removed-buyer" type="button" disabled>Restore last removed buyer</button>
+            <details class="menu end">
+              <summary>Import and export</summary>
+              <div class="menu-body">
             <button id="import-buyers" type="button">Import buyer CSV</button>
             <button id="export-buyers-csv" type="button">Export organizer buyer CSV</button>
-            <button id="restore-removed-buyer" type="button" disabled>Restore last removed buyer</button>
             <button id="buyer-csv-template" type="button">Download CSV template</button>
+              </div>
+            </details>
             <input id="import-buyers-file" type="file" accept=".csv,text/csv,text/plain" hidden>
           </div>
         </div>
-        <div class="snapshot-bar print-chrome" aria-label="Buyer list order">
+        <details class="disclosure print-chrome" data-count-active>
+          <summary>Sort and filter the list</summary>
+          <div class="disclosure-body">
+        <div class="snapshot-bar" aria-label="Buyer list order">
           <label>Sort buyers
             <select id="buyer-sort-mode">
               <option value="label">Label A-Z</option>
@@ -701,7 +813,7 @@ footer {
           <button id="apply-buyer-sort" type="button">Apply sort</button>
           <p>Preview changes the list on screen only. Apply rewrites saved order and is undoable. Buyer IDs stay the same.</p>
         </div>
-        <div class="snapshot-bar print-chrome" aria-label="Buyer accepted variant filter">
+        <div class="snapshot-bar" aria-label="Buyer accepted variant filter">
           <label>Accepted variant
             <select id="buyer-variant-filter">
               <option value="">All buyers</option>
@@ -785,6 +897,8 @@ footer {
           </label>
           <p id="buyer-variant-filter-note">The filter hides rows on screen. Saved buyers and matching stay unchanged. Merchant views still show counts only. The last hide-excluded, hide-fully-filled, hide-buyers-with-leftover, hide-unserved-buyers, hide-leftover-only-buyers, hide-winner-allocated-buyers, hide-buyers-filled-by-leftover-fill, edge-leftover-fill, edge-tertiary-fill, edge-unserved, edge-leftover-only, edge-winner-allocated, and edge-uncovered-leftover choices are kept in this browser's workspace file. Older workspace files without them still show every buyer; files with the retired first/last checkbox pairs map onto the matching edge select.</p>
         </div>
+          </div>
+        </details>
         <div class="table-shell print-private" id="buyers-list" tabindex="-1" role="region" aria-label="Buyer constraints list">
           <table>
             <caption class="sr-only">Editable buyer constraints</caption>
@@ -807,18 +921,26 @@ footer {
           <p>This room has no buyers. There is no demand to match, so every offer stays locked. Add a buyer, import a CSV, or restore the neighbourhood example. Restore is undoable.</p>
           <button id="restore-neighbourhood" type="button">Restore neighbourhood example</button>
         </div>
-        <p id="variants-help" class="canvas-note print-chrome">Accepted variants are a comma-separated list. Type <code>Large\, blue, Green</code> for two names, “Large, blue” and “Green”. Use <code>\\</code> for a literal backslash. At least one name is required. Buyer CSV columns: label, category, quantity, max unit price, latest delivery days, variants, and optional max order total and id. Keep the id column when editing an exported roster. If its header says variants json, keep each cell as a JSON array so names containing commas stay together.</p>
-        <div class="snapshot-bar print-chrome" aria-label="Paste buyers from a spreadsheet">
+
+        <div class="disclosure-row print-chrome">
+        <details class="disclosure print-chrome">
+          <summary>Paste buyers from a spreadsheet</summary>
+          <div class="disclosure-body">
+        <div class="snapshot-bar" aria-label="Paste buyers from a spreadsheet">
           <label>Paste buyer CSV or TSV
             <textarea id="paste-buyers" rows="6" spellcheck="false" aria-describedby="paste-buyers-help" placeholder="label, category, quantity, max unit price, latest delivery days, variants"></textarea>
           </label>
           <button id="paste-buyers-apply" type="button">Replace buyers from paste</button>
           <p id="paste-buyers-help">Same columns and validation as buyer CSV import. A tab in the first non-blank line is read as TSV. Valid paste replaces buyers, keeps offers, and is undoable.</p>
         </div>
-        <article class="panel print-chrome" aria-labelledby="buyer-variant-counts-title">
+          </div>
+        </details>
+        <details class="disclosure print-chrome">
+          <summary>Buyers grouped by accepted variant</summary>
+          <div class="disclosure-body">
+        <article class="compare-block" aria-labelledby="buyer-variant-counts-title">
           <div class="panel-heading">
             <div>
-              <p class="section-number">Accepted variants</p>
               <h3 id="buyer-variant-counts-title">Buyers grouped by variant</h3>
             </div>
           </div>
@@ -831,42 +953,19 @@ footer {
             </table>
           </div>
         </article>
-
-        <div class="result-grid">
-          <article class="panel chart-panel print-chrome">
-            <div class="panel-heading">
-              <div>
-                <p class="section-number">Offer comparison</p>
-                <h3>Units a cohort can unlock</h3>
-              </div>
-              <span class="legend"><i></i> Qualified units</span>
-            </div>
-            <div class="chart-scroll" tabindex="0" role="region" aria-label="Scrollable offer chart, equivalent values follow in the ranked table">
-              <canvas id="offer-chart" height="280" aria-hidden="true"></canvas>
-            </div>
-                <p class="canvas-note">The chart and table report the same fulfilled-unit result.</p>
-          </article>
-          <article class="panel print-private">
-            <div class="panel-heading">
-              <div>
-                <p class="section-number">Ranked result</p>
-                <h3>What the room can choose</h3>
-              </div>
-            </div>
-            <div class="table-shell compact">
-              <table>
-                <caption class="sr-only">Ranked offer outcomes</caption>
-                <thead><tr><th scope="col">Offer</th><th scope="col">Status</th><th scope="col">Units</th><th scope="col">Item price</th><th scope="col">Landed / unit</th><th scope="col">Base-price discount</th><th scope="col">Headroom</th><th scope="col">Included locally</th></tr></thead>
-                <tbody id="result-rows"></tbody>
-              </table>
-            </div>
-          </article>
+          </div>
+        </details>
+        <details class="disclosure print-chrome">
+          <summary>How to type variants and CSV columns</summary>
+          <div class="disclosure-body">
+        <p id="variants-help" class="canvas-note">Accepted variants are a comma-separated list. Type <code>Large\, blue, Green</code> for two names, “Large, blue” and “Green”. Use <code>\\</code> for a literal backslash. At least one name is required. Buyer CSV columns: label, category, quantity, max unit price, latest delivery days, variants, and optional max order total and id. Keep the id column when editing an exported roster. If its header says variants json, keep each cell as a JSON array so names containing commas stay together.</p>
+          </div>
+        </details>
         </div>
 
         <article class="panel inspector-panel" id="merchant-inspector-region" tabindex="-1" aria-labelledby="inspector-title">
           <div class="panel-heading inspector-heading">
             <div>
-              <p class="section-number">Offer inspector</p>
               <h3 id="inspector-title">Why each order is included or excluded</h3>
               <p id="inspector-summary" class="inspector-summary" tabindex="-1"></p>
             </div>
@@ -874,8 +973,6 @@ footer {
               <select id="offer-inspector"></select>
             </label>
           </div>
-          <button id="copy-winner-inspector" class="print-chrome" type="button">Copy winner inspector summary (organizer private)</button>
-          <p class="canvas-note print-chrome">Organizer-private Markdown of the winning offer label, leftover buyers and units, and residual coverage. Buyer identities stay out. This is not a merchant export.</p>
           <div class="table-shell compact print-private">
             <table>
               <caption class="sr-only">Buyer outcomes for the inspected offer</caption>
@@ -891,157 +988,15 @@ footer {
               <tbody id="exclusion-groups"></tbody>
             </table>
           </div>
-          <button id="copy-exclusion-counts" class="print-chrome" type="button">Copy exclusion counts</button>
-          <p class="canvas-note print-chrome">Merchant-safe reason counts only. Labels, IDs, budgets, and allocations stay out.</p>
           <p class="canvas-note print-chrome">This buyer-level explanation stays in the buyer room. The merchant table continues to show aggregate ranges only.</p>
-          <article class="panel residual-panel print-keep" aria-labelledby="residual-title">
-            <div class="panel-heading">
-              <div>
-                <p class="section-number">Unfilled after winner</p>
-                <h3 id="residual-title" tabindex="-1">Residual coverage on leftover demand</h3>
-              </div>
-            </div>
-            <p id="residual-note" class="canvas-note"></p>
-            <div id="residual-summary" class="residual-summary"></div>
-            <p id="leftover-headroom" class="canvas-note leftover-headroom" tabindex="-1">Unspent item headroom after winner: none yet</p>
-            <button id="copy-leftover-headroom" class="print-chrome" type="button">Copy leftover unspent item headroom (organizer private)</button>
-            <p class="canvas-note print-chrome">Organizer-private one-line Markdown of leftover unspent item headroom. Currency and counts only. Not a rebate. This is not a merchant export.</p>
-            <p id="leftover-print-winner" class="canvas-note leftover-print-winner print-leftover-keep">Winner merchant: None unlocked</p>
-            <pre id="leftover-print-fill-evidence" class="canvas-note leftover-print-fill-evidence print-leftover-keep" tabindex="-1">Leftover fill evidence: none</pre>
-            <pre id="leftover-print-tertiary-evidence" class="canvas-note leftover-print-tertiary-evidence print-leftover-keep">Tertiary fill evidence: none</pre>
-            <pre id="leftover-print-uncovered-evidence" class="canvas-note leftover-print-uncovered-evidence print-leftover-keep">Uncovered leftover evidence: none</pre>
-            <p id="leftover-print-requested" class="canvas-note leftover-print-requested print-leftover-keep">Requested units: 0</p>
-            <button id="copy-requested-units" class="print-chrome" type="button">Copy requested units (organizer private)</button>
-            <p class="canvas-note print-chrome">Organizer-private one-line Markdown of requested units. Count only. This is not a merchant export.</p>
-            <button id="copy-winning-offer-evidence" class="print-chrome" type="button">Copy winning offer evidence</button>
-            <p class="canvas-note print-chrome">Copies the winning merchant label, fulfillment mode, and remaining capacity. Honest empty when none unlocked. Buyer identities stay out.</p>
-            <div id="leftover-print-overlap" class="table-shell compact print-leftover-keep">
-              <table>
-                <caption>Merchant-safe variant overlap counts. Buyer counts only. Labels, IDs, budgets, and allocations are omitted.</caption>
-                <thead><tr><th scope="col">Variant</th><th scope="col">Offers</th><th scope="col">Buyers</th><th scope="col">Units</th></tr></thead>
-                <tbody id="leftover-print-overlap-rows"></tbody>
-              </table>
-            </div>
-            <div id="leftover-coverage" class="table-shell compact print-leftover-keep">
-              <table>
-                <caption>Organizer leftover coverage. Buyer counts and units after the winner, including leftover fill and tertiary fill. Merchant labels only. This table is organizer-private.</caption>
-                <thead><tr><th scope="col">Stage</th><th scope="col">Merchant</th><th scope="col">Buyers</th><th scope="col">Units</th></tr></thead>
-                <tbody id="leftover-coverage-rows"></tbody>
-              </table>
-            </div>
-            <label class="checkbox-field print-chrome">
-              <input id="hide-covered-leftover-rows" type="checkbox">
-              Hide leftover rows that are fully covered
-            </label>
-            <p id="hide-covered-leftover-note" class="canvas-note print-chrome">Display only. Saved leftover matching stays unchanged. Merchant views still show counts only. The last hide-covered leftover choice is kept in this browser's workspace file. Older workspace files without it still show every leftover row.</p>
-            <label class="checkbox-field print-chrome">
-              <input id="hide-tertiary-leftover-row" type="checkbox">
-              Hide the tertiary leftover coverage row
-            </label>
-            <p id="hide-tertiary-leftover-note" class="canvas-note print-chrome">Display only. Saved leftover matching stays unchanged. Merchant views still show counts only. The last hide-tertiary leftover choice is kept in this browser's workspace file. Older workspace files without it still show every leftover row.</p>
-            <label class="checkbox-field print-chrome">
-              <input id="hide-leftover-fill-row" type="checkbox">
-              Hide the leftover fill coverage row
-            </label>
-            <p id="hide-leftover-fill-note" class="canvas-note print-chrome">Display only. Saved leftover matching stays unchanged. Merchant views still show counts only. The last hide leftover fill choice is kept in this browser's workspace file. Older workspace files without it still show every leftover row.</p>
-            <div id="leftover-buyer-list" class="table-shell compact print-private">
-              <table>
-                <caption>Organizer leftover buyers after the winner. Private labels. This list is organizer-private and is not a merchant export.</caption>
-                <thead><tr><th scope="col">Private label</th><th scope="col">Units</th><th scope="col">Coverage</th></tr></thead>
-                <tbody id="leftover-buyer-rows"></tbody>
-              </table>
-            </div>
-            <button id="copy-leftover-coverage" class="print-chrome" type="button">Copy leftover coverage (organizer private)</button>
-            <button id="copy-leftover-fill-evidence" class="print-chrome" type="button">Copy leftover fill evidence (organizer private)</button>
-            <button id="copy-tertiary-fill-evidence" class="print-chrome" type="button">Copy tertiary fill evidence (organizer private)</button>
-            <button id="copy-uncovered-leftover-evidence" class="print-chrome" type="button">Copy uncovered leftover evidence (organizer private)</button>
-            <button id="copy-leftover-only-evidence" class="print-chrome" type="button">Copy leftover-only evidence (organizer private)</button>
-            <p class="canvas-note print-chrome">Organizer-private Markdown of leftover buyer counts and units. Clipboard copies when allowed; otherwise a textarea is shown. This is not a merchant export.</p>
-            <p class="canvas-note print-chrome">Leftover fill evidence combines the fill summary with units, merchant, offer, capacity, fulfillment, delivery, pickup, minimum, and maximum. Organizer-private. This is not a merchant export.</p>
-            <p class="canvas-note print-chrome">Tertiary fill evidence combines remaining and offer capacity. Organizer-private. This is not a merchant export.</p>
-            <p class="canvas-note print-chrome">Uncovered leftover evidence combines the counts document with units, remaining, count, and leftover-fill capacity facts. Organizer-private. This is not a merchant export.</p>
-            <p class="canvas-note print-chrome">Leftover-only evidence combines count, units, quantities, headroom, capacity, and unit price. Organizer-private. This is not a merchant export.</p>
-          </article>
-          <article class="panel multi-merchant-panel print-keep" aria-labelledby="multi-merchant-title">
-            <div class="panel-heading">
-              <div>
-                <p class="section-number">Planned together</p>
-                <h3 id="multi-merchant-title" tabindex="-1">Multi-merchant plan</h3>
-              </div>
-            </div>
-            <p id="multi-merchant-note" class="canvas-note"></p>
-            <p id="multi-merchant-status" class="canvas-note" role="status"></p>
-            <div id="multi-merchant-compare" class="table-shell compact print-keep">
-              <table>
-                <caption>Single-offer winner against the bounded multi-merchant plan on identical demand.</caption>
-                <thead><tr><th scope="col">Approach</th><th scope="col">Fulfilled units</th><th scope="col">Landed total</th><th scope="col">Merchants used</th></tr></thead>
-                <tbody id="multi-merchant-compare-rows"></tbody>
-              </table>
-            </div>
-            <div id="multi-merchant-assignments" class="table-shell compact print-private">
-              <table>
-                <caption>Organizer order assignments. Private labels. This table is organizer-private and is not a merchant export.</caption>
-                <thead><tr><th scope="col">Merchant</th><th scope="col">Offer</th><th scope="col">Buyers</th><th scope="col">Units</th><th scope="col">Unit price</th><th scope="col">Shipping</th><th scope="col">Order total</th></tr></thead>
-                <tbody id="multi-merchant-assignment-rows"></tbody>
-              </table>
-            </div>
-            <div id="multi-merchant-unserved" class="table-shell compact print-keep">
-              <table>
-                <caption>Unmet demand with the reason each order stays uncovered.</caption>
-                <thead><tr><th scope="col">Private label</th><th scope="col">Units</th><th scope="col">Why uncovered</th></tr></thead>
-                <tbody id="multi-merchant-unserved-rows"></tbody>
-              </table>
-            </div>
-            <button id="export-multi-merchant-plan" class="print-chrome" type="button">Export multi-merchant plan (JSON, organizer private)</button>
-            <button id="export-multi-merchant-csv" class="print-chrome" type="button">Export multi-merchant plan (CSV, organizer private)</button>
-            <button id="export-merchant-plan-summary" class="print-chrome" type="button">Export merchant plan summary (aggregates only)</button>
-            <p class="canvas-note print-chrome">Organizer exports carry buyer labels and individual allocations. The merchant summary carries per-merchant aggregates only: no buyer records. This is a planning projection, not an order.</p>
-          </article>
-          <article class="panel contingency-panel print-keep" aria-labelledby="contingency-title">
-            <div class="panel-heading">
-              <div>
-                <p class="section-number">If a supplier changes</p>
-                <h3 id="contingency-title" tabindex="-1">Supplier contingency</h3>
-              </div>
-            </div>
-            <p class="canvas-note">One declared supplier change replanned against identical buyer demand. Lost orders were covered before and are not after. This is a planning experiment, not a forecast of supplier behavior.</p>
-            <div class="contingency-builder print-chrome">
-              <label for="contingency-type">Change</label>
-              <select id="contingency-type">
-                <option value="withdraw">Withdraw offer</option>
-                <option value="capacity">Reduce capacity</option>
-                <option value="price">Raise prices</option>
-                <option value="delay">Delay delivery</option>
-              </select>
-              <label for="contingency-offer">Offer</label>
-              <select id="contingency-offer"></select>
-              <label for="contingency-value">New value</label>
-              <input id="contingency-value" type="number" min="0" step="any" value="">
-              <p id="contingency-value-hint" class="canvas-note">Capacity units, price multiplier above zero, or delivery days. Withdrawal ignores this field.</p>
-              <button id="run-contingency" type="button">Run experiment</button>
-              <button id="run-standard-contingencies" type="button">Withdraw each planned merchant</button>
-            </div>
-            <p id="contingency-status" class="canvas-note" role="status"></p>
-            <div id="contingency-results" class="table-shell compact print-keep">
-              <table>
-                <caption>Contingency experiments against identical demand.</caption>
-                <thead><tr><th scope="col">Experiment</th><th scope="col">Baseline units</th><th scope="col">Contingency units</th><th scope="col">Lost units</th><th scope="col">Newly feasible</th><th scope="col">Cost delta</th></tr></thead>
-                <tbody id="contingency-result-rows"></tbody>
-              </table>
-            </div>
-            <div id="contingency-orders" class="table-shell compact print-private">
-              <table>
-                <caption>Organizer order movements. Private labels. This table is organizer-private and is not a merchant export.</caption>
-                <thead><tr><th scope="col">Experiment</th><th scope="col">Lost orders</th><th scope="col">Newly feasible orders</th></tr></thead>
-                <tbody id="contingency-order-rows"></tbody>
-              </table>
-            </div>
-            <button id="export-contingency-plan" class="print-chrome" type="button">Export contingency experiments (JSON, organizer private)</button>
-            <button id="export-merchant-contingency-summary" class="print-chrome" type="button">Export merchant contingency summary (aggregates only)</button>
-            <p class="canvas-note print-chrome">Organizer exports carry buyer labels for lost and newly feasible orders. The merchant summary carries aggregate deltas only: no buyer records. These are planning experiments, not orders.</p>
-          </article>
-          <button id="buyer-report" class="print-chrome" type="button">Export private buyer report (CSV)</button>
-          <button id="organizer-briefing" class="print-chrome" type="button">Export organizer briefing</button>
+          <div class="tool-row print-chrome">
+            <button id="buyer-report" type="button">Export private buyer report (CSV)</button>
+            <button id="organizer-briefing" type="button">Export organizer briefing</button>
+            <button id="copy-winner-inspector" type="button">Copy winner inspector summary (organizer private)</button>
+            <button id="copy-exclusion-counts" type="button">Copy exclusion counts</button>
+          </div>
+          <p class="canvas-note print-chrome">Organizer-private Markdown of the winning offer label, leftover buyers and units, and residual coverage. Buyer identities stay out. This is not a merchant export.</p>
+          <p class="canvas-note print-chrome">Merchant-safe reason counts only. Labels, IDs, budgets, and allocations stay out.</p>
           <p class="canvas-note print-chrome">This export is organizer-private. It includes the inspected offer, buyer labels, exclusions, and individual costs. Keep this report private. Formula-like text is escaped for spreadsheet safety.</p>
           <p class="canvas-note print-chrome">The item ceiling excludes shipping. Set an optional maximum order total to require the whole order, including shipping, to fit a budget. Blank means no total budget. A budget applies independently at every price tier.</p>
           <div class="print-chrome">
@@ -1061,41 +1016,236 @@ footer {
           </div>
           </div>
         </article>
+          <article class="panel residual-panel print-keep" aria-labelledby="residual-title">
+            <div class="panel-heading">
+              <div>
+                <h3 id="residual-title" tabindex="-1">Residual coverage on leftover demand</h3>
+              </div>
+            </div>
+            <p id="residual-note" class="canvas-note"></p>
+            <div id="residual-summary" class="residual-summary"></div>
+            <p id="leftover-headroom" class="canvas-note leftover-headroom" tabindex="-1">Unspent item headroom after winner: none yet</p>
+            <div id="leftover-print-overlap" class="table-shell compact print-leftover-keep">
+              <table>
+                <caption>Merchant-safe variant overlap counts. Buyer counts only. Labels, IDs, budgets, and allocations are omitted.</caption>
+                <thead><tr><th scope="col">Variant</th><th scope="col">Offers</th><th scope="col">Buyers</th><th scope="col">Units</th></tr></thead>
+                <tbody id="leftover-print-overlap-rows"></tbody>
+              </table>
+            </div>
+            <div id="leftover-coverage" class="table-shell compact print-leftover-keep">
+              <table>
+                <caption>Organizer leftover coverage. Buyer counts and units after the winner, including leftover fill and tertiary fill. Merchant labels only. This table is organizer-private.</caption>
+                <thead><tr><th scope="col">Stage</th><th scope="col">Merchant</th><th scope="col">Buyers</th><th scope="col">Units</th></tr></thead>
+                <tbody id="leftover-coverage-rows"></tbody>
+              </table>
+            </div>
+            <div id="leftover-buyer-list" class="table-shell compact print-private">
+              <table>
+                <caption>Organizer leftover buyers after the winner. Private labels. This list is organizer-private and is not a merchant export.</caption>
+                <thead><tr><th scope="col">Private label</th><th scope="col">Units</th><th scope="col">Coverage</th></tr></thead>
+                <tbody id="leftover-buyer-rows"></tbody>
+              </table>
+            </div>
+            <details class="disclosure print-chrome" data-count-active>
+          <summary>Choose which leftover rows to show</summary>
+          <div class="disclosure-body">
+            <label class="checkbox-field">
+              <input id="hide-covered-leftover-rows" type="checkbox">
+              Hide leftover rows that are fully covered
+            </label>
+            <p id="hide-covered-leftover-note" class="canvas-note">Display only. Saved leftover matching stays unchanged. Merchant views still show counts only. The last hide-covered leftover choice is kept in this browser's workspace file. Older workspace files without it still show every leftover row.</p>
+            <label class="checkbox-field">
+              <input id="hide-tertiary-leftover-row" type="checkbox">
+              Hide the tertiary leftover coverage row
+            </label>
+            <p id="hide-tertiary-leftover-note" class="canvas-note">Display only. Saved leftover matching stays unchanged. Merchant views still show counts only. The last hide-tertiary leftover choice is kept in this browser's workspace file. Older workspace files without it still show every leftover row.</p>
+            <label class="checkbox-field">
+              <input id="hide-leftover-fill-row" type="checkbox">
+              Hide the leftover fill coverage row
+            </label>
+            <p id="hide-leftover-fill-note" class="canvas-note">Display only. Saved leftover matching stays unchanged. Merchant views still show counts only. The last hide leftover fill choice is kept in this browser's workspace file. Older workspace files without it still show every leftover row.</p>
+          </div>
+        </details>
+            <details class="disclosure print-evidence">
+          <summary>Read the evidence that prints on the one-pager</summary>
+          <div class="disclosure-body">
+            <p id="leftover-print-winner" class="canvas-note leftover-print-winner print-leftover-keep">Winner merchant: None unlocked</p>
+            <pre id="leftover-print-fill-evidence" class="canvas-note leftover-print-fill-evidence print-leftover-keep" tabindex="-1">Leftover fill evidence: none</pre>
+            <pre id="leftover-print-tertiary-evidence" class="canvas-note leftover-print-tertiary-evidence print-leftover-keep">Tertiary fill evidence: none</pre>
+            <pre id="leftover-print-uncovered-evidence" class="canvas-note leftover-print-uncovered-evidence print-leftover-keep">Uncovered leftover evidence: none</pre>
+            <p id="leftover-print-requested" class="canvas-note leftover-print-requested print-leftover-keep">Requested units: 0</p>
+          </div>
+        </details>
+            <details class="disclosure print-chrome">
+          <summary>Copy leftover evidence</summary>
+          <div class="disclosure-body">
+            <div class="tool-row">
+              <button id="copy-leftover-coverage" type="button">Copy leftover coverage (organizer private)</button>
+              <button id="copy-leftover-fill-evidence" type="button">Copy leftover fill evidence (organizer private)</button>
+              <button id="copy-tertiary-fill-evidence" type="button">Copy tertiary fill evidence (organizer private)</button>
+              <button id="copy-uncovered-leftover-evidence" type="button">Copy uncovered leftover evidence (organizer private)</button>
+              <button id="copy-leftover-only-evidence" type="button">Copy leftover-only evidence (organizer private)</button>
+              <button id="copy-leftover-headroom" type="button">Copy leftover unspent item headroom (organizer private)</button>
+              <button id="copy-requested-units" type="button">Copy requested units (organizer private)</button>
+              <button id="copy-winning-offer-evidence" type="button">Copy winning offer evidence</button>
+            </div>
+            <ul class="note-list">
+              <li>Organizer-private Markdown of leftover buyer counts and units. Clipboard copies when allowed; otherwise a textarea is shown. This is not a merchant export.</li>
+              <li>Leftover fill evidence combines the fill summary with units, merchant, offer, capacity, fulfillment, delivery, pickup, minimum, and maximum. Organizer-private. This is not a merchant export.</li>
+              <li>Tertiary fill evidence combines remaining and offer capacity. Organizer-private. This is not a merchant export.</li>
+              <li>Uncovered leftover evidence combines the counts document with units, remaining, count, and leftover-fill capacity facts. Organizer-private. This is not a merchant export.</li>
+              <li>Leftover-only evidence combines count, units, quantities, headroom, capacity, and unit price. Organizer-private. This is not a merchant export.</li>
+              <li>Organizer-private one-line Markdown of leftover unspent item headroom. Currency and counts only. Not a rebate. This is not a merchant export.</li>
+              <li>Organizer-private one-line Markdown of requested units. Count only. This is not a merchant export.</li>
+              <li>Copies the winning merchant label, fulfillment mode, and remaining capacity. Honest empty when none unlocked. Buyer identities stay out.</li>
+            </ul>
+          </div>
+        </details>
+          </article>
+          <article class="panel multi-merchant-panel print-keep" aria-labelledby="multi-merchant-title">
+            <div class="panel-heading">
+              <div>
+                <h3 id="multi-merchant-title" tabindex="-1">Multi-merchant plan</h3>
+              </div>
+            </div>
+            <p id="multi-merchant-note" class="canvas-note"></p>
+            <p id="multi-merchant-status" class="canvas-note" role="status"></p>
+            <div id="multi-merchant-compare" class="table-shell compact print-keep">
+              <table>
+                <caption>Single-offer winner against the bounded multi-merchant plan on identical demand.</caption>
+                <thead><tr><th scope="col">Approach</th><th scope="col">Fulfilled units</th><th scope="col">Landed total</th><th scope="col">Merchants used</th></tr></thead>
+                <tbody id="multi-merchant-compare-rows"></tbody>
+              </table>
+            </div>
+            <div id="multi-merchant-assignments" class="table-shell compact print-private">
+              <table>
+                <caption>Organizer order assignments. Private labels. This table is organizer-private and is not a merchant export.</caption>
+                <thead><tr><th scope="col">Merchant</th><th scope="col">Offer</th><th scope="col">Buyers</th><th scope="col">Units</th><th scope="col">Unit price</th><th scope="col">Shipping</th><th scope="col">Order total</th></tr></thead>
+                <tbody id="multi-merchant-assignment-rows"></tbody>
+              </table>
+            </div>
+            <div id="multi-merchant-unserved" class="table-shell compact print-private">
+              <table>
+                <caption>Unmet demand with the reason each order stays uncovered.</caption>
+                <thead><tr><th scope="col">Private label</th><th scope="col">Units</th><th scope="col">Why uncovered</th></tr></thead>
+                <tbody id="multi-merchant-unserved-rows"></tbody>
+              </table>
+            </div>
+            <div class="tool-row">
+            <button id="export-multi-merchant-plan" class="print-chrome" type="button">Export multi-merchant plan (JSON, organizer private)</button>
+            <button id="export-multi-merchant-csv" class="print-chrome" type="button">Export multi-merchant plan (CSV, organizer private)</button>
+            <button id="export-merchant-plan-summary" class="print-chrome" type="button">Export merchant plan summary (aggregates only)</button>
+            </div>
+            <p class="canvas-note print-chrome">Organizer exports carry buyer labels and individual allocations. The merchant summary carries per-merchant aggregates only: no buyer records. This is a planning projection, not an order.</p>
+          </article>
+          <article class="panel contingency-panel print-keep" aria-labelledby="contingency-title">
+            <div class="panel-heading">
+              <div>
+                <h3 id="contingency-title" tabindex="-1">Supplier contingency</h3>
+              </div>
+            </div>
+            <p class="canvas-note">One declared supplier change replanned against identical buyer demand. Lost orders were covered before and are not after. This is a planning experiment, not a forecast of supplier behavior.</p>
+            <div class="contingency-builder print-chrome">
+              <div class="field"><label for="contingency-type">Change</label>
+              <select id="contingency-type">
+                <option value="withdraw">Withdraw offer</option>
+                <option value="capacity">Reduce capacity</option>
+                <option value="price">Raise prices</option>
+                <option value="delay">Delay delivery</option>
+              </select>
+              </div>
+              <div class="field"><label for="contingency-offer">Offer</label>
+              <select id="contingency-offer"></select>
+              </div>
+              <div class="field"><label for="contingency-value">New value</label>
+              <input id="contingency-value" type="number" min="0" step="any" value="">
+              </div>
+              <p id="contingency-value-hint" class="canvas-note">Capacity units, price multiplier above zero, or delivery days. Withdrawal ignores this field.</p>
+              <button id="run-contingency" type="button">Run experiment</button>
+              <button id="run-standard-contingencies" type="button">Withdraw each planned merchant</button>
+            </div>
+            <p id="contingency-status" class="canvas-note" role="status"></p>
+            <div id="contingency-results" class="table-shell compact print-keep" hidden>
+              <table>
+                <caption>Contingency experiments against identical demand.</caption>
+                <thead><tr><th scope="col">Experiment</th><th scope="col">Baseline units</th><th scope="col">Contingency units</th><th scope="col">Lost units</th><th scope="col">Newly feasible</th><th scope="col">Cost delta</th></tr></thead>
+                <tbody id="contingency-result-rows"></tbody>
+              </table>
+            </div>
+            <div id="contingency-orders" class="table-shell compact print-private" hidden>
+              <table>
+                <caption>Organizer order movements. Private labels. This table is organizer-private and is not a merchant export.</caption>
+                <thead><tr><th scope="col">Experiment</th><th scope="col">Lost orders</th><th scope="col">Newly feasible orders</th></tr></thead>
+                <tbody id="contingency-order-rows"></tbody>
+              </table>
+            </div>
+            <div class="tool-row">
+            <button id="export-contingency-plan" class="print-chrome" type="button">Export contingency experiments (JSON, organizer private)</button>
+            <button id="export-merchant-contingency-summary" class="print-chrome" type="button">Export merchant contingency summary (aggregates only)</button>
+            </div>
+            <p class="canvas-note print-chrome">Organizer exports carry buyer labels for lost and newly feasible orders. The merchant summary carries aggregate deltas only: no buyer records. These are planning experiments, not orders.</p>
+          </article>
+        <details class="panel print-chrome cart-review" id="cart-review">
+          <summary>Review buyer coverage and offer resilience</summary>
+          <p>Choose one question, then review the current room. This organizer-only view can contain private buyer labels. It does not change offers or make purchases.</p>
+          <label for="cart-review-tool">Review question</label>
+          <div class="cart-review-controls"><select id="cart-review-tool"></select><button id="cart-review-run" type="button">Run review</button></div>
+          <div class="cart-review-controls"><button id="cart-review-export" type="button" disabled>Export private review</button><button id="cart-review-import" type="button">Inspect review packet</button><input id="cart-review-file" type="file" accept="application/json,.json" hidden></div>
+          <p id="cart-review-origin"></p>
+          <div id="cart-review-output" aria-live="polite"></div>
+        </details>
+        <details class="disclosure print-chrome" id="compare-tools">
+          <summary>Compare a decision</summary>
+          <div class="disclosure-body">
+        <section class="compare-block" aria-label="Compare a decision">
+          <div class="tool-row">
+          <button id="pin-baseline" type="button">Pin current as baseline</button>
+          <button id="clear-baseline" type="button" disabled>Clear baseline</button>
+          <button id="compare-three" type="button">Compare current with two snapshots</button>
+          <label>First snapshot <select id="compare-room-a"></select></label>
+          <label>Second snapshot <select id="compare-room-b"></select></label>
+          </div>
+          <div id="three-room-summary" class="table-shell"></div>
+          <div id="comparison-summary" class="table-shell"></div>
+        </section>
+          </div>
+        </details>
       </div>
 
       <div id="merchant-panel" role="tabpanel" aria-labelledby="merchant-tab" tabindex="-1" hidden>
-        <div class="snapshot-bar print-chrome">
-          <button id="merchant-report" type="button">Export aggregate merchant report</button>
-          <button id="merchant-residual-report" type="button">Export residual coverage (aggregate)</button>
-          <button id="copy-winner-aggregates" type="button">Copy winner aggregates</button>
-          <p>This JSON report contains offer outcomes and group totals. Buyer labels, IDs, budgets, and allocations are excluded. Small groups can still reveal information. Winner markdown is aggregates only.</p>
-        </div>
-        <div class="snapshot-bar print-chrome" aria-label="Compare two room JSON files by offer identity">
-          <label>Left room JSON
-            <input id="compare-offer-json-left" type="file" accept="application/json,application/json,.json">
-          </label>
-          <label>Right room JSON
-            <input id="compare-offer-json-right" type="file" accept="application/json,application/json,.json">
-          </label>
-          <button id="compare-offer-identity" type="button">Compare rooms by offer id</button>
-          <p>Merchant-facing counts only. Matching offer ids are compared. Missing ids are listed and are not filled with zeros. The open room stays in place.</p>
-          <pre id="offer-identity-compare" class="compare-pre" hidden></pre>
-        </div>
         <div class="section-heading print-chrome">
           <div>
-            <p class="section-number">02 / merchants</p>
             <h2>Test conditional offers</h2>
             <p>Each bid is evaluated against the cohort without revealing any buyer's record. Offer CSV columns: name, capacity, unit price, shipping, fulfillment, and variants. Category, minimum, and delivery default from this room when omitted. Optional tiers (<code>10@24; 18@20</code>) and id columns keep quantity tiers and offer IDs, and the export writes every column.</p>
           </div>
           <div class="button-row">
             <button id="add-offer" class="primary" type="button">Add offer</button>
+            <details class="menu end">
+              <summary>Import and export</summary>
+              <div class="menu-body">
             <button id="import-offers" type="button">Import offer CSV</button>
             <button id="export-offers-csv" type="button">Export offer CSV</button>
             <button id="offer-csv-template" type="button">Download offer CSV template</button>
+              </div>
+            </details>
             <input id="import-offers-file" type="file" accept=".csv,text/csv,text/plain" hidden>
           </div>
         </div>
-        <div class="snapshot-bar print-chrome" aria-label="Offer fulfillment filter">
+        <details class="disclosure print-chrome" data-count-active>
+          <summary>Sort and filter the list</summary>
+          <div class="disclosure-body">
+        <div class="snapshot-bar" aria-label="Offer list order">
+          <label>Sort offers
+            <select id="offer-sort-mode">
+              <option value="unitPrice">Unit price low-high</option>
+              <option value="capacity">Capacity high-low</option>
+            </select>
+          </label>
+          <button id="preview-offer-sort" type="button">Preview sort</button>
+          <button id="apply-offer-sort" type="button">Apply sort</button>
+          <p>Preview changes the list on screen only. Apply rewrites saved order and is undoable. Offer IDs stay the same.</p>
+        </div>
+        <div class="snapshot-bar" aria-label="Offer fulfillment filter">
           <label>Fulfillment
             <select id="offer-fulfillment-filter">
               <option value="all">All</option>
@@ -1120,17 +1270,8 @@ footer {
           <button id="restore-offers-with-remaining-capacity" type="button">Restore remaining-capacity-positive offers</button>
           <p id="offer-filter-note">The filter hides rows on screen. Saved offers and matching stay unchanged. The last fulfillment, hide-unwinnable, hide-zero-remaining-capacity, and hide-offers-with-remaining-capacity choices are kept in this browser's workspace file. Older workspace files without it still open. Hide-unwinnable, hide-zero-remaining-capacity, and hide-offers-with-remaining-capacity are display only. Merchant views still show counts only.</p>
         </div>
-        <div class="snapshot-bar print-chrome" aria-label="Offer list order">
-          <label>Sort offers
-            <select id="offer-sort-mode">
-              <option value="unitPrice">Unit price low-high</option>
-              <option value="capacity">Capacity high-low</option>
-            </select>
-          </label>
-          <button id="preview-offer-sort" type="button">Preview sort</button>
-          <button id="apply-offer-sort" type="button">Apply sort</button>
-          <p>Preview changes the list on screen only. Apply rewrites saved order and is undoable. Offer IDs stay the same.</p>
-        </div>
+          </div>
+        </details>
         <div class="table-shell print-chrome" id="offers-list" tabindex="-1" role="region" aria-label="Merchant offers list">
           <table>
             <caption class="sr-only">Editable merchant offers</caption>
@@ -1162,7 +1303,7 @@ footer {
 
         <div class="result-grid demand-grid">
           <article class="panel">
-            <div class="panel-heading"><div><p class="section-number">Aggregate signal</p><h3>Demand merchants may see</h3></div></div>
+            <div class="panel-heading"><div><h3>Demand merchants may see</h3></div></div>
             <div id="demand-groups" class="demand-groups"></div>
             <h4>Delivery deadline heatmap</h4>
             <p id="delivery-heatmap-text" class="canvas-note"></p>
@@ -1184,7 +1325,6 @@ footer {
             </div>
           </article>
           <article class="panel privacy-panel">
-            <p class="section-number">Privacy boundary</p>
             <h3>Deliberately withheld</h3>
             <ul>
               <li>Buyer labels and individual budgets</li>
@@ -1194,19 +1334,39 @@ footer {
             </ul>
           </article>
         </div>
+        <div class="snapshot-bar print-chrome">
+          <button id="merchant-report" type="button">Export aggregate merchant report</button>
+          <button id="merchant-residual-report" type="button">Export residual coverage (aggregate)</button>
+          <button id="copy-winner-aggregates" type="button">Copy winner aggregates</button>
+          <p>This JSON report contains offer outcomes and group totals. Buyer labels, IDs, budgets, and allocations are excluded. Small groups can still reveal information. Winner markdown is aggregates only.</p>
+        </div>
+        <details class="disclosure print-chrome">
+          <summary>Compare two room files by offer id</summary>
+          <div class="disclosure-body">
+        <div class="snapshot-bar" aria-label="Compare two room JSON files by offer identity">
+          <label>Left room JSON
+            <input id="compare-offer-json-left" type="file" accept="application/json,application/json,.json">
+          </label>
+          <label>Right room JSON
+            <input id="compare-offer-json-right" type="file" accept="application/json,application/json,.json">
+          </label>
+          <button id="compare-offer-identity" type="button">Compare rooms by offer id</button>
+          <p>Merchant-facing counts only. Matching offer ids are compared. Missing ids are listed and are not filled with zeros. The open room stays in place.</p>
+          <pre id="offer-identity-compare" class="compare-pre" hidden></pre>
+        </div>
+          </div>
+        </details>
       </div>
 
       <div id="method-panel" class="print-chrome" role="tabpanel" aria-labelledby="method-tab" hidden>
         <div class="method-grid">
           <article>
-            <p class="section-number">03 / method</p>
             <h2>One transparent matching rule</h2>
             <p>An offer is compatible when its category and variant are accepted, its unit price is within the buyer's ceiling, and delivery is no later than the buyer's limit. Pickup offers still carry a stored shipping amount, but matching charges 0 shipping.</p>
             <p>Whole buyer quantities are selected within merchant capacity. The offer unlocks only if those units meet its minimum. Qualified offers rank by fulfilled units, group headroom, buyers included, landed cost, then offer ID. Leftover whole orders may be shown against a second offer as a planning aid, not a dual checkout.</p>
             <p>For quantity discounts, each price is tested inside its own unit range. The next tier's minimum ends the preceding band. Only actually allocated whole orders count toward a tier. The feasible band with the most units wins.</p>
           </article>
           <article>
-            <p class="section-number">Limits</p>
             <h2>A simulator, not a marketplace</h2>
             <ul>
               <li>No real inventory, checkout, payments, identity, or delivery.</li>
@@ -1217,18 +1377,30 @@ footer {
             </ul>
           </article>
           <article class="local-note">
-            <p class="section-number">Local by design</p>
             <h2>Your scenario stays here</h2>
             <p>Common Cart makes no network requests. Autosave uses this browser's local storage. Export and share actions happen only when you request them.</p>
             <button id="reset-button" class="danger" type="button">Reset this room</button>
           </article>
         </div>
       </div>
+      <details class="disclosure print-chrome" id="room-tools">
+        <summary>Saved rooms on this device</summary>
+        <div class="disclosure-body">
+    <section class="snapshot-bar" aria-label="Saved room workspace">
+      <label>Saved rooms <select id="saved-rooms" aria-describedby="snapshot-help"></select></label>
+      <button id="save-room" type="button">Save named snapshot</button>
+      <button id="duplicate-room" type="button">Duplicate room as snapshot</button>
+      <button id="load-room" type="button">Load snapshot</button>
+      <button id="delete-room" type="button">Delete snapshot</button>
+      <p id="snapshot-help">Up to 12 local snapshots, named by the room title. Export JSON for a portable backup. Browser data can be cleared.</p>
+    </section>
+        </div>
+      </details>
     </section>
   </main>
 
   <footer class="print-chrome">
-    <p>Open-source educational simulator. Synthetic examples only. Press ? for keyboard shortcuts. Use the browser print dialog for a one-page copy that hides coach, help, and private buyer rows.</p>
+    <p>Open-source educational simulator. Synthetic examples only. Press ? for keyboard shortcuts. Use the browser print dialog for a one-page copy that hides help and private buyer rows.</p>
     <p>Model and security limits are summarized on this page.</p>
   </footer>
 
@@ -5513,7 +5685,6 @@ function replayCartReviewPacket(candidate) {
 
 const STORAGE_KEY = "common-cart.scenario.v1";
 const WORKSPACE_KEY = "common-cart.workspace.v1";
-const COACH_KEY = "common-cart.coach.v1";
 const elements = {
   title: document.querySelector("#scenario-title"),
   currency: document.querySelector("#currency"),
@@ -5587,7 +5758,7 @@ renderEditor();
 refresh();
 bindStaticEvents();
 renderWorkspace();
-maybeShowCoach();
+updateActiveCounts();
 
 function loadWorkspace() {
   try {
@@ -5920,12 +6091,10 @@ function bindStaticEvents() {
   });
   document.querySelector("#show-coach").addEventListener("click", () => openCoach());
   const coachDialog = document.querySelector("#coach-dialog");
-  coachDialog.addEventListener("close", () => {
-    try { localStorage.setItem(COACH_KEY, "dismissed"); } catch { /* Coach memory is optional. */ }
-  });
   coachDialog.addEventListener("keydown", (event) => {
     if (event.key === "Escape") coachDialog.close("dismiss");
   });
+  document.querySelector("#show-shortcuts").addEventListener("click", openShortcutHelp);
   document.querySelector("#undo-button").addEventListener("click", () => restoreHistory(false));
   document.querySelector("#redo-button").addEventListener("click", () => restoreHistory(true));
   elements.title.addEventListener("input", (event) => updateRoot("title", event.target.value));
@@ -6437,6 +6606,7 @@ function bindStaticEvents() {
     }
   });
   document.querySelector("#shortcut-help-close").addEventListener("click", () => document.querySelector("#shortcut-help").close());
+  wireDisclosures();
   window.addEventListener("keydown", handleShortcut);
 }
 
@@ -6610,7 +6780,7 @@ function handleShortcut(event) {
 function focusBuyersList() {
   const buyerTab = document.querySelector("#buyer-tab");
   if (buyerTab) activateTab(buyerTab);
-  document.querySelector("#buyers-list")?.focus();
+  focusTarget("#buyers-list");
 }
 
 function focusWinnerSummary() {
@@ -6621,33 +6791,33 @@ function focusWinnerSummary() {
     summary.focus();
     return;
   }
-  document.querySelector("#inspector-summary")?.focus();
+  focusTarget("#inspector-summary");
 }
 
 function focusResidualCoverage() {
   const buyerTab = document.querySelector("#buyer-tab");
   if (buyerTab) activateTab(buyerTab);
-  document.querySelector("#residual-title")?.focus();
+  focusTarget("#residual-title");
 }
 
 function focusLeftoverHeadroom() {
   const buyerTab = document.querySelector("#buyer-tab");
   if (buyerTab) activateTab(buyerTab);
-  document.querySelector("#leftover-headroom")?.focus();
+  focusTarget("#leftover-headroom");
 }
 
 function focusGroupHeadroom() {
-  document.querySelector("#metric-savings")?.focus();
+  focusTarget("#metric-savings");
 }
 
 function focusRequestedUnits() {
-  document.querySelector("#metric-units")?.focus();
+  focusTarget("#metric-units");
 }
 
 function focusPrivateBuyerReport() {
   const buyerTab = document.querySelector("#buyer-tab");
   if (buyerTab) activateTab(buyerTab);
-  document.querySelector("#buyer-report")?.focus();
+  focusTarget("#buyer-report");
 }
 
 function focusCartReview() {
@@ -6670,7 +6840,7 @@ function printLeftoverOnePager() {
 function focusVariantOverlap() {
   const merchantTab = document.querySelector("#merchant-tab");
   if (merchantTab) activateTab(merchantTab);
-  document.querySelector("#variant-overlap-region")?.focus();
+  focusTarget("#variant-overlap-region");
 }
 
 function focusUncoveredLeftover() {
@@ -6683,10 +6853,10 @@ function focusUncoveredLeftover() {
   }
   const leftoverExists = document.querySelector("#leftover-buyer-rows tr") || document.querySelector("#uncovered-leftover.leftover-uncovered");
   if (leftoverExists) {
-    document.querySelector("#uncovered-leftover")?.focus();
+    focusTarget("#uncovered-leftover");
     return;
   }
-  document.querySelector("#residual-title")?.focus();
+  focusTarget("#residual-title");
 }
 
 function focusUncoveredLeftoverCoverageRow() {
@@ -6697,7 +6867,7 @@ function focusUncoveredLeftoverCoverageRow() {
     uncovered.focus();
     return;
   }
-  document.querySelector("#residual-title")?.focus();
+  focusTarget("#residual-title");
 }
 
 function focusTertiaryLeftoverFill() {
@@ -6710,10 +6880,10 @@ function focusTertiaryLeftoverFill() {
     tertiary = false;
   }
   if (tertiary) {
-    document.querySelector("#tertiary-fill")?.focus();
+    focusTarget("#tertiary-fill");
     return;
   }
-  document.querySelector("#residual-title")?.focus();
+  focusTarget("#residual-title");
 }
 
 function focusLeftoverFill() {
@@ -6730,46 +6900,118 @@ function focusLeftoverFill() {
     row.focus();
     return;
   }
-  document.querySelector("#residual-title")?.focus();
+  focusTarget("#residual-title");
 }
 
 function focusBuyerPaste() {
   const buyerTab = document.querySelector("#buyer-tab");
   if (buyerTab) activateTab(buyerTab);
-  document.querySelector("#paste-buyers")?.focus();
+  focusTarget("#paste-buyers");
 }
 
 function focusOffersList() {
   const merchantTab = document.querySelector("#merchant-tab");
   if (merchantTab) activateTab(merchantTab);
-  document.querySelector("#offers-list")?.focus();
+  focusTarget("#offers-list");
 }
 
 function focusOfferFulfillmentFilter() {
   const merchantTab = document.querySelector("#merchant-tab");
   if (merchantTab) activateTab(merchantTab);
-  document.querySelector("#offer-fulfillment-filter")?.focus();
+  focusTarget("#offer-fulfillment-filter");
 }
 
 function focusMerchantInspector() {
   const merchantTab = document.querySelector("#merchant-tab");
   const buyerTab = document.querySelector("#buyer-tab");
   if (merchantTab?.getAttribute("aria-selected") === "true") {
-    document.querySelector("#merchant-panel")?.focus();
+    focusTarget("#merchant-panel");
     return;
   }
   if (buyerTab) activateTab(buyerTab);
-  document.querySelector("#merchant-inspector-region")?.focus();
+  focusTarget("#merchant-inspector-region");
 }
 
-function maybeShowCoach() {
-  if (window.location.hash.startsWith("#scenario=")) return;
-  try {
-    if (localStorage.getItem(COACH_KEY) === "dismissed") return;
-  } catch {
-    return;
+// Menus and disclosures keep secondary controls one click away. Each filter
+// disclosure says how many of its controls are active, so a closed one never
+// hides a filter that is changing the list.
+function openAncestors(node) {
+  for (let parent = node?.parentElement; parent; parent = parent.parentElement) {
+    if (parent.tagName === "DETAILS" && !parent.open) parent.open = true;
   }
-  openCoach();
+}
+
+function focusTarget(selector) {
+  const node = document.querySelector(selector);
+  openAncestors(node);
+  node?.focus();
+}
+
+function closeMenus(except = null) {
+  let closed = null;
+  for (const menu of document.querySelectorAll("details.menu[open]")) {
+    if (menu === except) continue;
+    menu.open = false;
+    closed = menu;
+  }
+  return closed;
+}
+
+// A menu near the right edge of the window slides left until it fits.
+function keepMenuInside(menu) {
+  const body = menu.querySelector(".menu-body");
+  if (!body?.getBoundingClientRect) return;
+  body.style.translate = "";
+  const edge = document.documentElement.clientWidth - 8;
+  const { left, right } = body.getBoundingClientRect();
+  if (right > edge) body.style.translate = `${Math.max(edge - right, 8 - left)}px 0`;
+}
+
+function countActiveControls(details) {
+  const controls = [...details.querySelectorAll("input[type=checkbox], select")].filter((control) => !control.id.endsWith("-sort-mode"));
+  return controls.filter((control) => control.tagName === "SELECT" ? control.selectedIndex > 0 : control.checked).length;
+}
+
+function updateActiveCounts() {
+  for (const details of document.querySelectorAll("details[data-count-active]")) {
+    const summary = details.querySelector("summary");
+    summary.dataset.label ||= summary.textContent;
+    const count = countActiveControls(details);
+    const text = count ? `${summary.dataset.label} (${count} active)` : summary.dataset.label;
+    if (summary.textContent !== text) summary.textContent = text;
+  }
+}
+
+function wireDisclosures() {
+  document.addEventListener("click", (event) => {
+    const menu = event.target.closest?.("details.menu");
+    closeMenus(menu);
+    if (menu && event.target.closest(".menu-body button")) {
+      menu.open = false;
+      if (!document.querySelector("dialog[open]") && menu.contains(document.activeElement)) menu.querySelector("summary").focus();
+    }
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    const closed = closeMenus();
+    if (closed) closed.querySelector("summary").focus();
+  });
+  document.addEventListener("toggle", (event) => {
+    if (event.target.matches?.("details.menu[open]")) keepMenuInside(event.target);
+  }, true);
+  document.addEventListener("change", updateActiveCounts);
+  window.addEventListener("beforeprint", () => {
+    for (const details of document.querySelectorAll("details.disclosure:not([open])")) {
+      details.open = true;
+      details.dataset.openedForPrint = "true";
+    }
+  });
+  window.addEventListener("afterprint", () => {
+    for (const details of document.querySelectorAll("[data-opened-for-print]")) {
+      details.open = false;
+      delete details.dataset.openedForPrint;
+    }
+  });
 }
 
 function openCoach() {
@@ -7024,6 +7266,7 @@ function applyBuyerVariantFilter() {
 }
 
 function applyBuyerDisplayFilters() {
+  updateActiveCounts();
   let visibleIds;
   try {
     visibleIds = new Set(buyerVariantFilter
@@ -7620,7 +7863,8 @@ function addDuplicateAction(row, kind, entry) {
   row.querySelectorAll("input").forEach(input => input.setAttribute("aria-label", `${input.getAttribute("aria-label")} (${entry.id})`));
   const button = document.createElement("button");
   button.type = "button";
-  button.textContent = "Copy";
+  button.className = "row-action";
+  button.textContent = "Duplicate";
   button.disabled = scenario[kind].length >= 40;
   button.addEventListener("click", () => {
     try {
@@ -7641,6 +7885,7 @@ function addDuplicateAction(row, kind, entry) {
   }
   const tierSet = document.createElement("button");
   tierSet.type = "button";
+  tierSet.className = "row-action";
   tierSet.textContent = "As tier set";
   tierSet.disabled = scenario.offers.length >= 40;
   tierSet.addEventListener("click", () => {
@@ -7655,6 +7900,7 @@ function addDuplicateAction(row, kind, entry) {
   row.lastElementChild.append(tierSet);
   const pickup = document.createElement("button");
   pickup.type = "button";
+  pickup.className = "row-action";
   pickup.textContent = "As pickup";
   pickup.disabled = scenario.offers.length >= 40;
   pickup.addEventListener("click", () => {
@@ -7694,10 +7940,10 @@ function renderSummary(market) {
   elements.buyers.textContent = `${market.buyerCount} ${market.buyerCount === 1 ? "buyer" : "buyers"}`;
   elements.winner.textContent = winner ? `${winner.offer.merchant} / ${winner.offer.variant}` : "Not unlocked";
   elements.winnerNote.textContent = winner
-    ? `${winner.fulfilledUnits} units at ${formatter.format(winner.averageLandedUnitCost)} landed per unit. ${computeResidualCoverage(market.scenario).leftoverUnits} units leftover after the winner.`
+    ? `${plural(winner.fulfilledUnits, "unit")} at ${formatter.format(winner.averageLandedUnitCost)} landed per unit. ${plural(computeResidualCoverage(market.scenario).leftoverUnits, "unit")} leftover after the winner.`
     : "No bid reaches its minimum with compatible whole orders.";
   elements.fulfilled.textContent = winner ? percent(winner.fulfillmentRate) : "0%";
-  elements.delivered.textContent = winner ? `${winner.deliveredBuyers} buyers included` : "0 buyers included";
+  elements.delivered.textContent = winner ? `${plural(winner.deliveredBuyers, "buyer")} included` : "0 buyers included";
   elements.savings.textContent = formatter.format(winner?.savings ?? 0);
 }
 
@@ -7730,7 +7976,7 @@ function renderResults(market) {
     addCell(row, String(result.deliveredBuyers));
     addCell(row, result.effectiveUnitPrice === null ? "Not available" : formatter.format(result.effectiveUnitPrice));
     addCell(row, formatter.format(result.totalCost));
-    addCell(row, gap.unitsNeeded === null ? gap.reason : `${gap.unitsNeeded} units (${gap.supplierBuyerCount} excluded buyers, ${gap.supplierUnits} units they hold)`);
+    addCell(row, gap.unitsNeeded === null ? gap.reason : `${plural(gap.unitsNeeded, "unit")} (${plural(gap.supplierBuyerCount, "excluded buyer")}, ${plural(gap.supplierUnits, "unit")} they hold)`);
     return row;
   }));
   // A partial variant or tier can lock the offer. Filter results immediately,
@@ -7765,7 +8011,7 @@ function renderResidualCoverage(rawScenario) {
   appendDetail(list, "Winner units", coverage.primary.fulfilledUnits);
   appendDetail(list, "Winner included buyers", coverage.primary.deliveredBuyers);
   appendDetail(list, "Winner landed total", formatter.format(coverage.primary.totalCost));
-  appendDetail(list, "Leftover after winner", `${coverage.leftoverBuyerCount} buyers, ${coverage.leftoverUnits} units`);
+  appendDetail(list, "Leftover after winner", `${plural(coverage.leftoverBuyerCount, "buyer")}, ${plural(coverage.leftoverUnits, "unit")}`);
   if (coverage.secondary) {
     appendDetail(list, "Next-best leftover offer", `${coverage.secondary.merchant} / ${coverage.secondary.variant}`);
     appendDetail(list, "Leftover units that fit", coverage.secondary.fulfilledUnits);
@@ -7780,7 +8026,7 @@ function renderResidualCoverage(rawScenario) {
   } else {
     appendDetail(list, "Third leftover offer", "No third distinct offer on remaining whole orders");
   }
-  appendDetail(list, "Still unfilled", `${coverage.unfilledBuyerCount} buyers, ${coverage.unfilledUnits} units`);
+  appendDetail(list, "Still unfilled", `${plural(coverage.unfilledBuyerCount, "buyer")}, ${plural(coverage.unfilledUnits, "unit")}`);
   const leftoverNote = document.createElement("p");
   leftoverNote.className = "canvas-note";
   leftoverNote.textContent = leftover.note;
@@ -7918,7 +8164,7 @@ function renderInspector(market) {
     return;
   }
   elements.inspectorSummary.textContent = result.qualifies
-    ? `${result.deliveredBuyers} buyers and ${result.fulfilledUnits} units are included at ${money(market.scenario.currency).format(result.effectiveUnitPrice)} per item. ${result.activeTierIndex === 0 ? "Base price" : `Tier ${result.activeTierIndex}`} applies to every included unit. Fulfillment is ${result.offer.fulfillment === "pickup" ? "pickup, so shipping is not charged" : "shipping"}.`
+    ? `${plural(result.deliveredBuyers, "buyer")} and ${plural(result.fulfilledUnits, "unit")} are included at ${money(market.scenario.currency).format(result.effectiveUnitPrice)} per item. ${result.activeTierIndex === 0 ? "Base price" : `Tier ${result.activeTierIndex}`} applies to every included unit. Fulfillment is ${result.offer.fulfillment === "pickup" ? "pickup, so shipping is not charged" : "shipping"}.`
     : "No whole-buyer cohort reaches a valid price band. The table below shows each band's allocation shortfall.";
   const formatter = money(market.scenario.currency);
   elements.tierRows.replaceChildren(...result.tierProgress.map((tier) => {
@@ -7961,9 +8207,9 @@ function renderCapacityBar(rawScenario, offerId) {
   const svg = document.querySelector("#capacity-bar");
   if (!text || !svg) return;
   const bar = capacityBar(rawScenario, offerId);
-  const next = bar.nextTierThreshold === null ? "No cheaper tier threshold." : `Next cheaper tier starts at ${bar.nextTierThreshold} units.`;
+  const next = bar.nextTierThreshold === null ? "No cheaper tier threshold." : `Next cheaper tier starts at ${plural(bar.nextTierThreshold, "unit")}.`;
   text.textContent = bar.qualifies
-    ? `${bar.filledUnits} of ${bar.capacity} capacity units are filled. ${bar.leftoverUnits} units remain unused. Offer minimum is ${bar.minimumUnits}. ${next}`
+    ? `${bar.filledUnits} of ${bar.capacity} capacity units are filled. ${plural(bar.leftoverUnits, "unit")} remain unused. Offer minimum is ${bar.minimumUnits}. ${next}`
     : `No units are filled. Capacity is ${bar.capacity} and the offer minimum is ${bar.minimumUnits}. ${next}`;
   const width = 400;
   const height = 48;
@@ -7999,11 +8245,11 @@ function renderNextTierGap(rawScenario, offerId, buyers, formatter) {
   if (gap.nextMinimum === null) {
     appendDetail(list, "Next cheaper tier", "None");
   } else {
-    appendDetail(list, "Next cheaper tier", `${gap.nextMinimum} units at ${formatter.format(gap.nextPrice)}`);
+    appendDetail(list, "Next cheaper tier", `${plural(gap.nextMinimum, "unit")} at ${formatter.format(gap.nextPrice)}`);
     appendDetail(list, "Whole units still needed", gap.unitsNeeded === null ? "Not available" : gap.unitsNeeded);
     appendDetail(list, "Compatible units at next price", gap.compatibleUnitsAtNext);
     appendDetail(list, "Whole units that already fit next band", gap.allocatedUnitsAtNext);
-    appendDetail(list, "Excluded buyers who could add units", `${gap.supplierBuyerCount} buyers, ${gap.supplierUnits} units`);
+    appendDetail(list, "Excluded buyers who could add units", `${plural(gap.supplierBuyerCount, "buyer")}, ${plural(gap.supplierUnits, "unit")}`);
   }
   appendDetail(list, "Reachable with current buyers", gap.reachable ? "Yes" : "No");
   const reason = document.createElement("p");
@@ -8136,7 +8382,7 @@ function renderDeliveryHeatmap(rawScenario) {
   const svg = document.querySelector("#delivery-heatmap");
   if (!text || !svg) return;
   const map = deliveryHeatmap(rawScenario);
-  text.textContent = map.buckets.map((bucket) => `${bucket.label}: ${bucket.buyerCount} buyers, ${bucket.units} units`).join(". ") + ".";
+  text.textContent = map.buckets.map((bucket) => `${bucket.label}: ${plural(bucket.buyerCount, "buyer")}, ${plural(bucket.units, "unit")}`).join(". ") + ".";
   svg.replaceChildren();
   const ns = "http://www.w3.org/2000/svg";
   const maxUnits = Math.max(1, ...map.buckets.map((bucket) => bucket.units));
@@ -8160,7 +8406,7 @@ function renderVariantOverlap(rawScenario) {
   const body = document.querySelector("#variant-overlap-rows");
   if (!note || !head || !body) return;
   const matrix = variantOverlapMatrix(rawScenario);
-  note.textContent = matrix.variants.map((entry) => `${entry.variant}: ${entry.buyerCount} buyers, ${entry.units} units (${entry.offerCount} offers)`).join(". ") + ".";
+  note.textContent = matrix.variants.map((entry) => `${entry.variant}: ${plural(entry.buyerCount, "buyer")}, ${plural(entry.units, "unit")} (${plural(entry.offerCount, "offer")})`).join(". ") + ".";
   const headerRow = document.createElement("tr");
   const corner = document.createElement("th");
   corner.scope = "col";
@@ -8216,7 +8462,7 @@ function drawChart(market) {
   const bounds = canvas.getBoundingClientRect();
   if (bounds.width === 0) return;
   const ratio = Math.min(window.devicePixelRatio || 1, 2);
-  const height = Math.max(280, market.results.length * 64 + 40);
+  const height = Math.max(200, market.results.length * 64 + 12);
   canvas.style.height = `${height}px`;
   canvas.width = Math.floor(bounds.width * ratio);
   canvas.height = Math.floor(height * ratio);
@@ -8224,35 +8470,42 @@ function drawChart(market) {
   context.scale(ratio, ratio);
   const width = bounds.width;
   context.clearRect(0, 0, width, height);
-  context.font = "12px system-ui";
   context.textBaseline = "middle";
-  const left = Math.min(150, Math.max(95, width * 0.28));
-  const right = 42;
-  const top = 20;
+  const top = 4;
   const rowHeight = 64;
   const threshold = result => result.tierProgress.find(tier => tier.selected)?.minimumUnits ?? result.offer.minimumUnits;
   const max = Math.max(1, ...market.results.map((result) => Math.max(result.fulfilledUnits, threshold(result))));
+  const bar = (y, length, color) => {
+    context.fillStyle = color;
+    context.beginPath();
+    context.roundRect(0, y + 25, length, 20, 4);
+    context.fill();
+  };
 
   market.results.forEach((result, index) => {
     const y = top + index * rowHeight;
-    context.fillStyle = "#d8d0c3";
-    context.fillRect(left, y + 14, width - left - right, 20);
-    const candidateWidth = (result.fulfilledUnits / max) * (width - left - right);
-    context.fillStyle = result.qualifies ? "#f36f3d" : "#a9a090";
-    context.fillRect(left, y + 14, candidateWidth, 20);
-    const minimumX = left + (threshold(result) / max) * (width - left - right);
-    context.strokeStyle = "#211f55";
-    context.lineWidth = 2;
-    context.beginPath();
-    context.moveTo(minimumX, y + 9);
-    context.lineTo(minimumX, y + 39);
-    context.stroke();
-    context.fillStyle = "#17162b";
+    bar(y, width, "#ece6da");
+    if (result.fulfilledUnits > 0) bar(y, (result.fulfilledUnits / max) * width, result.qualifies ? "#f36f3d" : "#a9a090");
+    const minimumX = Math.min((threshold(result) / max) * width, width - 1);
+    context.fillStyle = "#211f55";
+    context.fillRect(minimumX - 1, y + 20, 2, 30);
+    context.font = "13px system-ui";
+    context.fillStyle = "#636174";
     context.textAlign = "right";
-    context.fillText(trimLabel(result.offer.merchant, 18), left - 10, y + 24);
+    const count = `${result.fulfilledUnits} fulfilled / ${threshold(result)} minimum`;
+    context.fillText(count, width, y + 10);
     context.textAlign = "left";
-    context.fillText(`${result.fulfilledUnits} fulfilled / ${threshold(result)} minimum`, left, y + 49);
+    context.font = "600 13px system-ui";
+    context.fillStyle = "#17162b";
+    const room = width - context.measureText(count).width - 24;
+    let name = `${result.offer.merchant} / ${result.offer.variant}`;
+    while (name.length > 4 && context.measureText(name).width > room) name = trimLabel(name, name.length - 1);
+    context.fillText(name, 0, y + 10);
   });
+}
+
+function plural(count, noun) {
+  return `${count} ${noun}${count === 1 ? "" : "s"}`;
 }
 
 function trimLabel(value, limit) {
@@ -8747,6 +9000,7 @@ function renderContingencyResults() {
   const buyerById = new Map(scenario.buyers.map((buyer) => [buyer.id, buyer]));
   resultRows.replaceChildren();
   orderRows.replaceChildren();
+  for (const id of ["#contingency-results", "#contingency-orders"]) document.querySelector(id).hidden = contingencyRuns.length === 0;
   if (!contingencyRuns.length) {
     status.textContent = "No contingency experiment has run on this room yet.";
     return;
@@ -8783,6 +9037,7 @@ function clearContingencyResults() {
     const body = document.querySelector(id);
     if (body) body.replaceChildren();
   }
+  for (const id of ["#contingency-results", "#contingency-orders"]) document.querySelector(id).hidden = true;
 }
 
 function clearCartReview() {

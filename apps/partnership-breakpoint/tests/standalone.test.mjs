@@ -58,7 +58,7 @@ test('release contract: the package version heads the changelog', async () => {
 });
 
 test('release 1.5.54 ships bottle-hand cycling carnival, last-over-capacity remaining copy and last-over-capacity hide jump', async () => {
-  const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
+  const readme = await readFile(new URL('../RELEASE_NOTES.md', import.meta.url), 'utf8');
   const changelog = await readFile(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
   const html = await buildStandalone();
   assert.match(readme, /New in v1\.5\.54/);
@@ -104,7 +104,7 @@ test('release 1.5.54 ships bottle-hand cycling carnival, last-over-capacity rema
   assert.match(html, /print-only print-keep"><h2>First over-capacity volume-to-hold/);
 });
 test('release 1.5.53 ships domestique cycling carnival, last-over-capacity remaining copy and last-over-capacity hide jump', async () => {
-  const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
+  const readme = await readFile(new URL('../RELEASE_NOTES.md', import.meta.url), 'utf8');
   const changelog = await readFile(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
   const html = await buildStandalone();
   assert.match(readme, /New in v1\.5\.53/);
@@ -148,7 +148,7 @@ test('release 1.5.53 ships domestique cycling carnival, last-over-capacity remai
   assert.match(html, /print-only print-keep"><h2>First over-capacity volume-to-hold/);
 });
 test('release 1.5.52 ships soigneur cycling carnival, last-over-capacity remaining copy and last-over-capacity hide jump', async () => {
-  const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
+  const readme = await readFile(new URL('../RELEASE_NOTES.md', import.meta.url), 'utf8');
   const changelog = await readFile(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
   const html = await buildStandalone();
   assert.match(readme, /New in v1\.5\.52/);
@@ -192,7 +192,7 @@ test('release 1.5.52 ships soigneur cycling carnival, last-over-capacity remaini
   assert.match(html, /print-only print-keep"><h2>First over-capacity volume-to-hold/);
 });
 test('release 1.5.51 ships lead-out cycling carnival, last-over-capacity remaining copy and last-over-capacity hide jump', async () => {
-  const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
+  const readme = await readFile(new URL('../RELEASE_NOTES.md', import.meta.url), 'utf8');
   const changelog = await readFile(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
   const html = await buildStandalone();
   assert.match(readme, /New in v1\.5\.51/);
@@ -235,7 +235,7 @@ test('release 1.5.51 ships lead-out cycling carnival, last-over-capacity remaini
   assert.match(html, /print-only print-keep"><h2>First over-capacity volume-to-hold/);
 });
 test('release 1.5.50 ships feed-zone cycling carnival, last-over-capacity remaining copy and last-over-capacity hide jump', async () => {
-  const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
+  const readme = await readFile(new URL('../RELEASE_NOTES.md', import.meta.url), 'utf8');
   const changelog = await readFile(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
   const html = await buildStandalone();
   assert.match(readme, /New in v1\.5\.50/);
@@ -277,7 +277,7 @@ test('release 1.5.50 ships feed-zone cycling carnival, last-over-capacity remain
   assert.match(html, /print-only print-keep"><h2>First over-capacity volume-to-hold/);
 });
 test('release 1.5.49 ships first-aid cycling carnival, last-over-capacity remaining copy and last-over-capacity hide jump', async () => {
-  const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
+  const readme = await readFile(new URL('../RELEASE_NOTES.md', import.meta.url), 'utf8');
   const changelog = await readFile(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
   const html = await buildStandalone();
   assert.match(readme, /New in v1\.5\.49/);
@@ -316,7 +316,7 @@ test('release 1.5.49 ships first-aid cycling carnival, last-over-capacity remain
 });
 
 test('release 1.5.48 ships team-sprint cycling carnival, last-over-capacity remaining copy and last-over-capacity hide jump', async () => {
-  const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
+  const readme = await readFile(new URL('../RELEASE_NOTES.md', import.meta.url), 'utf8');
   const changelog = await readFile(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
   const html = await buildStandalone();
   assert.match(readme, /New in v1\.5\.48/);
@@ -354,7 +354,7 @@ test('release 1.5.48 ships team-sprint cycling carnival, last-over-capacity rema
 });
 
 test('release 1.5.47 ships team-pursuit cycling carnival, last-over-capacity remaining copy and last-over-capacity hide jump', async () => {
-  const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
+  const readme = await readFile(new URL('../RELEASE_NOTES.md', import.meta.url), 'utf8');
   const changelog = await readFile(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
   const html = await buildStandalone();
   assert.match(readme, /New in v1\.5\.47/);
@@ -391,7 +391,7 @@ test('release 1.5.47 ships team-pursuit cycling carnival, last-over-capacity rem
 });
 
 test('release 1.5.46 ships individual-pursuit cycling carnival, last-over-capacity remaining copy and last-over-capacity hide jump', async () => {
-  const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
+  const readme = await readFile(new URL('../RELEASE_NOTES.md', import.meta.url), 'utf8');
   const changelog = await readFile(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
   const html = await buildStandalone();
   assert.match(readme, /New in v1\.5\.46/);
@@ -427,7 +427,7 @@ test('release 1.5.46 ships individual-pursuit cycling carnival, last-over-capaci
 });
 
 test('release 1.5.45 ships scratch cycling carnival, last-over-capacity remaining copy and last-over-capacity hide jump', async () => {
-  const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
+  const readme = await readFile(new URL('../RELEASE_NOTES.md', import.meta.url), 'utf8');
   const changelog = await readFile(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
   const html = await buildStandalone();
   assert.match(readme, /New in v1\.5\.45/);
@@ -462,7 +462,7 @@ test('release 1.5.45 ships scratch cycling carnival, last-over-capacity remainin
 });
 
 test('release 1.5.44 ships points-race cycling carnival, last-over-capacity remaining copy and last-over-capacity hide jump', async () => {
-  const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
+  const readme = await readFile(new URL('../RELEASE_NOTES.md', import.meta.url), 'utf8');
   const changelog = await readFile(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
   const html = await buildStandalone();
   assert.match(readme, /New in v1\.5\.44/);
@@ -496,7 +496,7 @@ test('release 1.5.44 ships points-race cycling carnival, last-over-capacity rema
 });
 
 test('release 1.5.43 ships omnium cycling carnival, last-over-capacity remaining copy and last-over-capacity hide jump', async () => {
-  const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
+  const readme = await readFile(new URL('../RELEASE_NOTES.md', import.meta.url), 'utf8');
   const changelog = await readFile(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
   const html = await buildStandalone();
   assert.match(readme, /New in v1\.5\.43/);
@@ -529,7 +529,7 @@ test('release 1.5.43 ships omnium cycling carnival, last-over-capacity remaining
 });
 
 test('release 1.5.42 ships madison cycling carnival, last-over-capacity remaining copy and last-over-capacity hide jump', async () => {
-  const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
+  const readme = await readFile(new URL('../RELEASE_NOTES.md', import.meta.url), 'utf8');
   const changelog = await readFile(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
   const html = await buildStandalone();
   assert.match(readme, /New in v1\.5\.42/);
@@ -561,7 +561,7 @@ test('release 1.5.42 ships madison cycling carnival, last-over-capacity remainin
 });
 
 test('release 1.5.41 ships keirin cycling carnival, last-over-capacity remaining copy and last-over-capacity hide jump', async () => {
-  const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
+  const readme = await readFile(new URL('../RELEASE_NOTES.md', import.meta.url), 'utf8');
   const changelog = await readFile(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
   const html = await buildStandalone();
   assert.match(readme, /New in v1\.5\.41/);
@@ -592,7 +592,7 @@ test('release 1.5.41 ships keirin cycling carnival, last-over-capacity remaining
 });
 
 test('release 1.5.40 ships hill-climb cycling carnival, last-over-capacity remaining copy and last-over-capacity hide jump', async () => {
-  const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
+  const readme = await readFile(new URL('../RELEASE_NOTES.md', import.meta.url), 'utf8');
   const changelog = await readFile(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
   const html = await buildStandalone();
   assert.match(readme, /New in v1\.5\.40/);
@@ -624,7 +624,7 @@ test('release 1.5.40 ships hill-climb cycling carnival, last-over-capacity remai
 });
 
 test('release 1.5.39 ships time-trial cycling carnival, last-over-capacity remaining copy and last-over-capacity hide jump', async () => {
-  const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
+  const readme = await readFile(new URL('../RELEASE_NOTES.md', import.meta.url), 'utf8');
   const changelog = await readFile(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
   const html = await buildStandalone();
   assert.match(readme, /New in v1\.5\.39/);
@@ -676,7 +676,7 @@ test('release 1.5.39 ships time-trial cycling carnival, last-over-capacity remai
 });
 
 test('release 1.5.38 ships criterium cycling carnival, last-over-capacity remaining copy and last-over-capacity hide jump', async () => {
-  const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
+  const readme = await readFile(new URL('../RELEASE_NOTES.md', import.meta.url), 'utf8');
   const changelog = await readFile(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
   const html = await buildStandalone();
   assert.match(readme, /New in v1\.5\.38/);
@@ -720,7 +720,7 @@ test('release 1.5.38 ships criterium cycling carnival, last-over-capacity remain
 });
 
 test('release 1.5.37 ships road cycling carnival, last-over-capacity remaining copy and last-over-capacity hide jump', async () => {
-  const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
+  const readme = await readFile(new URL('../RELEASE_NOTES.md', import.meta.url), 'utf8');
   const changelog = await readFile(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
   const html = await buildStandalone();
   assert.match(readme, /New in v1\.5\.37/);

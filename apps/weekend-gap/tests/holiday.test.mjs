@@ -118,7 +118,7 @@ test("holiday Saturday toggle is optional in the editor and labels Saturday like
   const app = await readFile(new URL("../src/app.js", import.meta.url), "utf8");
   assert.match(html, /id="saturdayHoliday"/);
   assert.match(html, /Treat Saturday as a public holiday/);
-  assert.match(html, /Older scenario files omit this field and keep the existing weekend Saturday/);
+  assert.match(html, /Saturday then runs on Sunday rules/);
   assert.match(html, /id="weekend-overlap-notice"/);
   assert.match(app, /Holiday Saturday/);
   assert.match(app, /saturdayHoliday && point\.timeLabel\.startsWith\("Sat"\)/);

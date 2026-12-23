@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.10.0 - 2026-12-23
+
+### Changed
+
+- The outcome and the queue chart come first, with the assumptions beside them. Five common examples stay on the page and the other 55 are in a menu grouped by gate. Holiday switches, hourly data and copy tools open when you ask for them. Every control and shortcut is still there. The page is about three quarters shorter.
+- Charts use round axis steps, a filled queue and markers for the selected hour.
+- The introduction no longer covers the simulator on a first visit. Open it with Help, then How this simulator works.
+- The README is a short guide with a current screenshot. The earlier long-form reference is kept word for word in RELEASE_NOTES.md.
+
+### Fixed
+
+- A baseline with a different horizon was stretched across the whole queue chart, so its hours did not line up with the current scenario. Both lines now share one hour axis.
+- The last hour label on the queue chart was cut off, and captions named 72 hours for every horizon.
+- The printed baseline comparison was cut off at the right edge.
+
 ## 1.9.2 - 2026-12-17
 
 ### Changed

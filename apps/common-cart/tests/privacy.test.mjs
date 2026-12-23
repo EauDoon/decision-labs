@@ -182,7 +182,7 @@ test("requested units Markdown omits buyer identities", () => {
 test("leftover print one-pager uses evidence blocks and omits private buyer rows", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   const css = await readFile(new URL("../styles.css", import.meta.url), "utf8");
-  const leftover = html.slice(html.indexOf('id="leftover-print-winner"'), html.indexOf('id="copy-leftover-coverage"'));
+  const leftover = html.slice(html.indexOf('id="residual-note"'), html.indexOf('id="copy-leftover-coverage"'));
   assert.match(leftover, /Winner merchant:/u);
   assert.match(leftover, /print-private/u);
   assert.match(leftover, /leftover-print-overlap/u);

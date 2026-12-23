@@ -193,7 +193,7 @@ test("Sunday midday FX open is available as a preset button and is not an FX fee
   const afternoonPreset = html.indexOf('data-preset="saturdayAfternoonFxOpen"');
   assert.ok(saturdayPreset !== -1 && sundayPreset > saturdayPreset);
   assert.ok(afternoonPreset > sundayPreset);
-  assert.match(html, /Sunday midday FX open \(synthetic\)/);
+  assert.match(html, />Sunday midday FX open<\/button>/);
   assert.match(html, /id="sundayMiddayFxOpen"/);
   assert.match(html, /Keep Sunday FX open 12:00 to 14:00/);
   assert.match(html, /Keep Saturday FX open 12:00 to 14:00/);

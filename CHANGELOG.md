@@ -10,15 +10,30 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [2.26.0] - 2026-12-23
+
 ### Added
 
 - Test how individual score revisions change the leaders and show binding deadline risk on pending offers.
 - Check deadline conflicts before accepting transfers and compare task histories at two revisions.
-
 - Check required review tools separately for each casebook input.
 - Replay each experiment change alone against the original scenario.
 - Find the smallest change to a named sweep threshold that admits a tested sample.
 - Preview deadline load for selected pending transfers before answering offers.
+- The catalog page shows a worked case and one result from each workbench. `npm run previews` draws them from the shipped models, and the checks fail if a model changes and the page does not.
+- The browser check opens every menu at four window widths and confirms that no tour covers the first result.
+
+### Changed
+
+- All four workbenches put the answer first and move filters, copy tools and evidence tables into menus and panels. Partnership Breakpoint 1.10.0, Common Cart 1.12.0, The Smallest Agreement 1.9.0 and Weekend Gap 1.10.0 list their changes.
+- Each catalog card links to its workbench's model notes. The 404 and architecture pages share the catalog's colors and type.
+- The README links to each single-file tool, and the workbench READMEs are short guides. Their earlier reference text is in each `RELEASE_NOTES.md`.
+
+### Fixed
+
+- Common Cart's printed one-pager showed the names of unserved buyers.
+- Weekend Gap drew a baseline with a different horizon on the wrong hours.
+- Workflow comments no longer say the Weekend Gap tests take ten minutes. They take about one.
 
 ## [2.25.0] - 2026-12-19
 
@@ -503,6 +518,7 @@ Common Cart 1.8.0, The Smallest Agreement 1.7.0 and Weekend Gap 1.9.0.
   contact that CODEOWNERS does not list.
 
 [2.11.0]: docs/RECHECK_AMENDMENTS.md
+[2.26.0]: apps/weekend-gap/CHANGELOG.md
 [2.25.0]: docs/SWEEPS.md
 [2.24.0]: docs/TASK_TRANSFERS.md
 [2.23.0]: docs/SWEEPS.md

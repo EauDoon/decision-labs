@@ -2676,6 +2676,17 @@ export function svgTickHours(hours) {
   return ticks;
 }
 
+/** Hour labels under a chart. The last one ends at its tick, so a fixed viewBox never clips it. */
+function svgTimeAxis(span, xAt, y) {
+  const labelWidth = 52;
+  const finalX = xAt(span);
+  return svgTickHours(span).map((hour) => {
+    const x = xAt(hour);
+    if (hour !== span && x + labelWidth / 2 > finalX - labelWidth) return "";
+    return `<text x="${x.toFixed(1)}" y="${y}" font-size="10" text-anchor="${hour === span ? "end" : "middle"}" fill="#3e5360">${svgEscape(formatTime(hour))}</text>`;
+  }).join("");
+}
+
 export function buildGateGanttSvg(input, selectedHour = 0, options = {}) {
   const schedule = buildGateSchedule(input);
   const hours = schedule.hours.length - 1;
@@ -2686,7 +2697,7 @@ export function buildGateGanttSvg(input, selectedHour = 0, options = {}) {
   const width = 720;
   const rowHeight = 28;
   const labelWidth = 88;
-  const top = 20;
+  const top = 34;
   const plotWidth = width - labelWidth - 16;
   const allRows = [
     ["issuer", labelsForChart.issuer, (hour) => schedule.hours[hour].issuerOpen, "#2f9e6b", false],
@@ -2717,15 +2728,12 @@ export function buildGateGanttSvg(input, selectedHour = 0, options = {}) {
   });
   const markerX = labelWidth + (markerHour / hours) * plotWidth;
   const labels = rows.map((row, index) => `<text x="8" y="${top + index * rowHeight + 18}" font-size="12" fill="#17324a">${svgEscape(row[1])}</text>`).join("");
-  const ticks = svgTickHours(hours).map((hour) => {
-    const x = labelWidth + (hour / hours) * plotWidth;
-    return `<text x="${x.toFixed(1)}" y="${height - 8}" font-size="10" text-anchor="middle" fill="#3e5360">${svgEscape(formatTime(hour))}</text>`;
-  }).join("");
+  const ticks = svgTimeAxis(hours, (hour) => labelWidth + (hour / hours) * plotWidth, height - 8);
   const selectedLabel = `<text x="${width - 8}" y="14" font-size="11" text-anchor="end" fill="#17324a">Selected ${svgEscape(formatTime(markerHour))}</text>`;
   const payoutX = firstPayout === null || firstPayout > hours ? null : labelWidth + (firstPayout / hours) * plotWidth;
   const payoutMark = payoutX === null ? "" :
     `<line x1="${payoutX.toFixed(2)}" y1="${top}" x2="${payoutX.toFixed(2)}" y2="${top + rows.length * rowHeight}" stroke="#2f9e6b" stroke-width="2" stroke-dasharray="4 3" />` +
-    `<text x="${Math.min(width - 80, Math.max(labelWidth, payoutX + 6)).toFixed(1)}" y="${top + 12}" font-size="10" fill="#1f6b49">First payout ${svgEscape(formatTime(firstPayout))}</text>`;
+    `<text x="${Math.min(width - 80, Math.max(labelWidth, payoutX + 6)).toFixed(1)}" y="${top - 4}" font-size="10" fill="#1f6b49">First payout ${svgEscape(formatTime(firstPayout))}</text>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="100%" role="img" aria-label="${hours}-hour gate Gantt for issuer, bank, payout and FX. Solid fill is open or weekday depth. Hatched fill is closed or weekend thinning. Current hour is the solid vertical marker. First payout window is the dashed marker. A table follows.">` +
     ganttPatternDefs("wg-gantt") +
     `<rect width="${width}" height="${height}" fill="#f7fafb"/>` +
@@ -3227,10 +3235,7 @@ export function buildComparisonGanttSvg(baselineInput, currentInput, selectedHou
     return `<text x="8" y="${y + 16}" font-size="11" fill="#17324a">${svgEscape(row[0])}</text>`;
   }).join("");
   const markerX = labelWidth + (markerHour / span) * plotWidth;
-  const ticks = svgTickHours(span).map((hour) => {
-    const x = labelWidth + (hour / span) * plotWidth;
-    return `<text x="${x.toFixed(1)}" y="${height - 8}" font-size="10" text-anchor="middle" fill="#3e5360">${svgEscape(formatTime(hour))}</text>`;
-  }).join("");
+  const ticks = svgTimeAxis(span, (hour) => labelWidth + (hour / span) * plotWidth, height - 8);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="100%" role="img" aria-label="Two-row gate Gantt comparing current and baseline issuer, bank, payout and FX hours. Solid fill is open or weekday depth. Hatched fill is closed or weekend thinning. A table follows.">` +
     ganttPatternDefs("wg-compare") +
     `<rect width="${width}" height="${height}" fill="#f7fafb"/>` +
@@ -3258,10 +3263,7 @@ export function buildQueueChartSvg(currentInput, baselineInput = currentInput, s
   const xAt = (hour) => left + (hour / span) * plotWidth;
   const yAt = (value) => top + plotHeight - (value / maximum) * plotHeight;
   const pathFor = (points) => points.map((point, index) => `${index ? "L" : "M"}${xAt(point.hour).toFixed(2)} ${yAt(point.queuedAud).toFixed(2)}`).join(" ");
-  const ticks = svgTickHours(span).map((hour) => {
-    const x = xAt(hour);
-    return `<text x="${x.toFixed(1)}" y="${height - 8}" font-size="10" text-anchor="middle" fill="#3e5360">${svgEscape(formatTime(hour))}</text>`;
-  }).join("");
+  const ticks = svgTimeAxis(span, xAt, height - 8);
   const yLabels = [0, 0.5, 1].map((share) => {
     const value = maximum * share;
     const y = yAt(value);
