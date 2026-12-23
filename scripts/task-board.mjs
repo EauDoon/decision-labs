@@ -51,8 +51,12 @@ export function finishTaskHistory(state, task, revision) {
 const order = ['overdue','due-today','upcoming','completed'];
 const cmp = (a,b) => a < b ? -1 : a > b ? 1 : 0;
 
+function daysBetween(from, to) {
+  return (Date.parse(to + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / 86400000;
+}
+
 function deadline(day, due) {
-  const days = (Date.parse(day + 'T00:00:00Z') - Date.parse(due + 'T00:00:00Z')) / 86400000;
+  const days = daysBetween(due, day);
   return {status:days > 0 ? 'overdue' : days === 0 ? 'due-today' : 'upcoming', daysOverdue:Math.max(0,days)};
 }
 
@@ -101,7 +105,10 @@ export function taskInbox(state, revision, day, owner) {
       owned.push({id, text, due, status, daysOverdue, taskRevision, offeredTo:pendingOffer?.to ?? null, ...warning});
     }
     if (pendingOffer && (task.owner === owner || pendingOffer.to === owner)) {
+      const deadlineShiftDays = daysBetween(due,pendingOffer.due);
       const offer = {id, text, currentDue:due, offeredOn:pendingOffer.date,
+        currentStatus:status, currentDaysOverdue:daysOverdue, deadlineShiftDays,
+        deadlineChange:deadlineShiftDays > 0 ? 'extension' : deadlineShiftDays < 0 ? 'acceleration' : 'unchanged',
         proposedDue:pendingOffer.due, ...deadline(day, pendingOffer.due),
         offerRevision:pendingOffer.revision, reason:pendingOffer.reason, ...warning};
       if (task.owner === owner) outgoing.push({...offer,to:pendingOffer.to});

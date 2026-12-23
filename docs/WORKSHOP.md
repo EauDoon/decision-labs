@@ -57,6 +57,12 @@ tie for first in every completion. These bounds hold recorded scores and
 weights fixed. They fill no cells and do not unlock a decision. Without two
 options and a criterion the report has no rows.
 
+Use `score-ranges DIR [REVISION]` to challenge a recorded rating. Each
+alternative changes one score from 0 through 4, keeping every other score and
+weight fixed. Compare its new total with `bestRivalPoints`. The `changed`
+flag includes ties that add or drop a leader. An incomplete scorecard lists
+the missing criteria and withholds alternatives. The journal stays unchanged.
+
 Use `weight-ranges DIR [REVISION]` to see how far one criterion's weight
 could change before a different option takes first place. In this example,
 buyer coverage stays ahead for readiness weights 1 through 4. Partnership

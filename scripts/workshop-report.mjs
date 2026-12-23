@@ -63,6 +63,33 @@ export function sensitivity(state) {
   });
 }
 
+// Revisit one recorded judgment at a time. All competing totals stay fixed.
+export function scoreRanges(state, revision) {
+  const {complete, leaders, rows} = compareOptions(state);
+  const missing = rows.filter(row => row.missing.length)
+    .map(row => ({option:row.option, criteria:row.missing}));
+  const report = {revision, complete, leaders, missing, ratings:[]};
+  if (!complete) return report;
+
+  const weights = new Map(state.criteria.map(c => [c.id,c.weight]));
+  const totals = new Map(rows.map(row => [row.option,row.points]));
+  const ordered = [...state.ratings].sort((a,b) => byId(a.option,b.option) || byId(a.criterion,b.criterion));
+  for (const {option,criterion,score} of ordered) {
+    const rivals = rows.filter(row => row.option !== option);
+    const best = rivals[0].points;
+    const top = rivals.filter(row => row.points === best).map(row => row.option);
+    const alternatives = [];
+    for (let value = 0; value <= 4; value++) {
+      const points = totals.get(option) + (value - score) * weights.get(criterion);
+      const winners = points > best ? [option] : points < best ? top : [...top,option].sort(byId);
+      const changed = winners.length !== leaders.length || winners.some((id,i) => id !== leaders[i]);
+      alternatives.push({score:value, points, leaders:winners, changed});
+    }
+    report.ratings.push({option, criterion, score, bestRivalPoints:best, alternatives});
+  }
+  return report;
+}
+
 // Change one weight at a time. Reuse the fixed part of each score instead
 // of rebuilding a full comparison and sorting it for every possible weight.
 export function weightRanges(state, revision) {
