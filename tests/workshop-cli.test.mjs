@@ -58,6 +58,18 @@ test('a fresh CLI process at every step carries a four-workbench decision from p
   assert.deepEqual(json('sensitivity',dir).map(s=>[s.omitted,s.changed]),[['delivery',true],['timing',false]]);
   assert.deepEqual(json('score-bounds',dir,'9'),partial);
   assert.equal(json('score-bounds',dir).complete,true);
+  const revisions = json('score-ranges',dir);
+  assert.deepEqual(revisions.leaders,['fast']);
+  const rating = revisions.ratings.find(r=>r.option==='fast' && r.criterion==='delivery');
+  assert.equal(rating.bestRivalPoints,6);
+  assert.deepEqual(rating.alternatives.map(a=>[a.score,a.points,a.leaders,a.changed]),[
+    [0,0,['small'],true], [1,2,['small'],true], [2,4,['small'],true],
+    [3,6,['fast','small'],true], [4,8,['fast'],false],
+  ]);
+  assert.deepEqual(json('score-ranges',dir,'9'),{
+    revision:9,complete:false,leaders:[],ratings:[],missing:[{option:'small',criteria:['timing']}],
+  });
+  assert.match(fail('--expect','9','score-ranges',dir),/revision conflict/);
   const weights = json('weight-ranges',dir);
   assert.deepEqual(weights.criteria.find(c=>c.criterion === 'timing').ranges, [
     {from:1,to:1,leaders:['fast']}, {from:2,to:100,leaders:['small']},
@@ -122,6 +134,7 @@ test('a fresh CLI process at every step carries a four-workbench decision from p
   assert.equal(json('restore',recovered,backup).revision,state.revision);
   assert.equal(invoke(workshop,['report',recovered]),currentReport);
   assert.deepEqual(json('status',recovered),state);
+  assert.deepEqual(json('score-ranges',recovered,'10'),revisions);
   assert.deepEqual(json('weight-ranges',recovered,'10'),weights);
   assert.match(fail('restore',dir,backup), /EEXIST/);
   assert.equal(readFileSync(book,'utf8'), JSON.stringify(example));
