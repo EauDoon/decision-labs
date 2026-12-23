@@ -29,7 +29,7 @@ Started 2026-09-12. Branch: `improve/consolidation-and-depth-20260912`.
 
 ## Completed this session
 
-### 1. Weekend Gap 1.6.0 (commit 92a6d5e3)
+### 1. Weekend Gap 1.6.0 (commit 6411a5e1)
 - One Show hours select replaces the 23 per-gate hide checkboxes
   (any-closed / every-closed / any-open / weekend / weekday / queued).
   Model gains `GANTT_HOUR_FILTERS`, `ganttHourMatchesFilter`; SVG builder takes
@@ -45,7 +45,7 @@ Started 2026-09-12. Branch: `improve/consolidation-and-depth-20260912`.
   markup-mirror tests retired; outcome tests added for filter semantics, legacy
   mapping, evidence buttons, keyboard set, workspace round trip).
 
-### 2. Hub catalog (commits 7b5c238c, 20000e01)
+### 2. Hub catalog (commits d7e532ea, 59f0fbf4)
 - ~40 copy controls + ~90 key bindings replaced by a coherent toolset: Copy intro /
   versions / jobs / How it works / Trust, keys 1-4, section focus keys h/m/n/w/k/t,
   last-launched l/o/x, print p, ? help, Esc close. What's new collapsed to 5 real
@@ -58,7 +58,7 @@ Started 2026-09-12. Branch: `improve/consolidation-and-depth-20260912`.
   every handled key is listed; banned browser keys unbound; 404 copy derives from
   printed content; PUBLIC_PATHS/CSP/host/method boundary preserved.
 
-### 3. Partnership Breakpoint 1.6.0 (commit 2f627239)
+### 3. Partnership Breakpoint 1.6.0 (commit c756fda8)
 - `calculatePartnership` returns `rankingDisagreement`: a deterministic comparison of
   the least-volume-headroom ranking and the first-relative-shock ranking, with honest
   reasons for agreement, disagreement, and unbounded cases. The First breakpoint panel
@@ -66,7 +66,7 @@ Started 2026-09-12. Branch: `improve/consolidation-and-depth-20260912`.
   Growth at a Cost preset demonstrates the disagreement; verified in-browser via a
   share link (note renders naming both participants, 0 resource requests).
 
-### 4. The Smallest Agreement 1.5.34 (commit 319147f3)
+### 4. The Smallest Agreement 1.5.34 (commit 38668a7a)
 - New tests cross-check `findSmallestAgreement` against an independent exhaustive
   brute-force reference on fixed small cases (thresholds, budgets, single clause,
   locked clause). Status and change cost agree everywhere; infeasible cases proven
@@ -91,33 +91,33 @@ Started 2026-09-12. Branch: `improve/consolidation-and-depth-20260912`.
   and Growth-at-a-Cost (disagreement, via share link) cases.
 - file:// standalone operation verified via headless Chrome on all four apps.
 
-## Depth campaign M1-M8 (2026-09-12, commits 9771384f-8fd880c9-db00eb1a)
+## Depth campaign M1-M8 (2026-09-12, commits d3536bcd-3bac3a2f-566faa1a)
 
 Substantive capability milestones, one version bump each, all with model/UI/CLI/docs/tests and rebuilt standalones:
 
-### M1. Partnership Breakpoint 1.7.0 (commit 9771384f)
+### M1. Partnership Breakpoint 1.7.0 (commit d3536bcd)
 - Multi-period commercial planning: cash lags, recovery/funding, review/CLI/brief/CSV.
 
-### M2. Partnership Breakpoint 1.8.0 (commit 79473a79)
+### M2. Partnership Breakpoint 1.8.0 (commit b3351f79)
 - Negotiation alternatives on a declared grid (fee levels, share modes, commitment relief, up to 3 capacity investments); grids above 120 rejected; apply flow with undo; CSV export.
 
-### M3. Common Cart 1.5.0 (commit 402ebfc8)
+### M3. Common Cart 1.5.0 (commit 221c580c)
 - Bounded exact multi-merchant procurement planner (250k-node bound), reference agreement, privacy-safe merchant summary.
 
-### M4. Common Cart 1.6.0 (commit 134744b3)
+### M4. Common Cart 1.6.0 (commit e2ad07fd)
 - Supplier contingency experiments, standard withdrawal set, organizer/merchant exports, review/CLI.
 
-### M5. The Smallest Agreement 1.5.35 (commit 7ce28939)
+### M5. The Smallest Agreement 1.5.35 (commit 00f658d2)
 - Explicit option relationships: requires/excludes/linked, validation, search integration, editor, reference tests.
 
-### M6. The Smallest Agreement 1.6.0 (commit 0bcd8dc6)
+### M6. The Smallest Agreement 1.6.0 (commit 3f35a889)
 - Negotiation rounds with immutable baselines, human notes/decision separation, workspace rounds, CLI rounds.
 
-### M7. Weekend Gap 1.7.0 (commit 8fd880c9)
+### M7. Weekend Gap 1.7.0 (commit 3bac3a2f)
 - Configurable horizons (24-336 whole hours, default 72 byte-identical) and calendar overrides (max 32, half-open ranges, later-wins-per-field, reject-don't-clamp). Fixed mid-verification: override editor escaping the scenario form (typing reset rows), focus loss on valid edits, invalid-range status messaging.
 - Catalog/README versions bumped; hub whats-new pin test tracks the release.
 
-### M8. Weekend Gap 1.8.0 (commit db00eb1a)
+### M8. Weekend Gap 1.8.0 (commit 566faa1a)
 - Scheduled funding tranches (max 16) with cost accounting; costs never reduce reserve; planner deadline-scoped; comparisons list schedule changes; CLI `funding` command; CLI accepts dated schedule fields (previously rejected `calendarOverrides` files).
 - Also fixed: review tools hardcoded to 72h (crashed below 72, rejected scheduled scenarios), comparison change lists omitting schedule keys, horizon-pinned labels and headings.
 - Caught during verification: unconditional hourly cent-rounding of the reserve broke the planner's cent-exact recurrence; fixed to add-only-when-funded so no-tranche runs stay byte-identical.
@@ -174,7 +174,7 @@ Reproduce the scenarios with `node --test tests/workshop-*.test.mjs` (POSIX shel
 
 ## Paired scenario experiments, November 30, 2026
 
-Starting at `d9ebb2c`, the published workshop guide restored its revision-18 report byte for byte. The 13 workshop process, report and journal tests passed before edits. A recovery probe removed the final event from an otherwise valid legacy backup. Restore accepted the shortened history at revision 17. New backups now verify the event count and fingerprint before creating a destination.
+Starting at `af74c2f`, the published workshop guide restored its revision-18 report byte for byte. The 13 workshop process, report and journal tests passed before edits. A recovery probe removed the final event from an otherwise valid legacy backup. Restore accepted the shortened history at revision 17. New backups now verify the event count and fingerprint before creating a destination.
 
 The second pass connects declared scenario changes to a model outcome a reviewer can cite. A plan freezes the baseline, proposed numeric changes, reasons and a prediction. Native replay returns the original and variant measurements, per-row unit-aware deltas and a matched, contradicted or unavailable verdict. Each workshop attachment publishes the pair and its experiment record together. Historical reports and portable restoration retain the measured evidence.
 
@@ -182,7 +182,7 @@ The [worked experiment](docs/EXPERIMENTS.md) reproduces a 200-unit/month reducti
 
 ## Native threshold sweeps, November 30, 2026
 
-Starting at `803d2b0`, the published paired workflow verified its two native evidence packets, recorded the choice and restored the revision-8 report byte for byte. All nine paired/measurement tests passed before edits. Changing only the prediction in an existing 2.1 plan silently changed its replayed verdict. New plans now check the full baseline and design, while archived paired plans still replay.
+Starting at `e6500e2`, the published paired workflow verified its two native evidence packets, recorded the choice and restored the revision-8 report byte for byte. All nine paired/measurement tests passed before edits. Changing only the prediction in an existing 2.1 plan silently changed its replayed verdict. New plans now check the full baseline and design, while archived paired plans still replay.
 
 The [threshold workflow](docs/SWEEPS.md) varies one assumption over a bounded grid and attaches both the measurements and their evidence to the decision. A four-point cost sweep returned 900, 700, 500 and 200 units/month; equality met the owner's 500-unit requirement. A seven-point native agreement sweep changed leader packages and crossed its margin threshold five times. Unavailable readings remain gaps. A separate five-quote run reproduced an inclusive at-most crossing from 1,800 to 1,964, verified both its five-packet book and two-packet bracket, and restored its decision report exactly.
 
@@ -190,7 +190,7 @@ A pre-merge test recursively alphabetized all keys in a sealed plan made from a 
 
 ## Prospective outcome review acceptance plan, November 30, 2026
 
-The baseline is public main `1eae727`. Before editing, the [threshold sweep](docs/SWEEPS.md) produced profit headroom of 900, 700, 500 and 200 units/month for quotes 1,600 through 2,300. The crossing book verified both native packets at 2,000 and 2,300. The guide's restored revision-8 decision report matched the original byte for byte. All eight existing sweep tests passed.
+The baseline is public main `58beada`. Before editing, the [threshold sweep](docs/SWEEPS.md) produced profit headroom of 900, 700, 500 and 200 units/month for quotes 1,600 through 2,300. The crossing book verified both native packets at 2,000 and 2,300. The guide's restored revision-8 decision report matched the original byte for byte. All eight existing sweep tests passed.
 
 The missing practitioner step is following up on a chosen option against a prediction committed before the decision. The existing journal records a free-text outcome. The proposed flow binds a dated expectation and absolute tolerance to the alternative, native case alias, row and metric. After a choice, a dated synthetic native observation or explicit missing-evidence record should leave the original commitment and historical report recoverable.
 
@@ -202,7 +202,7 @@ Pre-merge review found that entering `1.0000000000000001` could silently store `
 
 ## Correcting a closed observation, final-round acceptance plan
 
-Public main `f4fa05e` reproduced the [prospective review](docs/OUTCOME_REVIEW.md) before editing. Its journal recorded missing evidence at revision 10 and native headroom of 450 at revision 11 against 500 ± 50. A separate branch measured 200 outside tolerance. The restored report matched the original and the recovered observation passed native casebook verification. All five prospective-review tests passed. Attempting to record the corrected 200 reading on the closed 450 journal was rejected.
+Public main `768d8ea` reproduced the [prospective review](docs/OUTCOME_REVIEW.md) before editing. Its journal recorded missing evidence at revision 10 and native headroom of 450 at revision 11 against 500 ± 50. A separate branch measured 200 outside tolerance. The restored report matched the original and the recovered observation passed native casebook verification. All five prospective-review tests passed. Attempting to record the corrected 200 reading on the closed 450 journal was rejected.
 
 The practitioner needs to correct a bad source after closing a numerical review, including after reopening a later round. The proposed workflow appends a replacement that names the exact current forecast revision, source, reason and correction date. It retains the original observation date, forecast, choice, source packet and verdict. If no valid replacement is available, a withdrawal should explicitly reopen the evidence question; reinstatement must name that withdrawal.
 
@@ -218,7 +218,7 @@ Three new regression tests exercise revision-specific evidence, null and zero, t
 
 ## Forecast accountability across rounds, acceptance plan
 
-On public main `5e1ba3b`, the complete correction guide reproduced the native headroom sequence 450, 200, withdrawal, and reinstated 450. Both recovered packets verified. All eight existing outcome tests passed. The journal could show each forecast's history. Comparing forecast performance across decisions required the practitioner to assemble their own denominator from individual reviews.
+On public main `77b7de5`, the complete correction guide reproduced the native headroom sequence 450, 200, withdrawal, and reinstated 450. Both recovered packets verified. All eight existing outcome tests passed. The journal could show each forecast's history. Comparing forecast performance across decisions required the practitioner to assemble their own denominator from individual reviews.
 
 The new read-only scorecard will replay a chosen revision, count each forecast once at its then-current status, and reconcile coverage and tolerance hits to individual forecast/packet receipts. Separate totals for pending, missing, native unavailable and withdrawn evidence will make incomplete follow-up visible. Group by decision round and exact native metric identity. The acceptance fixture needs one hit, one miss, one missing and one withdrawn to produce measured coverage 2/4, measured hit fraction 1/2, and all-selected hit fraction 1/4. Future corrections or choices appearing in an older cutoff, a lost zero or a combined cross-unit error estimate would falsify the implementation.
 
@@ -232,7 +232,7 @@ The scorecard reads journals without adding events. Its fractions describe the p
 
 ## Dated evidence reconciliation, acceptance plan
 
-The public 2.5 journal at `f6fed6d` passed the published scorecard walkthrough and both scorecard tests before changes. Revision 24 held two measured forecasts, one missing and one withdrawn across four selected commitments. Historical and restored scorecards matched. Its totals could tell the facilitator that evidence was missing, but identifying which packets to collect on a particular day required interpreting every forecast's history manually.
+The public 2.5 journal at `fed3e37` passed the published scorecard walkthrough and both scorecard tests before changes. Revision 24 held two measured forecasts, one missing and one withdrawn across four selected commitments. Historical and restored scorecards matched. Its totals could tell the facilitator that evidence was missing, but identifying which packets to collect on a particular day required interpreting every forecast's history manually.
 
 The proposed reconciliation queue uses an explicit review date and journal revision. It will show which selected forecasts need attention, the original decision owner, how overdue the evidence is, which native packet the commitment used and whether the reviewer needs an initial observation or an amendment. As a falsifier, the same revision 24 should show one due missing-capacity item on March 1 and two overdue items on March 2 after the cost withdrawal. A measured zero, rejected alternative, or future filing in the due queue would fail acceptance. A correction naming the withdrawn revision should close the cost item while preserving the original queue, prior source and frozen reference across restore.
 
@@ -246,7 +246,7 @@ Two CLI regression tests cover selecting work across rounds, obtaining evidence,
 
 ## Review handoff and intake, acceptance plan
 
-Public main `99ab71e` reproduced the full dated queue guide and its two targeted regressions before editing. At revision 24 the March 2 queue had a missing capacity and a withdrawn cost. The guarded single correction advanced to revision 25 and left the capacity outstanding. The workflow required separate submissions for each outstanding forecast, allowing a valid first item to persist if the second failed.
+Public main `4a8c71e` reproduced the full dated queue guide and its two targeted regressions before editing. At revision 24 the March 2 queue had a missing capacity and a withdrawn cost. The guarded single correction advanced to revision 25 and left the capacity outstanding. The workflow required separate submissions for each outstanding forecast, allowing a valid first item to persist if the second failed.
 
 The proposed handoff freezes named due requests, their revision, journal history and native correction receipts. Check all responses against this exact handoff, then commit the whole set as one revision. A read-only preview must identify each erroneous item. An independent sequential journal serves as the comparator for individual readings, verdicts and native packets. A bad second packet, stale same-revision branch, duplicate retry or racing submission must never create an incomplete or duplicate batch. A restored journal must reproduce the original pre-intake queue, the joint receipt and both forecast-specific evidence packets.
 
@@ -260,7 +260,7 @@ The read-only preview explicitly exposes item validity and, when valid, the resp
 
 ## Disposition of forecast misses, research plan
 
-Before editing, public main `5def8a2` passed the published intake workflow and both focused intake tests. Its revision-25 receipt measured capacity 0 within tolerance and cost headroom 200 outside the precommitted 500 ± 50 range. The admissions matched separate ordinary submissions at 25 and 26; a rejected batch left the journal unchanged. Both evidence requests were complete. The workshop did not record whether a reviewer accepted the variance or assigned work on that particular measurement.
+Before editing, public main `fbac6b3` passed the published intake workflow and both focused intake tests. Its revision-25 receipt measured capacity 0 within tolerance and cost headroom 200 outside the precommitted 500 ± 50 range. The admissions matched separate ordinary submissions at 25 and 26; a rejected batch left the journal unchanged. Both evidence requests were complete. The workshop did not record whether a reviewer accepted the variance or assigned work on that particular measurement.
 
 The new workflow will bind either a reasoned acceptance or an owned follow-up task to a forecast ID and its current missed numeric revision. A later correction that still misses requires a new decision about the revised evidence. The original assignment remains available after a withdrawal or a later round. Disposition filing and task creation must be atomic.
 
@@ -276,7 +276,7 @@ The CLI regressions also checked that a measured zero can either miss or meet it
 
 ## Workshop 2.9 — agreed transfers of open work
 
-- Baseline at `3d78c6dd207e98b61f92d4e3a6a65687cbedc84c`. Replayed the public forecast exception walkthrough through revision 31. The Analyst owned invoice-check from revision 27 until a completion note at 30. The original owner and deadline could never be transferred, even when the investigation moved to another round.
+- Baseline at `2f6e5086f331da41709ef304ff757924d6a04ea4`. Replayed the public forecast exception walkthrough through revision 31. The Analyst owned invoice-check from revision 27 until a completion note at 30. The original owner and deadline could never be transferred, even when the investigation moved to another round.
 - Acceptance plan before implementation. Offer that specific task to a second named owner, check the original deadline while waiting, decline, reoffer, then accept after the proposed deadline. Independently derive the binding owner, due date and overdue days from the original task and answered offers. Competing replies must yield one receipt. Completion during a pending offer must keep the original terms.
 - Falsifiers include a transfer on offer or decline, a stale or wrong recipient response that appends a revision, lost forecast evidence provenance, or different historical views after restoring a clean backup. Only synthetic local journals are used.
 
@@ -285,7 +285,7 @@ The CLI regressions also checked that a measured zero can either miss or meet it
 
 ## Workshop 2.10 prospective checks after a completed assignment
 
-- Before edits, the public 2.9 task-transfer walkthrough on `a60fa5943d4ff9e6ed4253d129f2d00f72d44071` ended with a restored, completed invoice-check at revision 35. Its assigned native reading of 200 missed the original 500 ± 50 range. A later scientific observation had no separate destination once the task was complete.
+- Before edits, the public 2.9 task-transfer walkthrough on `ac4cc838ac177ec08d371bfd8514cb34d66fa9b9` ended with a restored, completed invoice-check at revision 35. Its assigned native reading of 200 missed the original 500 ± 50 range. A later scientific observation had no separate destination once the task was complete.
 - Acceptance plan: schedule a date after completion of a miss-linked task, file absence or a native unavailable result if necessary, then measure a new observation without modifying the original forecast. Recover both native packets and historical cutoffs on a fresh restore.
 - Comparator: use Python decimal arithmetic on the baseline and later native readings. A subsequent 435 is closer but outside, 450 is closer and within, and 800 remains equally far from 500 on the opposite side. Refuse wrong native identity, premature or stale filings and duplicate closure without advancing the journal.
 
@@ -294,7 +294,7 @@ The CLI regressions also checked that a measured zero can either miss or meet it
 
 ## Workshop 2.11 amendments to closed rechecks
 
-- Baseline before edits: replayed the published 2.10 guides on `b6957089c1c3331ce95b095f7a78aecc9bc4a51e` into a new local workshop. An April 2 reading of 450 met the committed 500 ± 50 range at revision 38. An attempted replacement using the genuine 435 packet was refused because that recheck had closed.
+- Baseline before edits: replayed the published 2.10 guides on `c48495b1535815bf1148ac4a6418d1ce7b8b52eb` into a new local workshop. An April 2 reading of 450 met the committed 500 ± 50 range at revision 38. An attempted replacement using the genuine 435 packet was refused because that recheck had closed.
 - Acceptance plan: correct the original result to 435, withdraw it when its source is disputed, and reinstate the original 450 packet if confirmed. Track original measurement day, later filing days, reviewers, reasons and superseded receipts. Compare all readings with the original assigned observation of 200 using Python Decimal arithmetic.
 - Falsifiers: a 435 result remains inside tolerance, a withdrawal counts as zero, a stale or cross-task filing appends an event, a corrected null can be overwritten by ordinary intake, or a fresh restore changes an original packet or historical report.
 
