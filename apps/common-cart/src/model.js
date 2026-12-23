@@ -3,8 +3,9 @@ const MAX_OFFERS = 40;
 const MAX_UNITS = 5000;
 const MAX_TIERS = 8;
 const MAX_SHARE_LENGTH = 60_000;
-const SCENARIO_FIELDS = ["title", "currency", "buyers", "offers"];
-const BUYER_FIELDS = ["id", "label", "category", "quantity", "maxUnitPrice", "maxOrderTotal", "latestDeliveryDays", "allowedVariants"];
+const SCENARIO_FIELDS = ["title", "currency", "buyers", "offers", "planning"];
+const PLANNING_FIELDS = ["maxTotalCost", "minimumUnits", "minimumBuyers", "maxOffers", "requiredBuyerIds"];
+const BUYER_FIELDS = ["id", "label", "category", "quantity", "maxUnitPrice", "maxOrderTotal", "maxLandedCost", "latestDeliveryDays", "allowedVariants"];
 const OFFER_FIELDS = ["id", "merchant", "category", "variant", "unitPrice", "minimumUnits", "deliveryDays", "capacity", "shippingPerBuyer", "tiers", "fulfillment"];
 const TIER_FIELDS = ["minimumUnits", "unitPrice"];
 
@@ -1790,7 +1791,8 @@ export function restoreExampleOffers(rawScenario, name = "neighbourhood") {
     title: scenario.title,
     currency: scenario.currency,
     buyers: scenario.buyers,
-    offers: example.offers
+    offers: example.offers,
+    planning: scenario.planning
   });
 }
 
@@ -2085,7 +2087,7 @@ export function createBuyerCsv(rawScenario, offerId) {
  */
 export function multiMerchantPlanCsv(rawScenario) {
   const scenario = validateScenario(rawScenario);
-  const plan = planMultiMerchant(scenario);
+  const plan = planPurchases(scenario);
   const buyerById = new Map(scenario.buyers.map((buyer) => [buyer.id, buyer]));
   const rows = [["Private buyer label", "Buyer", "Merchant", "Offer", "Currency", "Allocated quantity", "Unit price", "Items cost", "Shipping", "Order total", "Plan status"]];
   for (const entry of plan.assignments) {
@@ -2300,14 +2302,14 @@ export function importBuyersFromCsv(rawScenario, text) {
   const scenario = validateScenario(rawScenario);
   const buyers = parseBuyerCsv(text);
   if (buyers.length < 1) throw new ScenarioError("Buyer CSV needs a header row and at least one buyer.");
-  return validateScenario({ ...scenario, buyers });
+  return validateScenario({ ...scenario, buyers, planning: planningForBuyers(scenario.planning, buyers) });
 }
 
 export function importBuyersFromTable(rawScenario, text) {
   const scenario = validateScenario(rawScenario);
   const buyers = parseBuyerTable(text);
   if (buyers.length < 1) throw new ScenarioError("Buyer CSV needs a header row and at least one buyer.");
-  return validateScenario({ ...scenario, buyers });
+  return validateScenario({ ...scenario, buyers, planning: planningForBuyers(scenario.planning, buyers) });
 }
 
 export function buyerCsvTemplate() {
@@ -2980,6 +2982,7 @@ export function winningOfferEvidenceToMarkdown(rawScenario) {
   return `${lines.join("\n")}\n`;
 }
 
+/** Neutral buyer labels for sharing. Purchase limits are left out: they show the group's budget and priorities. */
 export function redactBuyerLabels(rawScenario) {
   const scenario = validateScenario(rawScenario);
   return {
@@ -3010,7 +3013,32 @@ export function validateScenario(candidate) {
   const normalizedOffers = offers.map((entry, index) => validateOffer(entry, index));
   uniqueIds(normalizedBuyers, "buyer");
   uniqueIds(normalizedOffers, "offer");
-  return { title, currency: currency.toUpperCase(), buyers: normalizedBuyers, offers: normalizedOffers };
+  const planning = validatePlanning(own(candidate, "planning"), normalizedBuyers);
+  return { title, currency: currency.toUpperCase(), buyers: normalizedBuyers, offers: normalizedOffers, ...(planning ? { planning } : {}) };
+}
+
+/** Optional purchase limits. A room with no active limit stores no planning field, so older rooms are unchanged. */
+function validatePlanning(entry, buyers) {
+  if (entry === undefined) return null;
+  if (!entry || typeof entry !== "object" || Array.isArray(entry)) throw new ScenarioError("Purchase limits must be an object.");
+  rejectUnknownFields(entry, PLANNING_FIELDS, "Purchase limits");
+  const planning = {};
+  const maxTotalCost = own(entry, "maxTotalCost");
+  const minimumUnits = own(entry, "minimumUnits");
+  const minimumBuyers = own(entry, "minimumBuyers");
+  const maxOffers = own(entry, "maxOffers");
+  const ids = own(entry, "requiredBuyerIds");
+  if (maxTotalCost !== undefined) planning.maxTotalCost = finite(maxTotalCost, "Group budget", 0, 1_000_000_000_000);
+  if (minimumUnits !== undefined) planning.minimumUnits = integer(minimumUnits, "Minimum units", 0, MAX_BUYERS * MAX_UNITS);
+  if (minimumBuyers !== undefined) planning.minimumBuyers = integer(minimumBuyers, "Minimum buyers", 0, MAX_BUYERS);
+  if (maxOffers !== undefined) planning.maxOffers = integer(maxOffers, "Maximum offers", 0, MAX_OFFERS);
+  if (ids !== undefined) {
+    if (!Array.isArray(ids) || new Set(ids).size !== ids.length || ids.some((id) => !buyers.some((buyer) => buyer.id === id))) {
+      throw new ScenarioError("Must-include buyers must be distinct buyer ids from this room.");
+    }
+    if (ids.length) planning.requiredBuyerIds = [...ids].sort(compareText);
+  }
+  return Object.keys(planning).length ? planning : null;
 }
 
 function validateBuyer(entry, index) {
@@ -3021,13 +3049,21 @@ function validateBuyer(entry, index) {
   if (!Array.isArray(allowedVariants) || allowedVariants.length < 1 || allowedVariants.length > 12) {
     throw new ScenarioError(`${prefix} accepted variants must contain 1 to 12 names.`);
   }
+  // Rooms saved by the earlier standalone Common Cart call this maxLandedCost.
+  // No order can cost more than 5,001,000,000, so a higher old cap never binds.
+  const oldCap = own(entry, "maxLandedCost");
+  if (oldCap !== undefined && own(entry, "maxOrderTotal") !== undefined) {
+    throw new ScenarioError(`${prefix} must use maxOrderTotal or maxLandedCost, not both.`);
+  }
+  const maxOrderTotal = oldCap === undefined ? own(entry, "maxOrderTotal")
+    : Math.min(finite(oldCap, `${prefix} maximum order total`, 0, 1_000_000_000_000), 5_001_000_000);
   return {
     id: requiredText(own(entry, "id"), `${prefix} id`, 24),
     label: requiredText(own(entry, "label"), `${prefix} private label`, 60),
     category: requiredText(own(entry, "category"), `${prefix} category`, 60),
     quantity: integer(own(entry, "quantity"), `${prefix} quantity`, 1, MAX_UNITS),
     maxUnitPrice: finite(own(entry, "maxUnitPrice"), `${prefix} max item price`, 0, 1_000_000),
-    ...(own(entry, "maxOrderTotal") === undefined ? {} : { maxOrderTotal: finite(own(entry, "maxOrderTotal"), `${prefix} maximum order total`, 0, 5_001_000_000) }),
+    ...(maxOrderTotal === undefined ? {} : { maxOrderTotal: finite(maxOrderTotal, `${prefix} maximum order total`, 0, 5_001_000_000) }),
     latestDeliveryDays: integer(own(entry, "latestDeliveryDays"), `${prefix} delivery limit`, 0, 365),
     allowedVariants: [...new Set(allowedVariants.map((value, variantIndex) => requiredText(value, `${prefix} variant ${variantIndex + 1}`, 60)))]
   };
@@ -3412,6 +3448,9 @@ export function planMultiMerchant(rawScenario, options = {}) {
   if (options !== undefined && (typeof options !== "object" || options === null || Array.isArray(options))) {
     throw new ScenarioError("Plan options must be an object.");
   }
+  // Rooms with purchase limits go to the planner that enforces them. Rooms
+  // without keep this search exactly: saved review packets replay its counts.
+  if (scenario.planning) return planPurchases(scenario, options);
   const nodeBudget = options.nodeBudget ?? MAX_PLAN_NODES;
   if (!Number.isInteger(nodeBudget) || nodeBudget < 1 || nodeBudget > MAX_PLAN_NODES) {
     throw new ScenarioError(`Plan node budget must be a whole number from 1 through ${MAX_PLAN_NODES}.`);
@@ -3542,6 +3581,356 @@ export function planMultiMerchant(rawScenario, options = {}) {
     totalCost,
     merchantCount: active.length,
   };
+}
+
+const MAX_PLAN_OFFER_STATES = 1_200_000;
+const PLAN_BEAM_WIDTH = 400;
+
+/**
+ * Purchase plan under the room's own limits (`scenario.planning`): pooled
+ * landed budget, minimum units, minimum buyers served, maximum offers used and
+ * buyers who must be included. Same objective and whole-order rules as
+ * planMultiMerchant.
+ *
+ * Buyers are placed in id order. Two partial plans that put the same units in
+ * every offer have the same future, so only the ones no other partial plan
+ * beats are kept. That merging, rather than listing every assignment, is what
+ * lets larger rooms finish. The search first looks only for plans that serve
+ * every unit that could be served, then widens in steps, so a room that can be
+ * filled is settled quickly.
+ *
+ * status is `optimal` (proven), `infeasible` (proven, with advice) or
+ * `too_large` (node budget reached; any plan shown meets every limit but is
+ * not proven best).
+ */
+export function planPurchases(rawScenario, options = {}) {
+  const scenario = validateScenario(rawScenario);
+  if (!options || typeof options !== "object" || Array.isArray(options)) throw new ScenarioError("Plan options must be an object.");
+  // Each partial plan costs time in proportion to the offers it tracks.
+  const nodeBudget = options.nodeBudget ?? Math.min(MAX_PLAN_NODES, Math.floor(MAX_PLAN_OFFER_STATES / Math.max(1, scenario.offers.length)));
+  if (!Number.isInteger(nodeBudget) || nodeBudget < 1 || nodeBudget > MAX_PLAN_NODES) {
+    throw new ScenarioError(`Plan node budget must be a whole number from 1 through ${MAX_PLAN_NODES}.`);
+  }
+  const limits = scenario.planning ?? {};
+  const room = planRoom(scenario);
+  const meter = { used: 0, max: nodeBudget };
+  const main = searchMostUnits(room, limits, meter);
+  let best = main.best;
+  if (!main.complete && !best) best = searchPlans(room, limits, { target: limits.minimumUnits ?? 0, beam: PLAN_BEAM_WIDTH, meter: { used: 0, max: Infinity } }).best;
+  const status = main.complete ? (best ? "optimal" : "infeasible") : "too_large";
+  // Advice gets its own allowance so a long search cannot silence it.
+  const advice = status === "too_large" || !scenario.planning ? null
+    : planAdvice(room, limits, best, { used: 0, max: nodeBudget });
+  const assignments = best?.assignments ?? [];
+  const served = new Set(assignments.flatMap((entry) => entry.buyerIds));
+  const unserved = room.buyers.filter((buyer) => !served.has(buyer.id)).map((buyer) => ({
+    buyerId: buyer.id, quantity: buyer.quantity, ...unservedReason(buyer, room, status, scenario.planning),
+  }));
+  return {
+    status,
+    optimal: status === "optimal",
+    objective: "Maximum fulfilled units, then minimum landed cost, then fewest offers, then deterministic assignment order. Not a fairness optimum.",
+    evaluatedNodes: meter.used,
+    nodeBudget,
+    limits: scenario.planning ?? null,
+    advice,
+    assignments,
+    unserved,
+    fulfilledUnits: best?.units ?? 0,
+    unservedUnits: unserved.reduce((sum, entry) => sum + entry.quantity, 0),
+    totalCost: best?.cost ?? 0,
+    merchantCount: assignments.length,
+  };
+}
+
+function unservedReason(buyer, room, status, limited) {
+  const entries = room.offers.map((offer) => ({ offer, reasons: incompatibilityReasons(buyer, cheapestBand(offer)) }));
+  const compatibleOfferIds = entries.filter(({ reasons }) => reasons.length === 0).map(({ offer }) => offer.id);
+  if (!compatibleOfferIds.length) {
+    return { compatibleOfferIds, note: "No compatible offer: " + entries.map(({ offer, reasons }) => `${offer.id} (${reasons.join(", ")})`).join("; ") };
+  }
+  if (status === "infeasible") return { compatibleOfferIds, note: "Compatible offers exist, but no plan meets every purchase limit." };
+  return { compatibleOfferIds, note: limited
+    ? "Compatible offers exist; capacity, minimum orders or the purchase limits prevented assignment."
+    : "Compatible offers exist; capacity or minimum orders (including affordable tier thresholds) prevented assignment." };
+}
+
+function cheapestBand(offer) {
+  return { ...offer, unitPrice: offer.tiers?.at(-1)?.unitPrice ?? offer.unitPrice, shippingPerBuyer: chargedShipping(offer) };
+}
+
+/** Everything the search needs that does not depend on the limits. */
+function planRoom(scenario) {
+  const buyers = [...scenario.buyers].sort((left, right) => compareText(left.id, right.id));
+  const offers = [...scenario.offers].sort((left, right) => compareText(left.id, right.id));
+  const shipping = offers.map(chargedShipping);
+  // A buyer who can only afford a discount needs that whole offer to reach the
+  // discount's quantity. Prices fall as quantity rises, so one threshold per
+  // buyer and offer is enough.
+  const choices = buyers.map((buyer) => offers.flatMap((offer, index) => {
+    const bands = [{ minimumUnits: offer.minimumUnits, unitPrice: offer.unitPrice }, ...(offer.tiers ?? [])];
+    const band = bands.find(({ unitPrice }) => incompatibilityReasons(buyer, { ...offer, unitPrice, shippingPerBuyer: shipping[index] }).length === 0);
+    return band && band.minimumUnits <= offer.capacity && buyer.quantity <= offer.capacity ? [{ index, need: band.minimumUnits }] : [];
+  }));
+  return { buyers, offers, shipping, choices };
+}
+
+/** Widens from "serve everything" until a plan is found or every plan has been covered. */
+function searchMostUnits(room, limits, meter, floor = limits.minimumUnits ?? 0) {
+  const demand = room.offers.map(() => 0);
+  let any = 0;
+  room.choices.forEach((options, index) => {
+    if (options.length) any += room.buyers[index].quantity;
+    for (const option of options) demand[option.index] += room.buyers[index].quantity;
+  });
+  const ceiling = Math.min(any, room.offers.reduce((sum, offer, index) => sum + Math.min(offer.capacity, demand[index]), 0));
+  if (ceiling < floor) return { best: null, complete: true };
+  for (let slack = 0, step = Math.max(1, Math.ceil(ceiling / 16)); ; slack = slack ? slack * 2 : step) {
+    const target = Math.max(floor, ceiling - slack);
+    const result = searchPlans(room, limits, { target, meter });
+    if (!result.complete || result.best || target === floor) return result;
+  }
+}
+
+const byUnits = (left, right) => right.units - left.units || left.cost - right.cost;
+const byCost = (left, right) => left.cost - right.cost || right.units - left.units;
+
+/**
+ * One pass over the buyers. `target` drops partial plans that can no longer
+ * reach that many units. `beam` keeps only the most promising partial plans,
+ * which gives up the proof. `missing` allows required buyers to be left out
+ * and looks for the smallest such group.
+ */
+function searchPlans(room, limits, { target = 0, objective = byUnits, beam = 0, missing = false, meter }) {
+  const { buyers, offers, shipping, choices } = room;
+  const count = offers.length;
+  const required = new Set(limits.requiredBuyerIds ?? []);
+  const budget = limits.maxTotalCost ?? Infinity;
+  const maxOffers = limits.maxOffers ?? Infinity;
+  const minimumBuyers = limits.minimumBuyers ?? 0;
+  const lowestPrice = offers.map((offer) => offer.tiers?.at(-1)?.unitPrice ?? offer.unitPrice);
+  const countBuyers = limits.minimumBuyers !== undefined || objective === byBuyers;
+  // What the buyers still to come could add, per offer and in total.
+  const potential = Array.from({ length: buyers.length + 1 }, () => new Array(count).fill(0));
+  const anyUnits = new Array(buyers.length + 1).fill(0);
+  const anyBuyers = new Array(buyers.length + 1).fill(0);
+  for (let index = buyers.length - 1; index >= 0; index -= 1) {
+    potential[index] = [...potential[index + 1]];
+    for (const option of choices[index]) potential[index][option.index] += buyers[index].quantity;
+    anyUnits[index] = anyUnits[index + 1] + (choices[index].length ? buyers[index].quantity : 0);
+    anyBuyers[index] = anyBuyers[index + 1] + (choices[index].length ? 1 : 0);
+  }
+
+  const viable = (state, next) => {
+    let room_ = 0;
+    let used = 0;
+    let floorCost = state.shipping;
+    for (let index = 0; index < count; index += 1) {
+      const units = state.units[index];
+      const more = potential[next][index];
+      if (units) {
+        used += 1;
+        if (units + more < state.need[index]) return false;
+        floorCost += units * lowestPrice[index];
+      }
+      room_ += Math.min(offers[index].capacity - units, more);
+    }
+    return used <= maxOffers && withinTotal(floorCost, budget)
+      && state.total + Math.min(anyUnits[next], room_) >= target
+      && state.served + anyBuyers[next] >= minimumBuyers;
+  };
+
+  let layer = [{ units: new Array(count).fill(0), need: new Array(count).fill(0), members: new Array(count).fill(0),
+    total: 0, served: 0, shipping: 0, left: 0, leftCount: 0 }];
+  for (let index = 0; index < buyers.length; index += 1) {
+    const buyer = buyers[index];
+    const bit = 2 ** (buyers.length - 1 - index);
+    const merged = new Map();
+    const keep = (state) => {
+      if (!viable(state, index + 1)) return true;
+      let key = "";
+      for (let offer = 0; offer < count; offer += 1) key += String.fromCharCode(state.units[offer], state.need[offer]);
+      const rivals = merged.get(key);
+      if (!rivals) merged.set(key, [state]);
+      else {
+        if (rivals.some((rival) => beats(rival, state, countBuyers))) return true;
+        merged.set(key, [...rivals.filter((rival) => !beats(state, rival, countBuyers)), state]);
+      }
+      meter.used += 1;
+      return meter.used <= meter.max;
+    };
+    for (const state of layer) {
+      for (const { index: offer, need } of choices[index]) {
+        const units = state.units[offer] + buyer.quantity;
+        if (units > offers[offer].capacity) continue;
+        const next = { ...state, units: [...state.units], need: [...state.need], members: [...state.members],
+          total: state.total + buyer.quantity, served: state.served + 1, shipping: state.shipping + shipping[offer] };
+        next.units[offer] = units;
+        // Once the offer holds enough units the threshold no longer matters.
+        next.need[offer] = units >= Math.max(need, state.need[offer]) ? 0 : Math.max(need, state.need[offer]);
+        next.members[offer] += bit;
+        if (!keep(next)) return { best: null, complete: false };
+      }
+      const mustServe = required.has(buyer.id);
+      if (mustServe && !missing) continue;
+      if (!keep(mustServe ? { ...state, left: state.left + bit, leftCount: state.leftCount + 1 } : state)) return { best: null, complete: false };
+    }
+    layer = [...merged.values()].flat();
+    if (beam && layer.length > beam) {
+      const reach = (state) => state.total + Math.min(anyUnits[index + 1], state.units.reduce((sum, units, offer) =>
+        sum + Math.min(offers[offer].capacity - units, potential[index + 1][offer]), 0));
+      layer = layer.map((state) => ({ state, reach: reach(state), spend: state.units.reduce((sum, units, offer) => sum + units * lowestPrice[offer], state.shipping) }))
+        .sort((left, right) => right.reach - left.reach || left.spend - right.spend).slice(0, beam).map(({ state }) => state);
+    }
+  }
+
+  let best = null;
+  for (const state of layer) {
+    if (state.served < minimumBuyers || state.total < target) continue;
+    const candidate = finishPlan(state, room);
+    if (!withinTotal(candidate.cost, budget)) continue;
+    const order = best ? (objective(candidate, best) || candidate.assignments.length - best.assignments.length
+      || compareText(planSignature(candidate), planSignature(best))) : -1;
+    if (order < 0) best = candidate;
+  }
+  return { best, complete: !beam };
+}
+
+function byBuyers(left, right) {
+  return right.served - left.served || byUnits(left, right);
+}
+
+function byOffers(left, right) {
+  return left.assignments.length - right.assignments.length || byUnits(left, right);
+}
+
+/** Smallest group first, then the group whose ids sort first. */
+function byLeftOut(left, right) {
+  return left.leftCount - right.leftCount || right.left - left.left || byUnits(left, right);
+}
+
+/**
+ * True when the first partial plan is at least as good for every completion.
+ * Both hold the same units in every offer. Membership is stored with the first
+ * buyer in the highest bit, so a larger number is the earlier assignment.
+ */
+function beats(first, second, countBuyers) {
+  if (countBuyers && first.served < second.served) return false;
+  if (first.leftCount !== second.leftCount) { if (first.leftCount > second.leftCount) return false; }
+  else if (first.left !== second.left && first.left < second.left) return false;
+  if (first.shipping !== second.shipping) return first.shipping < second.shipping;
+  for (let index = 0; index < first.members.length; index += 1) {
+    if (first.members[index] !== second.members[index]) return first.members[index] > second.members[index];
+  }
+  return true;
+}
+
+function finishPlan(state, { buyers, offers, shipping }) {
+  const assignments = offers.flatMap((offer, index) => {
+    const units = state.units[index];
+    if (!units) return [];
+    const buyerIds = buyers.filter((_buyer, position) => Math.floor(state.members[index] / 2 ** (buyers.length - 1 - position)) % 2).map(({ id }) => id);
+    const unitPrice = tierPriceForUnits(offer, units);
+    const itemsCost = units * unitPrice;
+    const shippingCost = buyerIds.length * shipping[index];
+    return [{ offerId: offer.id, merchant: offer.merchant, buyerIds, units, unitPrice, shippingPerBuyer: shipping[index], itemsCost, shippingCost, totalCost: itemsCost + shippingCost }];
+  });
+  return { assignments, units: state.total, served: state.served, left: state.left, leftCount: state.leftCount,
+    cost: assignments.reduce((sum, entry) => sum + entry.totalCost, 0) };
+}
+
+function planSignature(plan) {
+  return JSON.stringify(plan.assignments.map((entry) => [entry.offerId, entry.buyerIds]));
+}
+
+function withinTotal(amount, maximum) {
+  return amount <= maximum || amount - maximum <= 16 * Number.EPSILON * Math.max(Math.abs(amount), Math.abs(maximum));
+}
+
+/**
+ * What a single changed limit would do, with every other limit kept. A value
+ * is a proven answer, null means that change alone cannot help, and a name
+ * listed in `unchecked` was not settled within the node budget.
+ */
+function planAdvice(room, limits, best, meter) {
+  const advice = { nextBudget: null, budget: null, units: null, offers: null, buyers: null, releaseAnyOne: [], releaseTogether: [], unchecked: [] };
+  const without = (field) => { const rest = { ...limits }; delete rest[field]; return rest; };
+  const ask = (name, run, read) => {
+    const { best: found, complete } = run();
+    if (!complete) advice.unchecked.push(name);
+    else if (found) advice[name] = read(found);
+  };
+  if (best) {
+    if (limits.maxTotalCost !== undefined) {
+      ask("nextBudget", () => searchPlans(room, without("maxTotalCost"), { target: best.units + 1, objective: byCost, meter }),
+        (plan) => ({ totalCost: plan.cost, fulfilledUnits: plan.units }));
+    }
+    return advice;
+  }
+  const floor = limits.minimumUnits ?? 0;
+  if (limits.maxTotalCost !== undefined) ask("budget", () => searchPlans(room, without("maxTotalCost"), { target: floor, objective: byCost, meter }), (plan) => plan.cost);
+  if (limits.minimumUnits) ask("units", () => searchMostUnits(room, without("minimumUnits"), meter), (plan) => plan.units);
+  if (limits.maxOffers !== undefined) ask("offers", () => searchPlans(room, without("maxOffers"), { target: floor, objective: byOffers, meter }), (plan) => plan.assignments.length);
+  if (limits.minimumBuyers) ask("buyers", () => searchPlans(room, without("minimumBuyers"), { target: floor, objective: byBuyers, meter }), (plan) => plan.served);
+  const required = limits.requiredBuyerIds ?? [];
+  if (required.length) {
+    ask("releaseTogether", () => searchPlans(room, limits, { target: floor, objective: byLeftOut, missing: true, meter }),
+      (plan) => { const served = new Set(plan.assignments.flatMap((entry) => entry.buyerIds)); return required.filter((id) => !served.has(id)); });
+    if (advice.releaseTogether.length === 1) {
+      for (const id of required) {
+        const { best: found, complete } = searchMostUnits(room, { ...limits, requiredBuyerIds: required.filter((other) => other !== id) }, meter);
+        if (!complete) { advice.unchecked.push("releaseAnyOne"); break; }
+        if (found) advice.releaseAnyOne.push(id);
+      }
+    }
+  }
+  return advice;
+}
+
+/**
+ * Replans two rooms and lists what changed for each buyer. Buyers and offers
+ * are matched by id, so both rooms must use the same currency.
+ */
+export function comparePlans(rawSaved, rawCurrent) {
+  const saved = validateScenario(rawSaved);
+  const current = validateScenario(rawCurrent);
+  if (saved.currency !== current.currency) throw new ScenarioError(`Plans use different currencies: ${saved.currency} and ${current.currency}.`);
+  const plans = [planPurchases(saved), planPurchases(current)];
+  const placed = plans.map((plan, side) => {
+    const places = new Map([saved, current][side].buyers.map((buyer) => [buyer.id, { offerId: null, merchant: null, quantity: buyer.quantity, totalCost: 0 }]));
+    for (const entry of plan.assignments) {
+      for (const id of entry.buyerIds) {
+        const { quantity } = places.get(id);
+        places.set(id, { offerId: entry.offerId, merchant: entry.merchant, quantity, totalCost: quantity * entry.unitPrice + entry.shippingPerBuyer });
+      }
+    }
+    return places;
+  });
+  const labels = new Map([...saved.buyers, ...current.buyers].map(({ id, label }) => [id, label]));
+  const changes = [...labels].map(([buyerId, label]) => ({ buyerId, label, before: placed[0].get(buyerId) ?? null, after: placed[1].get(buyerId) ?? null }))
+    .filter(({ before, after }) => JSON.stringify(before) !== JSON.stringify(after))
+    .sort((left, right) => compareText(left.buyerId, right.buyerId));
+  const summary = ({ status, fulfilledUnits, totalCost, merchantCount }) => ({ status, fulfilledUnits, totalCost, merchantCount });
+  return { currency: saved.currency, saved: summary(plans[0]), current: summary(plans[1]), changes };
+}
+
+/**
+ * A room from a parsed JSON file: a room export, or a purchase plan saved by
+ * the earlier standalone Common Cart, whose stored result is ignored.
+ */
+export function scenarioFromFile(parsed) {
+  if (parsed?.format !== "common-cart-purchase-plan") return validateScenario(parsed);
+  if (parsed.version !== 2) throw new ScenarioError("Only version 2 purchase plan files can be opened.");
+  return validateScenario(parsed.scenario);
+}
+
+/** Keeps the room's limits valid after buyers leave or are replaced. */
+export function planningForBuyers(planning, buyers) {
+  if (!planning?.requiredBuyerIds) return planning;
+  const ids = new Set(buyers.map(({ id }) => id));
+  const { requiredBuyerIds, ...rest } = planning;
+  const kept = requiredBuyerIds.filter((id) => ids.has(id));
+  return kept.length ? { ...rest, requiredBuyerIds: kept } : rest;
 }
 
 function tierPriceForUnits(offer, units) {
@@ -4159,7 +4548,8 @@ export function analyzeCartReview(rawScenario, tool) {
       if (!market.winner) return report(['Withdrawn buyer', 'Withdrawn units', 'Other originally served units', 'Other original units still served', 'Other original units lost'], [], 'No qualified winner exists to stress.');
       const winning = market.winner;
       return report(['Withdrawn buyer', 'Withdrawn units', 'Other originally served units', 'Other original units still served', 'Other original units lost'], scenario.buyers.filter((buyer) => winning.selectedBuyerIds.includes(buyer.id)).map((buyer) => {
-        const remaining = { ...scenario, buyers: scenario.buyers.filter((entry) => entry.id !== buyer.id) };
+        const buyers = scenario.buyers.filter((entry) => entry.id !== buyer.id);
+        const remaining = { ...scenario, buyers, planning: planningForBuyers(scenario.planning, buyers) };
         const result = evaluateOffer(remaining, winning.offer.id);
         const originalOther = scenario.buyers.filter((entry) => entry.id !== buyer.id && winning.selectedBuyerIds.includes(entry.id));
         const originalUnits = originalOther.reduce((sum, entry) => sum + entry.quantity, 0);
@@ -4206,7 +4596,7 @@ export function analyzeCartReview(rawScenario, tool) {
       });
       rows.push(['Unserved demand', '—', plan.unserved.length, plan.unservedUnits, '', '', '']);
       return report(['Merchant', 'Offer', 'Buyers', 'Units', 'Unit price', 'Shipping', 'Order total'], rows,
-        `Bounded exact plan (${plan.status}; ${plan.evaluatedNodes} nodes): maximum fulfilled units, then minimum landed cost, then fewest merchants, then deterministic order. Winner comparison: ${market.winner ? `${market.winner.offer.merchant} fills ${market.winner.fulfilledUnits} of ${market.totalRequestedUnits} units at ${market.winner.totalCost}` : 'no qualified single offer'}. This is a planning projection, not an order or a verified saving.`);
+        `Bounded exact plan (${plan.status}; ${plan.evaluatedNodes} nodes${scenario.planning ? '; purchase limits applied' : ''}): maximum fulfilled units, then minimum landed cost, then fewest merchants, then deterministic order. Winner comparison: ${market.winner ? `${market.winner.offer.merchant} fills ${market.winner.fulfilledUnits} of ${market.totalRequestedUnits} units at ${market.winner.totalCost}` : 'no qualified single offer'}. This is a planning projection, not an order or a verified saving.`);
     }
     case "contingency": {
       const set = standardContingencySet(scenario);
