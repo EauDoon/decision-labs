@@ -64,6 +64,9 @@ export function validateProposal(proposal) {
       if (isPlainObject(group) && Object.hasOwn(group, "minSupport") && (!isFiniteNumber(group.minSupport) || group.minSupport < 0 || group.minSupport > 100)) {
         errors.push(`groups[${index}].minSupport must be from 0 to 100, or omitted.`);
       }
+      if (isPlainObject(group) && Object.hasOwn(group, "supportUncertainty") && (!isFiniteNumber(group.supportUncertainty) || group.supportUncertainty < 0 || group.supportUncertainty > 100)) {
+        errors.push(`groups[${index}].supportUncertainty must be from 0 to 100 points, or omitted.`);
+      }
       if (isPlainObject(group) && Object.hasOwn(group, "veto") && typeof group.veto !== "boolean") {
         errors.push(`groups[${index}].veto must be a boolean, or omitted.`);
       }
@@ -287,6 +290,7 @@ export function canonicalProposal(proposal) {
       name: group.name,
       weight: group.weight,
       ...(Object.hasOwn(group, "minSupport") ? { minSupport: group.minSupport } : {}),
+      ...(Object.hasOwn(group, "supportUncertainty") ? { supportUncertainty: group.supportUncertainty } : {}),
       ...(group.veto === true ? { veto: true } : {}),
     })),
     clauses: proposal.clauses.map((clause) => ({
@@ -312,29 +316,55 @@ export function getOriginalOptions(proposal) {
   return proposal.clauses.map((clause) => clause.options.find((option) => option.original === true));
 }
 
-export function approvalForOptions(groups, options) {
-  const totalWeight = groups.reduce((sum, group) => sum + group.weight, 0);
-  const totalSupport = groups.reduce(
-    (sum, group) => sum + group.weight * options.reduce((optionSum, option) => optionSum + option.support[group.id], 0),
-    0,
-  );
-  const maximum = totalWeight * options.length * 100;
-  return maximum === 0 ? 0 : (totalSupport / maximum) * 100;
+/** Lower support bound for one option after the group's declared downside margin. */
+function guardedSupport(group, option) {
+  return Math.max(0, option.support[group.id] - (group.supportUncertainty ?? 0));
 }
 
-function approvalByGroup(groups, options) {
+function nominalSupport(group, option) {
+  return option.support[group.id];
+}
+
+/**
+ * Weights below normal floating-point range would quantize ordinary scores.
+ * An exact power-of-two rescale fixes that and leaves every other result unchanged.
+ */
+function weightScale(groups) {
+  return Math.max(...groups.map((group) => group.weight)) < 2 ** -500 ? 2 ** 600 : 1;
+}
+
+function weightedApproval(groups, options, supportOf) {
+  if (!groups.length || !options.length) return 0;
+  const scale = weightScale(groups);
+  const totalWeight = groups.reduce((sum, group) => sum + group.weight * scale, 0);
+  const totalSupport = groups.reduce(
+    (sum, group) => sum + group.weight * scale * options.reduce((optionSum, option) => optionSum + supportOf(group, option), 0),
+    0,
+  );
+  return (totalSupport / (totalWeight * options.length * 100)) * 100;
+}
+
+/** Overall approval after each group's declared downside margin. */
+export function approvalForOptions(groups, options) {
+  return weightedApproval(groups, options, guardedSupport);
+}
+
+export function approvalByGroup(groups, options) {
+  const mean = (group, supportOf) => options.reduce((sum, option) => sum + supportOf(group, option), 0) / options.length;
   return groups.map((group) => ({
     id: group.id,
     name: group.name,
     weight: group.weight,
-    approval: options.reduce((sum, option) => sum + option.support[group.id], 0) / options.length,
+    approval: mean(group, guardedSupport),
+    ...(group.supportUncertainty > 0 ? { nominalApproval: mean(group, nominalSupport), supportUncertainty: group.supportUncertainty } : {}),
   }));
 }
 
 /** Weighted support for one option using the same group weights as overall approval. */
 export function clauseWeightedSupport(groups, option) {
-  const totalWeight = groups.reduce((sum, group) => sum + group.weight, 0);
-  const totalSupport = groups.reduce((sum, group) => sum + group.weight * option.support[group.id], 0);
+  const scale = weightScale(groups);
+  const totalWeight = groups.reduce((sum, group) => sum + group.weight * scale, 0);
+  const totalSupport = groups.reduce((sum, group) => sum + group.weight * scale * guardedSupport(group, option), 0);
   return totalWeight === 0 ? 0 : totalSupport / totalWeight;
 }
 
@@ -384,7 +414,7 @@ export function clauseContributions(proposal, options) {
   };
 }
 
-function selectionSummary(proposal, options, baselineOptions = getOriginalOptions(proposal)) {
+export function selectionSummary(proposal, options, baselineOptions = getOriginalOptions(proposal)) {
   const changes = options
     .map((option, index) => ({ clause: proposal.clauses[index], option, baseline: baselineOptions[index] }))
     .filter(({ option, baseline }) => option.id !== baseline.id)
@@ -396,8 +426,8 @@ function selectionSummary(proposal, options, baselineOptions = getOriginalOption
       changeCost: option.changeCost,
     }));
   const groupDeltas = proposal.groups.map((group) => {
-    const before = baselineOptions.reduce((sum, option) => sum + option.support[group.id], 0) / baselineOptions.length;
-    const after = options.reduce((sum, option) => sum + option.support[group.id], 0) / options.length;
+    const before = baselineOptions.reduce((sum, option) => sum + guardedSupport(group, option), 0) / baselineOptions.length;
+    const after = options.reduce((sum, option) => sum + guardedSupport(group, option), 0) / options.length;
     return { id: group.id, name: group.name, weight: group.weight, before, after, delta: after - before };
   });
   const byGroup = approvalByGroup(proposal.groups, options);
@@ -421,6 +451,7 @@ function selectionSummary(proposal, options, baselineOptions = getOriginalOption
   return {
     options,
     approval: approvalForOptions(proposal.groups, options),
+    ...(proposal.groups.some((group) => group.supportUncertainty > 0) ? { nominalApproval: weightedApproval(proposal.groups, options, nominalSupport) } : {}),
     byGroup,
     changes,
     changeCost,
@@ -476,14 +507,32 @@ function compareText(a, b) {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+/** Thirteen significant digits absorb summation noise such as 0.1 + 0.2. */
+function rankValue(value) {
+  return Number(value.toPrecision(13));
+}
+
+/**
+ * Rank two amounts. Values closer than a fixed tolerance do not count as tied,
+ * because pairwise tolerances are not transitive and would let option order
+ * pick the winner. Rounding each value on its own keeps the order total.
+ */
+function compareAmounts(a, b) {
+  if (a === b) return 0;
+  if (Math.abs(a - b) > 1e-11 * Math.max(Math.abs(a), Math.abs(b))) return a - b;
+  return rankValue(a) - rankValue(b);
+}
+
 /**
  * Best-first ordering for passing candidates:
  * lower cost, fewer changed clauses, higher approval, then option ids by clause order.
  */
-function compareAgreements(a, b) {
-  if (Math.abs(a.changeCost - b.changeCost) > EPSILON) return a.changeCost - b.changeCost;
+export function compareAgreements(a, b) {
+  const cost = compareAmounts(a.changeCost, b.changeCost);
+  if (cost !== 0) return cost;
   if (a.changedClauseCount !== b.changedClauseCount) return a.changedClauseCount - b.changedClauseCount;
-  if (Math.abs(a.approval - b.approval) > EPSILON) return b.approval - a.approval;
+  const approval = compareAmounts(b.approval, a.approval);
+  if (approval !== 0) return approval;
   for (let index = 0; index < a.options.length; index += 1) {
     const comparison = compareText(a.options[index].id, b.options[index].id);
     if (comparison !== 0) return comparison;
@@ -491,12 +540,9 @@ function compareAgreements(a, b) {
   return 0;
 }
 
-/** Near misses prioritize closest approval gap, then the same deterministic agreement order. */
-function compareNearMisses(threshold, a, b) {
-  const gapA = threshold - a.approval;
-  const gapB = threshold - b.approval;
-  if (Math.abs(gapA - gapB) > EPSILON) return gapA - gapB;
-  return compareAgreements(a, b);
+/** For one threshold the closest near miss is the one with the highest approval. */
+export function compareNearMisses(a, b) {
+  return compareAmounts(b.approval, a.approval) || compareAgreements(a, b);
 }
 
 /**
@@ -619,6 +665,7 @@ export function findSmallestAgreement(proposal, options = {}) {
   let best = null;
   const alternatives = [];
   let passingCombinations = 0;
+  let minimumPassingCost = null;
   const nearMisses = [];
   const rejected = { budget: 0, floors: 0, vetoes: 0, relationships: 0, anyConstraint: 0 };
   let eligibleCombinations = 0;
@@ -627,6 +674,13 @@ export function findSmallestAgreement(proposal, options = {}) {
     if (clauseIndex === proposal.clauses.length) {
       const summary = selectionSummary(proposal, [...selected]);
       if (!summary.constraints.met) {
+        const { budget, floors, vetoes, relationships } = summary.constraints;
+        // Locks are already honored here, so this isolates a budget-only failure.
+        if (budget?.met === false && summary.approval + EPSILON >= proposal.threshold && relationships.met &&
+            floors.every((floor) => floor.met) && vetoes.every((veto) => veto.met) &&
+            (minimumPassingCost === null || summary.changeCost < minimumPassingCost)) {
+          minimumPassingCost = summary.changeCost;
+        }
         rejected.anyConstraint += 1;
         if (summary.constraints.budget && !summary.constraints.budget.met) rejected.budget += 1;
         if (summary.constraints.floors.some((floor) => !floor.met)) rejected.floors += 1;
@@ -645,7 +699,7 @@ export function findSmallestAgreement(proposal, options = {}) {
         }
       } else if (nearMissLimit > 0) {
         nearMisses.push(summary);
-        nearMisses.sort((a, b) => compareNearMisses(proposal.threshold, a, b));
+        nearMisses.sort((a, b) => compareNearMisses(a, b));
         if (nearMisses.length > nearMissLimit) nearMisses.pop();
       }
       return;
@@ -668,9 +722,112 @@ export function findSmallestAgreement(proposal, options = {}) {
     rejected,
     baseline,
     agreement: best,
+    ...(!best && proposal.maxChangeCost !== undefined ? { minimumPassingCost } : {}),
     nearMisses,
   };
   return result;
+}
+
+/** Additional uniform downside that one fixed package tolerates. This is not a new search. */
+export function analyzeSupportRobustness(proposal, optionIds) {
+  const baseline = evaluatePackage(proposal, optionIds);
+  if (baseline.status === "invalid") return baseline;
+  if (baseline.status !== "passing") return { status: "failing", additionalDropPoints: null, baseline: baseline.summary };
+  const atDrop = (drop) => evaluatePackage({
+    ...proposal,
+    groups: proposal.groups.map((group) => ({ ...group, supportUncertainty: Math.min(100, (group.supportUncertainty ?? 0) + drop) })),
+  }, optionIds);
+  let low = 0;
+  let high = 100;
+  if (atDrop(high).status === "passing") low = high;
+  else for (let iteration = 0; iteration < 60; iteration += 1) {
+    const middle = (low + high) / 2;
+    if (atDrop(middle).status === "passing") low = middle; else high = middle;
+  }
+  // Round down so that the reported bound itself still passes.
+  const additionalDropPoints = Math.floor(low * 1_000_000) / 1_000_000;
+  return { status: "passing", additionalDropPoints, baseline: baseline.summary, atBoundary: atDrop(additionalDropPoints).summary };
+}
+
+/**
+ * Cost and approval trade-offs over every package that meets the configured
+ * constraints. A point stays only when no cheaper or equally priced package has
+ * equal or higher approval. The overall threshold is not applied, but a veto
+ * group still needs its own requirement, which depends on that threshold.
+ */
+export function analyzeAgreementFrontier(input) {
+  const validation = validateProposal(input);
+  if (!validation.valid) return { status: "invalid", errors: validation.errors, frontier: [] };
+  const proposal = canonicalProposal(input);
+  const possibleCombinations = combinationCount(proposal.clauses, MAX_COMBINATIONS);
+  if (possibleCombinations > MAX_COMBINATIONS) {
+    return { status: "too_large", maxCombinations: MAX_COMBINATIONS, checkedCombinations: 0, frontier: [] };
+  }
+  const bestByCost = new Map();
+  const originals = getOriginalOptions(proposal);
+  const selected = [];
+  let eligibleCombinations = 0;
+  const visit = (index) => {
+    if (index < proposal.clauses.length) {
+      const clause = proposal.clauses[index];
+      for (const option of clause.options) {
+        if (clause.lockedOptionId !== undefined && option.id !== clause.lockedOptionId) continue;
+        selected.push(option);
+        visit(index + 1);
+        selected.pop();
+      }
+      return;
+    }
+    const candidate = selectionSummary(proposal, [...selected], originals);
+    if (!candidate.constraints.met) return;
+    eligibleCombinations += 1;
+    const key = rankValue(candidate.changeCost);
+    const previous = bestByCost.get(key);
+    if (!previous || (compareAmounts(previous.approval, candidate.approval) || compareAgreements(candidate, previous)) < 0) {
+      bestByCost.set(key, candidate);
+    }
+  };
+  visit(0);
+  const frontier = [];
+  for (const [, candidate] of [...bestByCost].sort(([a], [b]) => a - b)) {
+    if (frontier.length && compareAmounts(candidate.approval, frontier.at(-1).approval) <= 0) continue;
+    frontier.push({
+      changeCost: candidate.changeCost,
+      approval: candidate.approval,
+      nominalApproval: candidate.nominalApproval ?? candidate.approval,
+      changedClauseCount: candidate.changedClauseCount,
+      optionIds: candidate.options.map((option) => option.id),
+    });
+  }
+  const thresholds = Array.from({ length: 11 }, (_, index) => {
+    const threshold = index * 10;
+    return { threshold, minimumChangeCost: frontier.find((point) => point.approval + EPSILON >= threshold)?.changeCost ?? null };
+  });
+  return {
+    status: frontier.length ? "complete" : "infeasible",
+    scoreBasis: "declared_lower_bounds",
+    checkedCombinations: possibleCombinations,
+    possibleCombinations,
+    eligibleCombinations,
+    frontier,
+    thresholds,
+    maximumApproval: frontier.at(-1)?.approval ?? null,
+  };
+}
+
+/** One decimal for whole amounts, and every significant digit for the rest. */
+export function formatChangeCost(value) {
+  return Number.isInteger(value) ? value.toFixed(1) : String(Number(value.toPrecision(12)));
+}
+
+/** A near miss can be closer to the threshold than one decimal can show. */
+export function formatApprovalGap(gap) {
+  return gap > 0 && gap < 1 ? String(Number(gap.toPrecision(4))) : gap.toFixed(1);
+}
+
+/** Show a decimal threshold exactly as entered. */
+export function formatThreshold(value) {
+  return Number.isInteger(value) ? formatPercent(value) : `${value}%`;
 }
 
 export function formatPercent(value) {
@@ -698,7 +855,7 @@ function briefOption(value) {
  */
 export function formatDecisionBrief(proposal, result) {
   const title = briefText(proposal?.title) || "Untitled proposal";
-  const threshold = Number.isFinite(proposal?.threshold) ? formatPercent(proposal.threshold) : "unknown";
+  const threshold = Number.isFinite(proposal?.threshold) ? formatThreshold(proposal.threshold) : "unknown";
   const lines = [
     "# The Smallest Agreement",
     "",
@@ -715,6 +872,12 @@ export function formatDecisionBrief(proposal, result) {
   }
 
   lines.push("## Search constraints", "", `Maximum total change cost: ${proposal.maxChangeCost === undefined ? "unlimited" : proposal.maxChangeCost}`, "");
+  const uncertainGroups = proposal.groups.filter((group) => group.supportUncertainty > 0);
+  if (uncertainGroups.length) {
+    lines.push("Approval, floors, vetoes and group changes use declared lower support bounds, clamped at zero. These margins are assumptions, not confidence intervals.");
+    for (const group of uncertainGroups) lines.push(`- ${briefText(group.name)}: subtract ${group.supportUncertainty} support points from every option before averaging.`);
+    lines.push("");
+  }
   const protectedGroups = proposal.groups.filter((group) => group.minSupport !== undefined);
   if (!protectedGroups.length) lines.push("No group support floors set.");
   for (const group of protectedGroups) lines.push(`- ${briefText(group.name)}: average support must be at least ${group.minSupport}%.`);
@@ -740,16 +903,25 @@ export function formatDecisionBrief(proposal, result) {
   if (result.status === "already_passing") lines.push("The original proposal crosses the threshold and meets every constraint. No change is needed.", "");
   else if (result.status === "found") lines.push("A lowest-cost passing combination was found.", "Every configured constraint is met.", "");
   else lines.push("No permitted combination meets both the threshold and every configured constraint.", "");
+  if (result.minimumPassingCost !== undefined) {
+    lines.push(result.minimumPassingCost === null
+      ? "Changing the budget alone cannot meet the threshold and the other constraints."
+      : `Lowest passing cost with all other requirements unchanged: ${formatChangeCost(result.minimumPassingCost)}. The current budget still applies.`, "");
+  }
   lines.push(`Search combinations checked: ${Number(result.checkedCombinations).toLocaleString("en-US")}`, `Lock-permitted search space: ${Number(result.possibleCombinations).toLocaleString("en-US")}`);
   if (result.checkedCombinations !== 1 || result.status !== "already_passing") lines.push(`Constraint-compliant combinations: ${result.eligibleCombinations}`, `Rejected by budget: ${result.rejected.budget}; by group floors: ${result.rejected.floors}; by veto groups: ${result.rejected.vetoes}; by option relationships: ${result.rejected.relationships}. Rejection counts may overlap.`);
   lines.push(`Current approval: ${formatPercent(current.approval)}`, `Original proposal meets constraints: ${current.constraints.met ? "yes" : "no"}`);
 
   if (agreement) {
-    lines.push(`Recommended approval: ${formatPercent(agreement.approval)}`, `Total change cost: ${agreement.changeCost.toFixed(1)}`, `Changed clauses: ${agreement.changedClauseCount}`, "");
+    lines.push(`Recommended approval: ${formatPercent(agreement.approval)}`, `Total change cost: ${formatChangeCost(agreement.changeCost)}`, `Changed clauses: ${agreement.changedClauseCount}`, "");
+    if (uncertainGroups.length) {
+      const robustness = analyzeSupportRobustness(proposal, agreement.options.map((option) => option.id));
+      lines.push(`Recommended approval before downside margins: ${formatPercent(agreement.nominalApproval)}`, `Further uniform support loss this fixed package tolerates: ${robustness.additionalDropPoints} points`, "");
+    }
     lines.push("## Recommendation", "");
     if (agreement.changes.length) {
       for (const change of agreement.changes) {
-        lines.push(`- ${briefText(change.clauseTitle)}: ${briefOption(change.from)} => ${briefOption(change.to)} (cost ${change.changeCost.toFixed(1)})`);
+        lines.push(`- ${briefText(change.clauseTitle)}: ${briefOption(change.from)} => ${briefOption(change.to)} (cost ${formatChangeCost(change.changeCost)})`);
       }
     } else {
       lines.push("- Keep every original option.");
@@ -778,7 +950,7 @@ export function formatDecisionBrief(proposal, result) {
   if (result.alternatives?.length) {
     lines.push("## Passing packages", "", "Ranked by cost, changed clauses, approval, then option IDs. This ordering does not establish fairness.", "");
     for (const [index, candidate] of result.alternatives.entries()) {
-      lines.push((index + 1) + ". Cost " + candidate.changeCost.toFixed(1) + ", approval " + formatPercent(candidate.approval) + ": " + candidate.options.map((option, i) => briefText(proposal.clauses[i].title) + ": " + briefText(option.label)).join("; "));
+      lines.push((index + 1) + ". Cost " + formatChangeCost(candidate.changeCost) + ", approval " + formatPercent(candidate.approval) + ": " + candidate.options.map((option, i) => briefText(proposal.clauses[i].title) + ": " + briefText(option.label)).join("; "));
     }
     lines.push("");
   }
@@ -787,7 +959,7 @@ export function formatDecisionBrief(proposal, result) {
     lines.push("## Near misses", "", "These meet every configured constraint but fall below the overall threshold.", "");
     for (const miss of result.nearMisses) {
       const labels = miss.changes.length ? miss.changes.map((change) => `${briefText(change.clauseTitle)}: ${briefText(change.to)}`).join("; ") : "Keep every original option";
-      lines.push(`- ${formatPercent(miss.approval)}, short by ${(proposal.threshold - miss.approval).toFixed(1)} points, cost ${miss.changeCost.toFixed(1)}: ${labels}`);
+      lines.push(`- ${formatPercent(miss.approval)}, short by ${formatApprovalGap(proposal.threshold - miss.approval)} points, cost ${formatChangeCost(miss.changeCost)}: ${labels}`);
     }
     lines.push("");
   }
@@ -1054,6 +1226,7 @@ export function duplicateParticipantGroup(proposal, groupId) {
     name: uniqueCopyLabel(source.name, usedNames, 80),
     weight: source.weight,
     ...(source.minSupport !== undefined ? { minSupport: source.minSupport } : {}),
+    ...(source.supportUncertainty !== undefined ? { supportUncertainty: source.supportUncertainty } : {}),
     ...(source.veto === true ? { veto: true } : {}),
   };
   next.groups.splice(sourceIndex + 1, 0, copy);
@@ -1387,6 +1560,7 @@ export function compareScenarioInputs(before, after) {
       fields.set(prefix + "name", group.name);
       fields.set(prefix + "weight", group.weight);
       fields.set(prefix + "minimum support", group.minSupport);
+      fields.set(prefix + "downside margin", group.supportUncertainty);
       fields.set(prefix + "veto", group.veto);
     }
     for (const clause of p.clauses) {
@@ -1413,12 +1587,17 @@ export function compareScenarioInputs(before, after) {
 }
 
 
+/** Margin columns appear only when a group declares one, so other exports keep their layout. */
+function hasMargins(proposal) {
+  return proposal.groups.some((group) => group.supportUncertainty !== undefined);
+}
+
 /** Export every modeled input with spreadsheet-safe text cells and explicit recommendation status. */
 export function formatEvidenceCsv(proposal, result = findSmallestAgreement(proposal)) {
   const p = canonicalProposal(proposal);
-  const rows = [["proposal", "threshold", "maximum_change_cost", "search_status", "clause_id", "clause", "locked_option_id", "option_id", "option", "original", "recommended", "change_cost", "group_id", "group", "weight", "minimum_support", "veto", "support"]];
+  const rows = [["proposal", "threshold", "maximum_change_cost", "search_status", "clause_id", "clause", "locked_option_id", "option_id", "option", "original", "recommended", "change_cost", "group_id", "group", "weight", "minimum_support", "veto", "support", ...(hasMargins(p) ? ["downside_margin"] : [])]];
   for (const [index, clause] of p.clauses.entries()) for (const option of clause.options) for (const group of p.groups) {
-    rows.push([p.title, p.threshold, p.maxChangeCost ?? "unlimited", result.status, clause.id, clause.title, clause.lockedOptionId ?? "none", option.id, option.label, option.original ? "yes" : "no", result.agreement ? (result.agreement.options[index].id === option.id ? "yes" : "no") : "no recommendation", option.changeCost, group.id, group.name, group.weight, group.minSupport ?? "none", group.veto === true ? "yes" : "no", option.support[group.id]]);
+    rows.push([p.title, p.threshold, p.maxChangeCost ?? "unlimited", result.status, clause.id, clause.title, clause.lockedOptionId ?? "none", option.id, option.label, option.original ? "yes" : "no", result.agreement ? (result.agreement.options[index].id === option.id ? "yes" : "no") : "no recommendation", option.changeCost, group.id, group.name, group.weight, group.minSupport ?? "none", group.veto === true ? "yes" : "no", option.support[group.id], ...(hasMargins(p) ? [group.supportUncertainty ?? "none"] : [])]);
   }
   return serializeCsv(rows);
 }
@@ -1791,6 +1970,7 @@ export function parseParticipantGroupsCsv(csvText, proposal) {
   let minSupportIndex = -1;
   let vetoIndex = -1;
   let idIndex = -1;
+  let marginIndex = -1;
   columns.forEach((column, index) => {
     if (index < 2) return;
     if (column === "min_support") {
@@ -1803,6 +1983,10 @@ export function parseParticipantGroupsCsv(csvText, proposal) {
     }
     if (column === "id") {
       idIndex = index;
+      return;
+    }
+    if (column === "downside_margin") {
+      marginIndex = index;
       return;
     }
     if (expectedSet.has(column)) {
@@ -1875,6 +2059,15 @@ export function parseParticipantGroupsCsv(csvText, proposal) {
       }
       if (!floor.omit) minSupport = floor.value;
     }
+    let supportUncertainty;
+    if (marginIndex >= 0) {
+      const margin = parseCsvFloor(record[marginIndex], `row ${rowNumber} downside_margin`);
+      if (margin.error) {
+        errors.push(margin.error);
+        return;
+      }
+      if (!margin.omit) supportUncertainty = margin.value;
+    }
     let veto = false;
     if (vetoIndex >= 0) {
       const parsedVeto = parseCsvVeto(record[vetoIndex], `row ${rowNumber} veto`);
@@ -1894,11 +2087,14 @@ export function parseParticipantGroupsCsv(csvText, proposal) {
       supportByColumn[column] = parsedScore.score;
     }
     const id = explicitIds[index] || groupIdFromName(name, usedIds);
+    // A table without the column says nothing about margins, so keep them.
+    if (marginIndex < 0) supportUncertainty = proposal.groups.find((group) => group.id === id || (!explicitIds[index] && group.name === name))?.supportUncertainty;
     groups.push({
       id,
       name,
       weight: parsedWeight.weight,
       minSupport,
+      supportUncertainty,
       veto,
       supportByColumn,
     });
@@ -1910,6 +2106,7 @@ export function parseParticipantGroupsCsv(csvText, proposal) {
     name: group.name,
     weight: group.weight,
     ...(group.minSupport !== undefined ? { minSupport: group.minSupport } : {}),
+    ...(group.supportUncertainty !== undefined ? { supportUncertainty: group.supportUncertainty } : {}),
     ...(group.veto === true ? { veto: true } : {}),
   }));
   for (const clause of next.clauses) {
@@ -1932,7 +2129,7 @@ export function parseParticipantGroupsCsv(csvText, proposal) {
 export function formatParticipantGroupsCsv(proposal) {
   const p = canonicalProposal(proposal);
   const supportHeaders = p.clauses.flatMap((clause) => clause.options.map((option) => `${clause.id}:${option.id}`));
-  const header = ["name", "weight", "min_support", "veto", "id", ...supportHeaders];
+  const header = ["name", "weight", "min_support", "veto", "id", ...(hasMargins(p) ? ["downside_margin"] : []), ...supportHeaders];
   const rows = [header];
   for (const group of p.groups) {
     rows.push([
@@ -1941,6 +2138,7 @@ export function formatParticipantGroupsCsv(proposal) {
       group.minSupport ?? "",
       group.veto === true ? "yes" : "no",
       group.id,
+      ...(hasMargins(p) ? [group.supportUncertainty ?? ""] : []),
       ...p.clauses.flatMap((clause) => clause.options.map((option) => option.support[group.id])),
     ]);
   }
@@ -2018,11 +2216,12 @@ export function groupContributions(proposal, options) {
     return { status: "invalid", errors: ["Every selected option must belong to its clause."] };
   }
   const originals = getOriginalOptions(proposal);
-  const totalWeight = proposal.groups.reduce((sum, group) => sum + group.weight, 0);
+  const scale = weightScale(proposal.groups);
+  const totalWeight = proposal.groups.reduce((sum, group) => sum + group.weight * scale, 0);
   const selectedByGroup = approvalByGroup(proposal.groups, selected);
   const originalByGroup = approvalByGroup(proposal.groups, originals);
   const rows = proposal.groups.map((group, index) => {
-    const share = group.weight / totalWeight;
+    const share = (group.weight * scale) / totalWeight;
     const selectedApproval = selectedByGroup[index].approval;
     const originalApproval = originalByGroup[index].approval;
     const contribution = share * selectedApproval;
@@ -2070,6 +2269,7 @@ export function formatDiscussionWorksheet(proposal) {
     const marks = [];
     if (group.veto === true) marks.push("veto");
     if (group.minSupport !== undefined) marks.push(`floor ${group.minSupport}%`);
+    if (group.supportUncertainty !== undefined) marks.push(`downside margin ${group.supportUncertainty} points`);
     lines.push(`Group: ${group.name} (weight ${group.weight}${marks.length ? `; ${marks.join(", ")}` : ""})`);
   }
   lines.push("");
@@ -2165,7 +2365,7 @@ export function formatRecommendedPackageMarkdown(proposal, result = findSmallest
     "This is a decision aid, not a recorded vote or a claim of legitimacy.",
     "",
     `Approval: ${formatPercent(agreement.approval)}`,
-    `Change cost: ${agreement.changeCost.toFixed(1)}`,
+    `Change cost: ${formatChangeCost(agreement.changeCost)}`,
     `Threshold: ${formatPercent(p.threshold)}`,
     "",
     "## Selected options",
@@ -2174,7 +2374,7 @@ export function formatRecommendedPackageMarkdown(proposal, result = findSmallest
   for (let index = 0; index < p.clauses.length; index += 1) {
     const clause = p.clauses[index];
     const option = agreement.options[index];
-    lines.push(`- ${briefText(clause.title)}: ${briefOption(option.label)} (cost ${option.changeCost.toFixed(1)})`);
+    lines.push(`- ${briefText(clause.title)}: ${briefOption(option.label)} (cost ${formatChangeCost(option.changeCost)})`);
   }
   lines.push("", "Scores, weights, and costs remain human inputs.");
   return { status: "ok", text: `${lines.join("\n")}\n` };
@@ -2213,7 +2413,7 @@ export function formatOriginalVersusRecommendedMarkdown(proposal, result = findS
     const clause = p.clauses[index];
     const original = originals[index];
     const recommended = result.agreement.options[index];
-    lines.push(`- ${briefText(clause.title)}: ${briefOption(original.label)} (cost ${original.changeCost.toFixed(1)}) versus ${briefOption(recommended.label)} (cost ${recommended.changeCost.toFixed(1)})`);
+    lines.push(`- ${briefText(clause.title)}: ${briefOption(original.label)} (cost ${formatChangeCost(original.changeCost)}) versus ${briefOption(recommended.label)} (cost ${formatChangeCost(recommended.changeCost)})`);
   }
   lines.push("", "Scores, weights, and costs remain human inputs.");
   return { status: "ok", text: `${lines.join("\n")}\n` };
@@ -3315,9 +3515,9 @@ export function formatRemainingChangeBudgetMarkdown(proposal, result = findSmall
     return { status: "ok", text: `No change-budget is set, so leftover change-budget is unlimited. ${disclaimer}\n` };
   }
   if (listed.exhausted) {
-    return { status: "ok", text: `Remaining change-budget is exhausted (${listed.remaining.toFixed(1)} leftover). ${disclaimer}\n` };
+    return { status: "ok", text: `Remaining change-budget is exhausted (${formatChangeCost(listed.remaining)} leftover). ${disclaimer}\n` };
   }
-  return { status: "ok", text: `Remaining change-budget: ${listed.remaining.toFixed(1)}. ${disclaimer}\n` };
+  return { status: "ok", text: `Remaining change-budget: ${formatChangeCost(listed.remaining)}. ${disclaimer}\n` };
 }
 
 /**
@@ -3451,6 +3651,7 @@ export function compareWorkshopFiles(leftText, rightText) {
     if (a.name !== b.name) groupChanges.push({ id, field: "name", left: a.name, right: b.name });
     if (a.weight !== b.weight) groupChanges.push({ id, field: "weight", left: a.weight, right: b.weight });
     if (a.minSupport !== b.minSupport) groupChanges.push({ id, field: "minSupport", left: a.minSupport, right: b.minSupport });
+    if (a.supportUncertainty !== b.supportUncertainty) groupChanges.push({ id, field: "supportUncertainty", left: a.supportUncertainty, right: b.supportUncertainty });
     if ((a.veto === true) !== (b.veto === true)) groupChanges.push({ id, field: "veto", left: a.veto === true, right: b.veto === true });
   }
   const leftClauses = new Map(left.proposal.clauses.map((clause) => [clause.id, clause]));
@@ -4105,6 +4306,7 @@ function describeProposalChanges(left, right) {
     }
     if (match.weight !== group.weight) changes.push(`Group ${group.name} weight ${match.weight} to ${group.weight}.`);
     if ((match.minSupport ?? null) !== (group.minSupport ?? null)) changes.push(`Group ${group.name} floor ${match.minSupport ?? "none"} to ${group.minSupport ?? "none"}.`);
+    if ((match.supportUncertainty ?? null) !== (group.supportUncertainty ?? null)) changes.push(`Group ${group.name} downside margin ${match.supportUncertainty ?? "none"} to ${group.supportUncertainty ?? "none"}.`);
     if ((match.veto ?? false) !== (group.veto ?? false)) changes.push(`Group ${group.name} veto ${match.veto === true ? "on" : "off"} to ${group.veto === true ? "on" : "off"}.`);
   }
   const leftClauses = new Map(left.clauses.map((clause) => [clause.id, clause]));

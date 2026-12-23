@@ -268,3 +268,11 @@ test('closed output pipe produces a controlled error without a runtime stack', {
   assert.equal(status, 2);
   assert.deepEqual(JSON.parse(stderr), { status: 'error', error: 'Cannot write output stream.' });
 });
+
+test('tradeoffs lists the cheapest package for each reachable approval level', () => {
+  const report = result(['tradeoffs', '-']);
+  assert.equal(report.format, 'smallest-agreement-frontier');
+  assert.deepEqual(report.result.frontier.map(point => [point.changeCost, point.approval, point.optionIds]),
+    [[0, 25, ['original']], [2, 65, ['balanced']], [5, 92.5, ['maximum']]]);
+  assert.equal(run(['tradeoffs', '-', 'extra']).status, 2);
+});

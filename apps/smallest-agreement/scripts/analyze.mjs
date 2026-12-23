@@ -3,7 +3,7 @@ import { open, readFile } from 'node:fs/promises';
 import {
   findSmallestAgreement, proposalFromWorkshopDocument, evaluatePackage, stressPackage,
   compareScenarioInputs, createAgreementReviewPacket, replayAgreementReviewPacket,
-  AGREEMENT_REVIEW_TOOLS, MAX_CHANGE_COST, MAX_CLAUSES, previewLockedOption, summarizeRound, validateRound,
+  AGREEMENT_REVIEW_TOOLS, analyzeAgreementFrontier, MAX_CHANGE_COST, MAX_CLAUSES, previewLockedOption, summarizeRound, validateRound,
   formatDecisionBrief, formatEvidenceCsv, formatSupportMatrixCsv,
   formatParticipantGroupsCsv, formatClauseOptionsCsv, formatDiscussionWorksheetCsv,
   parseSupportMatrixCsv, parseParticipantGroupsCsv, parseClauseOptionsCsv, parseWorkspaceJson, canonicalProposal,
@@ -23,6 +23,8 @@ const usage = `Usage: node scripts/analyze.mjs <command> <input.json|-> [argumen
   replay (input is a review packet)
   batch (input is JSONL, one proposal or workspace per nonblank line)
   sweep <threshold|maxChangeCost> <numeric levels separated by commas>
+  tradeoffs
+    (lowest cost for each reachable approval level, under every constraint)
   rounds
   lock <clause ID> <option ID>
   export <brief|evidence|support|groups|options|worksheet>
@@ -149,7 +151,7 @@ try {
     const { name, version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
     process.stdout.write(`${name} ${version}\n`);
   } else {
-    const arity = { solve: 0, evaluate: 1, stress: 2, compare: 1, review: 1, replay: 0, batch: 0, sweep: 2, lock: 2, export: 1, rounds: 0, import: 2 };
+    const arity = { solve: 0, evaluate: 1, stress: 2, compare: 1, review: 1, replay: 0, batch: 0, sweep: 2, lock: 2, export: 1, rounds: 0, tradeoffs: 0, import: 2 };
     if (!Object.hasOwn(arity, command) || !path || args.length !== arity[command]) throw new TypeError(usage);
     if (command === 'compare' && path === '-' && args[0] === '-') throw new TypeError('Only one comparison input may use stdin.');
     if (command === 'import' && path === '-' && args[1] === '-') throw new TypeError('Only one import input may use stdin.');
@@ -160,6 +162,7 @@ try {
     let output;
     switch (command) {
       case 'solve': output = solve(proposal); break;
+      case 'tradeoffs': output = { format: 'smallest-agreement-frontier', version: 2, proposal, result: analyzeAgreementFrontier(proposal) }; break;
       case 'evaluate': output = checked(evaluatePackage(proposal, args[0].split(','))); break;
       case 'review': output = createAgreementReviewPacket(proposal, args[0]); break;
       case 'replay': output = replayAgreementReviewPacket(raw); break;

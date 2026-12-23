@@ -53,6 +53,8 @@ overall approval =
   * 100
 ```
 
+When a group declares a downside margin, `s_gi` is that group's lower bound for the option. See [Downside margins](#downside-margins).
+
 An agreement passes when overall approval is at least the threshold and every configured constraint is met. The displayed group approval is the unweighted average of that group's selected option scores. The overall result then weights those group averages by the supplied group weights.
 
 ## Optional constraints
@@ -60,6 +62,7 @@ An agreement passes when overall approval is at least the threshold and every co
 | JSON field | Accepted values | Meaning |
 | --- | --- | --- |
 | `groups[].minSupport` | Finite number from 0 to 100 | That group's average across selected clause options must meet this minimum, regardless of weight. |
+| `groups[].supportUncertainty` | Finite number from 0 to 100 | Downside margin in support points, subtracted from that group's score on every option before averaging. |
 | `groups[].veto` | Boolean `true` | That group's average must be at least the overall threshold. If the group also has `minSupport`, the required value is `max(threshold, minSupport)`. |
 | `maxChangeCost` | Finite number from 0 to 20,000,000,000 | Sum of selected alternatives' change costs cannot exceed this budget. |
 | `clauses[].lockedOptionId` | An option ID belonging to that clause | The search must select this option. Other choices stay in the draft but are excluded from search. |
@@ -70,7 +73,7 @@ Omit an optional field to disable it. `null`, numeric strings, unknown option re
 
 All constraints apply together. No priority rule silently relaxes a budget, floor, veto, lock, or relationship to make a proposal pass. A group floor or veto applies to an average, not to every individual clause and not to semantic consent or a legal right. JSON canonicalization preserves understood constraints and drops unrelated fields. Unconstrained v1 drafts remain valid and retain their original field shape. Drafts without `veto` stay valid; the field is not added during canonicalization.
 
-Calculations use JavaScript floating-point numbers. Comparisons use an absolute tolerance of `1e-9` for approval, support floors, costs, and numeric tie breakers. Display rounding never decides feasibility.
+Calculations use JavaScript floating-point numbers. Feasibility checks use an absolute tolerance of `1e-9` for the approval threshold, support floors, vetoes and the cost budget. Ranking does not use a tolerance, because pairwise tolerances are not transitive and could let option order pick the winner. It compares costs and approvals rounded to 13 significant digits, which absorbs summation noise such as `0.1 + 0.2` against `0.3`. Display rounding never decides feasibility or order.
 
 ## Option relationships
 
@@ -100,6 +103,24 @@ This final option-ID rule makes otherwise equal choices reproducible. It does no
 Constraint-compliant combinations below the approval threshold are ordered as near misses by smallest approval gap, then by the same ordering above. At most five are returned. Over-budget, below-floor, and below-veto combinations are excluded rather than presented as adoptable alternatives.
 
 For an enumerated result, `eligibleCombinations` counts combinations meeting every constraint, whether or not they meet the approval threshold. `rejected.anyConstraint` counts rejected combinations once each; `rejected.budget`, `rejected.floors`, `rejected.vetoes`, and `rejected.relationships` can overlap. A floor rejection means one or more groups miss their floor. A veto rejection means one or more veto groups miss the required average. A relationship rejection means one or more declared rules fail. Locks remove options before enumeration, so excluded options are not counted as rejected candidates. Near misses still exclude over-budget, below-floor, below-veto, and relationship-breaking combinations.
+
+When a budget is set and the result is `infeasible`, `minimumPassingCost` is the lowest cost of a package that meets the threshold and every other constraint. `null` means that changing only the budget cannot help. The value is a diagnosis: the current budget still applies and the package is not recommended.
+
+## Cost and approval trade-offs
+
+`analyzeAgreementFrontier(proposal)` checks every lock-permitted package and keeps those that meet the budget, floors, vetoes and option relationships. The overall threshold is not applied, because the purpose is to show which approval levels are reachable. A veto requirement still depends on the current threshold.
+
+A package stays on the frontier only when no cheaper or equally priced package has equal or higher approval. Equal points prefer fewer changed clauses, then option IDs in clause order. `thresholds` lists the lowest cost for each 10-point approval target, with `null` for an unreachable target. The 50,000-combination bound applies, and a passing original does not stop the analysis early.
+
+At equal cost the recommendation prefers fewer changed clauses before higher approval, so it can differ from a frontier point. The frontier covers two numbers, not fairness, and it can omit packages with a different spread across groups. Exports use the `smallest-agreement-frontier` format, version 2, and cannot be imported as proposals.
+
+## Downside margins
+
+A group's lower score for an option is `max(0, support - supportUncertainty)`, clamped for each option before averaging. Approval, floors, vetoes, near misses, group changes, reviews and trade-offs all use the lower scores. When a margin is declared, `nominalApproval` keeps the score without it. A missing or zero margin changes nothing.
+
+`analyzeSupportRobustness(proposal, optionIds)` holds one package fixed and finds how many further points every group can lose, on every option, while the package still passes. It rounds the bound down to six decimals and does not choose a new package. A failing package returns `failing` with no bound.
+
+Margins are assumptions that you enter. They are not confidence intervals, probabilities or evidence of consent.
 
 ## Bound and outcomes
 
