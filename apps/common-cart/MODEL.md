@@ -122,6 +122,41 @@ The objective is stated before the search: maximum fulfilled units, then minimum
 
 Unserved buyers explain themselves: no compatible offer even at the cheapest tier (with per-offer reasons), or candidate offers blocked by capacity, minimum orders, or affordable tier thresholds. Merchant plan summaries carry per-merchant aggregates only: no buyer records. Organizer plan exports carry buyer labels and allocations and are labeled organizer-private.
 
+## Purchase limits (v1.13.0)
+
+A room can carry an optional `planning` object. It applies to the multi-merchant plan and the supplier contingency replans. Single-offer matching, rankings and the winner ignore it.
+
+| Field | Meaning | Range |
+| --- | --- | --- |
+| `maxTotalCost` | Group budget: the most all assigned orders may cost together, shipping included | 0 to 1,000,000,000,000 |
+| `minimumUnits` | Units the plan must fulfill | 0 to 200,000 |
+| `minimumBuyers` | Whole orders the plan must serve | 0 to 40 |
+| `maxOffers` | Offers the plan may use; two offers from one merchant count as two | 0 to 40 |
+| `requiredBuyerIds` | Buyers who must be served | distinct buyer ids from the room |
+
+Zero is an active limit and a missing field is no limit. A room with no active limit stores no `planning` field. Removing or replacing a buyer also removes that buyer's must-include mark. Share links with neutral labels and merchant reports leave the limits out.
+
+The plan keeps the objective above: maximum fulfilled units, then minimum landed cost, then fewest offers, then the lexicographically smallest assignment, all among plans that meet every limit. The status is one of:
+
+- `optimal`: proven best.
+- `infeasible`: proven that no plan meets every limit. No fallback plan is shown.
+- `too_large`: the search budget ran out. A plan that is shown meets every limit but is not proven best.
+
+**Search.** `planPurchases` places buyers in id order. Two partial plans that put the same units in every offer have the same future: the same capacity left, the same price bands in reach, the same item cost. Only partial plans that no other one beats on shipping, buyers served and tie order are kept. A buyer who can afford only a discounted band makes that band's quantity a requirement for the whole offer. The first pass looks only for plans that serve every unit that could be served; each later pass accepts fewer units, until a plan is found or every plan has been covered. The budget is 250,000 partial plans, or 1,200,000 divided by the number of offers when that is lower. When it runs out, a narrower search keeps the 400 most promising partial plans per buyer and its result is reported as `too_large`.
+
+The screen, the plan exports and the command line use `planPurchases` for every room. `planMultiMerchant` keeps the v1.5.0 search for rooms without limits, because saved review packets replay its node counts, and hands rooms with limits to `planPurchases`.
+
+**Advice.** Each value answers one question: what if this limit alone changed and every other one stayed?
+
+- `budget`, `units`, `offers`, `buyers`: the nearest value of that limit that works. Null means changing it alone cannot help.
+- `releaseTogether`: a smallest group of must-include buyers to make optional together. `releaseAnyOne` lists every buyer who would be enough alone.
+- `nextBudget`: for a plan that fits, the lowest total that buys more units. Quantity discounts can make this skip a quantity.
+- `unchecked`: answers the search budget could not settle. They are unknown, not impossible.
+
+`comparePlans` replans two rooms and lists each buyer whose offer, quantity or landed total changed, matched by id.
+
+Rooms and version 2 plan files from the earlier standalone Common Cart open here. Its buyer field `maxLandedCost` is read as `maxOrderTotal`, and stored plan results are ignored and calculated again.
+
 ## Supplier contingency (v1.6.0)
 
 One declared supplier change — withdrawal, reduced capacity, scaled band prices, or delayed delivery — is replanned against identical buyer demand with the bounded exact planner. Lost orders were covered before and are not after; newly feasible orders are the reverse. Price experiments scale every band price together so tier validation still holds. Capacity experiments accept any whole capacity including increases. Delivery experiments move the promised date; buyers past their deadline fall out through the existing compatibility rules.

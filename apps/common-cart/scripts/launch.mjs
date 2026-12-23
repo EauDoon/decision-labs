@@ -33,7 +33,8 @@ let stopping = false;
 
 function openBrowser(url) {
   const parsed = new URL(url);
-  if (parsed.protocol !== "http:" || parsed.hostname !== "127.0.0.1" || !parsed.port) {
+  if (parsed.protocol !== "http:" || parsed.hostname !== "127.0.0.1" ||
+      Number(parsed.port || 80) !== parsedPort.port) {
     console.error(`The local server reported an unexpected address. Open this manually: ${url}`);
     return;
   }
@@ -72,10 +73,10 @@ server.stdout.on("data", (chunk) => {
   process.stdout.write(chunk);
   outputBuffer = `${outputBuffer}${chunk}`.slice(-1024);
   if (opened) return;
-  const match = outputBuffer.match(/http:\/\/127\.0\.0\.1:\d+/u);
+  const match = outputBuffer.match(/(?:^|\n)Common Cart is running at (http:\/\/127\.0\.0\.1:\d+)\r?\n/u);
   if (!match) return;
   opened = true;
-  openBrowser(match[0]);
+  openBrowser(match[1]);
 });
 
 function stopServer() {
