@@ -5,7 +5,7 @@ import { open } from 'node:fs/promises';
 export function parseStrict(bytes) {
   // PowerShell 5.1 can also damage names while it writes UTF-16, so say how to
   // make the file again instead of decoding it.
-  if (/^(?:fffe|feff)/.test(Buffer.from(bytes.subarray(0, 2)).toString('hex'))) throw Error('Input is UTF-16, which is how Windows PowerShell 5.1 saves output sent to a file with >. Run the command that made the file again in Command Prompt or PowerShell 7.4 or later, or save the file as UTF-8.');
+  if (/^(?:fffe|feff)/.test(Buffer.from(bytes.subarray(0, 2)).toString('hex'))) throw Error('Input is UTF-16, which is how Windows PowerShell 5.1 saves output sent to a file with >. Run the command that made the file again in Command Prompt.');
   const source = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   let value;
   try { value = JSON.parse(source); } catch { throw Error('Invalid JSON input.'); }
