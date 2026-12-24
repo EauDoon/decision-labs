@@ -1291,7 +1291,9 @@ export function nextPayoutTime(scenarioInput, fromHour, reserveRemainingAud) {
     start = first.hour;
     reserve = first.amountAud;
   }
-  for (let offset = start; offset <= fromHour + 7 * 24; offset += 1) {
+  // A horizon can be longer than a week, so search to its end as well.
+  const last = Math.max(fromHour + 7 * 24, scenarioHours(scenario) - 1);
+  for (let offset = start; offset <= last; offset += 1) {
     if (hourlyCapacity(scenario, offset, reserve).capacityAud > 0) return offset;
   }
   return null;

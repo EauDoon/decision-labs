@@ -190,6 +190,8 @@ test('strict CLI rejects malformed input, options, oversize and invalid UTF-8', 
   fails(['market', '--input', '-', '--input', '-'], fixture(), /Duplicate/);
   fails(['market', '--input', '-'], ' '.repeat(1048577), /1 MiB/);
   fails(['market', '--input', '-'], Buffer.from([0xff]), /UTF-8/);
+  // Windows PowerShell 5.1 saves redirected output this way.
+  fails(['market', '--input', '-'], Buffer.from('\ufeff' + JSON.stringify(fixture()) + '\r\n', 'utf16le'), /UTF-16.*PowerShell 5\.1/);
   fails(['market', '--input', '-'], { ...fixture(), extra: true }, /unexpected field/);
   assert.match(run(['--help']).stdout, /organizer-private/);
 });

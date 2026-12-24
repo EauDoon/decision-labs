@@ -5,6 +5,8 @@ account, or network is used. Commands read the named local files or UTF-8
 standard input (`-`) and write results to standard output. They never modify
 input files. Output contains the supplied participant data and notes. Review
 it before sharing. Shell redirection is your choice and can overwrite files.
+On Windows, redirect in Command Prompt or PowerShell 7.4 or later: Windows
+PowerShell 5.1 saves UTF-16, which these commands refuse.
 Named inputs must resolve to regular local files. Network paths, Windows
 device aliases (including `CONIN$` and `CONOUT$`), and alternate streams are rejected before opening. Use `-`
 for intentional piped input. File opens are nonblocking where supported,

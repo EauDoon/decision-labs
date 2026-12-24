@@ -92,3 +92,13 @@ test('require-each checks every distinct input, including aliases and absent app
   await save();
   assert.equal(call('common-cart:coverage').status,1);
 });
+
+test('a casebook saved by Windows PowerShell 5.1 is refused with its cause', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'casebook-utf16-'));
+  try {
+    const path = join(dir, 'cases.json');
+    await writeFile(path, Buffer.from('\ufeff{}\r\n', 'utf16le'));
+    await assert.rejects(run(['verify', path]), /UTF-16.*PowerShell 5\.1/);
+    assert.throws(() => parseStrict(Buffer.from('fe ff 00 7b 00 7d'.replaceAll(' ', ''), 'hex')), /UTF-16/);
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});
