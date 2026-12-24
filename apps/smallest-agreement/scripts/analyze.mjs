@@ -59,7 +59,11 @@ async function readText(path, limit = 262144) {
     if (error instanceof TypeError) throw error;
     throw new TypeError('Cannot read input file or stream.');
   } finally { await file?.close(); }
-  try { return new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)); }
+  const input = Buffer.concat(chunks);
+  // PowerShell 5.1 can also damage names while it writes UTF-16, so say how to
+  // make the file again instead of decoding it.
+  if (/^(?:fffe|feff)/.test(input.toString('hex', 0, 2))) throw new TypeError('Input must be UTF-8. This file is UTF-16, which is how Windows PowerShell 5.1 saves output sent to a file with >. Run the command that made the file again in Command Prompt.');
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(input); }
   catch { throw new TypeError('Input must be UTF-8.'); }
 }
 

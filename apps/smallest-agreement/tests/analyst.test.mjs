@@ -217,6 +217,9 @@ test('file read errors and invalid UTF-8 emit safe errors and recover', () => {
     invalid(['export', file, 'brief'], proposal, /Cannot read/);
     writeFileSync(file, Buffer.from([0xff, 0xfe, 0x00]));
     invalid(['export', file, 'brief'], proposal, /UTF-8/);
+    // Windows PowerShell 5.1 saves redirected output this way.
+    writeFileSync(file, Buffer.from('\ufeff' + JSON.stringify(proposal) + '\r\n', 'utf16le'));
+    invalid(['export', file, 'brief'], proposal, /UTF-16.*PowerShell 5\.1/);
     writeFileSync(file, JSON.stringify(proposal));
     assert.equal(run(['export', file, 'brief']).status, 0);
     assert.equal(JSON.parse(readFileSync(file, 'utf8')).threshold, 60);

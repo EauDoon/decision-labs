@@ -17,6 +17,8 @@ workbench keeps its own version and detailed notes in `apps/<id>/CHANGELOG.md`.
 ### Fixed
 
 - Links on the hosted 404 page pointed outside the catalog. They now open the catalog and the four workbenches there, and still work through the local launcher.
+- The casebook, sweep, experiment and workshop commands, and the analyst CLI of each workbench, now say why they refuse a file saved with `>` in Windows PowerShell 5.1 (it is UTF-16) and how to make one they can read.
+- Weekend Gap 1.10.1 finds a payout more than seven days away when the horizon is longer than a week.
 
 ## [2.28.0] - 2026-12-23
 

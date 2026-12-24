@@ -23,6 +23,9 @@ node scripts/casebook.mjs changed old-cases.json cases.json > updates.json
 node scripts/casebook.mjs merge old-cases.json cases.json > combined.json
 ```
 
+On Windows, run the lines with `>` in Command Prompt. Windows PowerShell
+5.1 saves UTF-16, which these commands refuse.
+
 To check the same set of tools on **every** scenario for a workbench, run
 `node scripts/casebook.mjs require-each cases.json partnership-breakpoint:slack partnership-breakpoint:interval`.
 A slack review at 100,000 units and an interval review at 105,000 pass the

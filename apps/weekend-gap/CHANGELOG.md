@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.10.1 - 2026-12-24
+
+### Fixed
+
+- With a horizon longer than a week, a payout more than seven days away showed as no payout and "AUD reserve is exhausted", even when scheduled funding paid out later in the same run. The search now covers the whole horizon.
+- A file saved with `>` in Windows PowerShell 5.1 is UTF-16. The analyst CLI refused it with a message that did not say why. It now names the cause and how to make a file it can read.
+
 ## 1.10.0 - 2026-12-23
 
 ### Changed

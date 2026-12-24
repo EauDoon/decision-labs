@@ -305,6 +305,9 @@ test('JSON boundary rejects duplicate decoded keys and invalid UTF-8 before anal
   writeFileSync(invalidPath, invalidBytes);
   assert.match(output(run(['summary', invalidPath]), 1).error, /UTF-8/);
   assert.match(output(run(['summary', '-'], invalidBytes), 1).error, /UTF-8/);
+  // Windows PowerShell 5.1 saves redirected output this way.
+  const fromPowerShell = Buffer.from('\ufeff' + JSON.stringify(config) + '\r\n', 'utf16le');
+  assert.match(output(run(['summary', '-'], fromPowerShell), 1).error, /UTF-16.*PowerShell 5\.1/);
   const batch = run(['batch', invalidPath, validPath]);
   assert.equal(batch.status, 1);
   assert.equal(JSON.parse(batch.stdout).analyzedCount, 1);

@@ -279,3 +279,11 @@ test('CLI accepts dated schedules and reports funding against an unfunded baseli
   fails(['simulate', '-'], { ...fixture(), calendarOverrides: [{ startHour: 2, endHour: 1 }] });
   assert.match(run(['--help']).stdout, /funding SCENARIO/);
 });
+
+test('a UTF-16 file from Windows PowerShell 5.1 is refused with its cause', () => {
+  const bytes = Buffer.from('\ufeff' + JSON.stringify(fixture()) + '\r\n', 'utf16le');
+  const refused = run(['simulate', '-'], bytes);
+  assert.equal(refused.status, 1);
+  assert.equal(refused.stdout, '');
+  assert.match(refused.stderr, /UTF-16.*PowerShell 5\.1/);
+});

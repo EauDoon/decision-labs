@@ -389,7 +389,7 @@ function render() {
     elements.nextPayout.textContent = "Available now";
     elements.payoutExplanation.textContent = `A$${Math.round(point.immediateAud).toLocaleString("en-AU")} can move through the modeled chain this hour.`;
   } else if (point.nextPayoutHour === null) {
-    elements.nextPayout.textContent = "Not found in seven days";
+    elements.nextPayout.textContent = "No payout found";
     elements.payoutExplanation.textContent = noPayoutExplanation(scenario, point.reserveRemainingAud);
   } else {
     const wait = point.nextPayoutHour - selectedHour;

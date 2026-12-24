@@ -203,6 +203,17 @@ test("payout diagnostics count pending funding without reusing spent tranches", 
   }
 });
 
+test("payout search reaches the end of a horizon longer than a week", () => {
+  const input = { ...DEFAULT_SCENARIO, horizonHours: 336, reserveCashAud: 0,
+    fundingTranches: [{ hour: 200, amountAud: 100000, costAud: 0 }] };
+  const result = runSimulation(input);
+  const first = result.summary.hoursToFirstSettlement;
+  assert.equal(first, 233);
+  for (let hour = 0; hour <= first; hour += 1) assert.equal(result.timeline[hour].nextPayoutHour, first);
+  assert.match(nextPayoutHourToMarkdown(input), /\(hour 233\)/);
+  assert.match(buildGateGanttSvg(input), /First payout/);
+});
+
 test("funding diagnostics keep gate, throughput, validation and search limits", () => {
   const input = { ...DEFAULT_SCENARIO, reserveCashAud: 0,
     fundingTranches: [{ hour: 0, amountAud: 40 }, { hour: 0, amountAud: 60 }] };
@@ -226,7 +237,7 @@ test("funding diagnostics keep gate, throughput, validation and search limits", 
   assert.equal(nextPayoutTime({ ...input, payoutThroughputAudPerHour: 0 }, 0), null);
   assert.equal(nextPayoutTime({ ...input, fundingTranches: [{ hour: 72, amountAud: 100 }] }, 0), null);
   const late = { ...input, horizonHours: 336, fundingTranches: [{ hour: 200, amountAud: 100 }] };
-  assert.equal(nextPayoutTime(late, 0), null);
+  assert.equal(nextPayoutTime(late, 0), 233);
   assert.equal(nextPayoutTime(late, 168, 0), 233);
 });
 
